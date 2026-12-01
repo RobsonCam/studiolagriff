@@ -7087,15 +7087,25 @@ const SESSAO_K = 'lagriff.sessao', FALHAS_K = 'lagriff.falhas';
 let SESSAO = null, LOGIN = { modo: 'entrar', msg: '', tipo: '', email: '', ocupado: false };
 
 function lerSessao() {
-  if (SESSAO && (!SESSAO.ate || SESSAO.ate > Date.now())) return SESSAO;
+  if (SESSAO && (!SESSAO.ate || SESSAO.ate > Date.now())) return renovarSessao(SESSAO);
   for (const st of ['localStorage', 'sessionStorage']) {
-    try { const s = JSON.parse(window[st].getItem(SESSAO_K) || 'null'); if (s && s.u && (!s.ate || s.ate > Date.now())) return (SESSAO = s); } catch (e) { }
+    try { const s = JSON.parse(window[st].getItem(SESSAO_K) || 'null'); if (s && s.u && (!s.ate || s.ate > Date.now())) { s.st = st; return renovarSessao(SESSAO = s); } } catch (e) { }
   }
   return null;
 }
+/* "manter conectado": o prazo de 30 dias conta a partir do último uso, não do dia do login.
+   Quem usa o sistema não é desconectado; só sai quem ficar 30 dias sem abrir neste aparelho. */
+function renovarSessao(s) {
+  let manter = s.st === 'localStorage'; if (!s.st) try { manter = !!localStorage.getItem(SESSAO_K); } catch (e) { }
+  const prazo = manter ? 30 * 864e5 : 12 * 36e5, novo = Date.now() + prazo;
+  if (s.ate && novo - s.ate > 36e5) {   // renova no máximo uma vez por hora
+    s.ate = novo; try { window[manter ? 'localStorage' : 'sessionStorage'].setItem(SESSAO_K, JSON.stringify({ u: s.u, ate: s.ate })); } catch (e) { }
+  }
+  return s;
+}
 function gravarSessao(uid, manter) {
-  SESSAO = { u: uid, ate: Date.now() + (manter ? 30 * 864e5 : 12 * 36e5) };
-  try { (manter ? localStorage : sessionStorage).setItem(SESSAO_K, JSON.stringify(SESSAO)); (manter ? sessionStorage : localStorage).removeItem(SESSAO_K); } catch (e) { }
+  SESSAO = { u: uid, ate: Date.now() + (manter ? 30 * 864e5 : 12 * 36e5), st: manter ? 'localStorage' : 'sessionStorage' };
+  try { (manter ? localStorage : sessionStorage).setItem(SESSAO_K, JSON.stringify({ u: SESSAO.u, ate: SESSAO.ate })); (manter ? sessionStorage : localStorage).removeItem(SESSAO_K); } catch (e) { }
 }
 function apagarSessao() { SESSAO = null; try { localStorage.removeItem(SESSAO_K); sessionStorage.removeItem(SESSAO_K); } catch (e) { } }
 /* quem está de fato logado (null = mostrar a tela de login) */
