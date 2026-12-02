@@ -2739,6 +2739,8 @@ function salvarAgendamento(S, a, d, opt = {}) {
   }
   if (d.status === 'concluido') throw new Error('Para concluir, use "Concluir e registrar serviço". Agendamento não vira receita sozinho.');
   if (ant) {
+    // juntar a um atendimento com vários serviços (ex.: incluir um 2º serviço num horário que já existia) vale mesmo sem outra mudança
+    if (d.grupo && ant.grupo !== d.grupo) { ant.grupo = d.grupo; if (ant.codigo) { const outro = S.agendamentos.find(x => x !== ant && x.grupo === d.grupo && x.codigo); if (outro) ant.codigo = outro.codigo; } }
     const dif = difAgendamento(S, ant, d);
     if (!dif.length) return ant.id;   // salvou sem mudar nada: não enche o histórico
     const mudou = ant.data !== d.data || ant.inicio !== d.inicio || ant.funcId !== d.funcId;
@@ -5936,6 +5938,16 @@ function runTests() {
     const rod = waRodape('Ana Maria da Silva Souza', a1.codigo), rod2 = waRodape('Bruna de Oliveira', '');
     const ok = !!semAg && okAg === true && /^AG-\d+$/.test(a1.codigo || '') && a1.codigo === a2.codigo && rod === `Ana Maria · Atendimento nº ${a1.codigo}` && rod2 === 'Bruna Oliveira';
     return ok || JSON.stringify({ semAg, okAg, c1: a1.codigo, c2: a2.codigo, rod, rod2 });
+  });
+  T('Comanda: incluir um 2º serviço num agendamento que já existia junta os dois no mesmo atendimento (não separa na hora de finalizar)', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0');
+    const id1 = salvarAgendamento(S, d, { clienteId: 'k1', servicoId: 's1', funcId: 'f1', data: TODAY, inicio: '10:00', fim: '11:00', status: 'confirmado' });
+    const a1 = S.agendamentos.find(x => x.id === id1);
+    const sv2 = S.servicos.find(x => x.id !== 's1' && x.ativo && x.funcs.length);
+    const ids = salvarAgendamentoGrupo(S, d, { clienteId: 'k1', data: TODAY, status: 'confirmado', itens: [{ id: id1, servicoId: 's1', funcId: 'f1', inicio: '10:00', fim: '11:00', preco: a1.preco }, { servicoId: sv2.id, funcId: sv2.funcs[0], inicio: '11:00', fim: '12:00' }] });
+    const [x1, x2] = ids.map(id => S.agendamentos.find(x => x.id === id)), gr = grupoDe(S, x1).map(x => x.id);
+    const ok = !!x1.grupo && x1.grupo === x2.grupo && gr.includes(x2.id) && x1.codigo === x2.codigo;
+    return ok || JSON.stringify({ g1: x1.grupo, g2: x2.grupo, c1: x1.codigo, c2: x2.codigo, gr });
   });
   return out;
 }
@@ -9309,6 +9321,7 @@ function modalRegistro(pref = {}) {
   if (snReg && !snReg.usadoEm) parcelas = [{ forma: snReg.forma, valor: centsInput(snReg.valor), status: 'registrado', convenioId: '', autorizacao: '', sinal: true }, { forma: 'pix', valor: '', status: 'registrado', convenioId: '', autorizacao: '' }];
   const ov = openModal(itens.length > 1 ? `Fechar atendimento · ${itens.length} serviços` : 'Registrar serviço realizado', `
     ${vemDaAgenda ? `<div class="note">Fechamento do agendamento de ${dBR(ag.data)} às ${doGrupo[0].inicio}. Esse vínculo impede lançar o mesmo atendimento duas vezes.</div>` : `<div class="note">Atendimento sem agendamento (espontâneo). Registrado por <b>${esc(ACTOR.nome)}</b>.</div>`}
+    <div id="r-outros"></div>
     <label class="f">Cliente</label>${clientePickerHTML('r', ag?.clienteId || pref.clienteId || '', vemDaAgenda)}
     <div data-pend-cli="${esc(ag?.clienteId || pref.clienteId || '')}" id="r-pend">${pendenciaHTML(ag?.clienteId || pref.clienteId || '')}</div>
     <div class="bar" style="gap:12px;align-items:flex-end"><label class="f" style="max-width:240px">Data do atendimento<input type="date" id="r-dt" value="${ag?.data || TODAY}"></label><div style="max-width:200px">${campoHora('r-hr', 'Hora do pagamento')}</div></div>
@@ -9320,6 +9333,18 @@ function modalRegistro(pref = {}) {
     <label class="f">Observações<textarea id="r-ob"></textarea></label>`,
     `<button class="btn" data-close>Cancelar</button>${vemDaAgenda && !ag.pacoteVendaId && (DB.pacotes || []).some(x => x.ativo !== false) ? '<button class="btn" id="r-pk" title="A cliente decidiu levar um pacote: este atendimento vira a 1ª sessão">Trocar por pacote</button>' : ''}${(pode(DB, ACTOR, 'estoque') || pode(DB, ACTOR, 'registrar')) && itensAtivos(DB).some(i => i.uso !== 'consumo' && i.ativo !== false) ? '<button class="btn" id="r-okv" title="Registra o serviço e abre a venda de produto para a mesma cliente">Registrar e vender produto</button>' : ''}<button class="btn pri" id="r-ok">${itens.length > 1 ? 'Fechar atendimento' : 'Concluir e registrar'}</button>`, true);
   const q = s => ov.querySelector(s);
+  // outros horários da mesma cliente no mesmo dia que não estão neste atendimento (ex.: 2º serviço marcado à parte):
+  // dá para incluir na mesma comanda e fechar tudo de uma vez
+  const outrosDoDia = () => !ag ? [] : DB.agendamentos.filter(x => x.clienteId === ag.clienteId && x.data === ag.data && !itens.some(it => it.agendamentoId === x.id)
+    && !INATIVOS.includes(x.status) && x.status !== 'concluido' && !x.pacoteVendaId && podeRegistrarPara(DB, ACTOR, x.funcId)
+    && !DB.atendimentos.some(t => t.agendamentoId === x.id && t.status !== 'estornado')).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const drawOutros = () => { const L = outrosDoDia(), el = q('#r-outros'); if (!el) return;
+    el.innerHTML = L.length ? `<div class="note warn"><b>${esc(CL(ag.clienteId)?.nome || 'A cliente')} tem ${L.length === 1 ? 'outro serviço marcado' : L.length + ' outros serviços marcados'} hoje</b> que não ${L.length === 1 ? 'está' : 'estão'} nesta comanda. Inclua para fechar tudo junto:
+      ${L.map(x => `<div class="split small" style="margin-top:6px;gap:8px;flex-wrap:wrap"><span><b>${x.inicio}–${x.fim}</b> · ${esc(SV(x.servicoId)?.nome || '—')} · com ${esc(fn(x.funcId))}</span><button class="btn sm pri" type="button" data-r-incl="${x.id}">Incluir nesta comanda</button></div>`).join('')}</div>` : '';
+    el.querySelectorAll('[data-r-incl]').forEach(b => b.onclick = () => { const x = DB.agendamentos.find(y => y.id === b.dataset.rIncl); if (!x) return;
+      itens.push({ agendamentoId: x.id, servicoId: x.servicoId, funcId: x.funcId, valor: x.preco || SV(x.servicoId)?.preco || 0 });
+      const h = ov.querySelector('.md-h h2, .md h2'); if (h) h.textContent = `Fechar atendimento · ${itens.length} serviços`;
+      drawItens(); sync(); drawOutros(); }); };
   montarClientePicker(ov, 'r', id => { const el = q('#r-pend'); el.dataset.pendCli = id || ''; el.innerHTML = pendenciaHTML(id, 'registro'); descManual = false; drawParc(); sync(); });
   q('#r-pend').innerHTML = pendenciaHTML(ag?.clienteId || pref.clienteId || '', 'registro');
   // desconto do nível da cliente (Gold, Platina, Diamante): entra sozinho e pode ser mudado
@@ -9392,7 +9417,7 @@ function modalRegistro(pref = {}) {
   q('#r-ds').oninput = () => { descManual = true; sync(); };
   q('#r-addsv').onclick = () => { itens.push({ servicoId: '', funcId: own ? ACTOR.funcId : '', valor: 0 }); drawItens(); sync(); };
   q('#r-add').onclick = () => { pagoManual = true; const rest = total() - sum(leParc().map(p => p.valor)); parcelas.push({ forma: convsCli().length ? 'convenio' : 'credito', valor: rest > 0 ? centsInput(rest) : '', status: 'registrado', convenioId: '', autorizacao: '' }); drawParc(); calc(); };
-  drawItens(); drawParc(); sync();
+  drawItens(); drawParc(); sync(); drawOutros();
   let enviando = false;
   const concluir = async vender => {
     if (enviando) return;   // toque duplo: o segundo toque não faz nada
