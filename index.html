@@ -105,6 +105,22 @@
 /* ---- versão definitiva: telas de carregamento, aviso de instalar, configuração ---- */
 .prod-load{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#1B1410;color:#DEDCD4;font-family:var(--f-body);text-align:center;padding:24px}
 .prod-load .mark{width:64px;height:64px;animation:prodpulse 1.6s ease-in-out infinite}
+/* entrada: fundo preto, as três logos se revezando devagar, boas-vindas e uma linha de progresso fina */
+.prod-load:has(.ld-logos),.prod-load.prod-cobre{background:#000 radial-gradient(60% 45% at 50% 44%,rgba(201,162,86,.10),rgba(0,0,0,0) 70%)}
+.ld-logos{position:relative;width:150px;height:150px;margin-bottom:6px}
+.ld-logos img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;animation:ldTroca 4.8s cubic-bezier(.45,0,.25,1) infinite;will-change:opacity,transform}
+.ld-logos img:nth-child(2){animation-delay:1.6s}
+.ld-logos img:nth-child(3){animation-delay:3.2s;filter:drop-shadow(0 0 .6px #EFE6D4) drop-shadow(0 0 .6px #EFE6D4) drop-shadow(0 0 10px rgba(239,230,212,.28))}
+@keyframes ldTroca{0%{opacity:0;transform:scale(.985)}12%,30%{opacity:1;transform:scale(1)}42%,100%{opacity:0;transform:scale(1.01)}}
+.prod-load .ld-bv{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;animation:ldTexto 1.4s ease .3s both}
+.prod-load .ld-bv span{font-family:var(--f-body);font-size:10.5px;font-weight:600;letter-spacing:.42em;text-transform:uppercase;color:#A89B86;padding-left:.42em}
+.prod-load .ld-bv b{font-family:var(--f-display,serif);font-weight:400;font-size:31px;letter-spacing:.06em;color:#E9C97E;line-height:1}
+.ld-barra{width:132px;height:1px;background:rgba(233,201,126,.16);position:relative;overflow:hidden;margin-top:14px;animation:ldTexto 1.4s ease .6s both}
+.ld-barra i{position:absolute;top:0;left:-40%;width:40%;height:100%;background:linear-gradient(90deg,transparent,#E9C97E,transparent);animation:ldBarra 1.8s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes ldBarra{to{left:100%}}
+@keyframes ldTexto{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.prod-load small{margin-top:6px}
+@media (prefers-reduced-motion:reduce){.ld-logos img,.ld-barra i{animation:none}.ld-logos img:first-child{opacity:1}}
 .prod-load p{margin:0;font-size:15px;letter-spacing:.02em}
 .prod-load small{color:#958C7E;max-width:320px}
 .prod-cobre{position:fixed;inset:0;z-index:9999}
@@ -1750,7 +1766,7 @@ select option,select optgroup{background:var(--surface);color:var(--ink)}
 
 </head>
 <body>
-<div id="app"><div class="prod-load"><p>Carregando…</p></div></div><div id="modal-root"></div><div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="app"><div class="prod-load"><div class="ld-logos" aria-hidden="true"><img src="/icons/logo-ouro.png" alt=""><img src="/icons/logo-creme.png" alt=""><img src="/icons/logo-escuro.png" alt=""></div><p class="ld-bv"><span>Bem-vindo ao</span><b>Studio La Griff</b></p><div class="ld-barra"><i></i></div></div></div><div id="modal-root"></div><div id="toasts" class="toasts" aria-live="polite"></div>
 <script src="/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -2665,8 +2681,31 @@ function normalizarCpf(S, v, clienteId) {
   if (!String(v || '').trim()) return '';
   if (!cpfValido(v)) throw new Error('CPF inválido. Confira os 11 números.');
   const f = formatarCpf(v), outra = S.clientes.find(c => c.id !== clienteId && digits(c.cpf) === digits(f));
-  if (outra) throw new Error(`Este CPF já está no cadastro de ${outra.nome}.`);
+  if (outra) { const e = new Error(`Este CPF já está no cadastro de ${outra.nome}${outra.telefone ? ' (' + String(outra.telefone).trim() + ')' : ''}. Se for a mesma pessoa, use o cadastro dela; se o CPF foi colocado na cliente errada, mova o CPF.`); e.cpfDe = outra.id; e.cpf = f; throw e; }
   return f;
+}
+/* o CPF estava na cliente errada (ex.: cadastro repetido): passa de uma cliente para a outra, com registro na auditoria */
+function moverCpfCliente(S, a, deId, paraId) {
+  exigirAcesso(S, a);
+  if (!pode(S, a, 'clientesEditar') && !isOwner(a)) throw new Error('Seu usuário não pode alterar o cadastro de clientes.');
+  const de = S.clientes.find(c => c.id === deId), para = S.clientes.find(c => c.id === paraId);
+  if (!de || !para || de === para) throw new Error('Cliente não encontrada.');
+  if (!clienteTemCpf(de)) throw new Error(`${de.nome} não tem CPF para mover.`);
+  const cpf = de.cpf;
+  return transacao(S, () => {
+    de.cpf = ''; para.cpf = cpf;
+    audit(S, a, 'CPF movido entre clientes', `${cpfMascarado(cpf)} · de ${de.nome} (${String(de.telefone || '').trim()}) para ${para.nome} (${String(para.telefone || '').trim()})`, { clienteId: para.id, cliente: para.nome });
+    return cpf;
+  });
+}
+const cpfMascarado = v => { const d = digits(v); return d.length === 11 ? `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**` : '—'; };
+/* o que mudou no cadastro da cliente (vai para a auditoria) */
+function difCliente(ant, d) {
+  const r = [], mud = (k, rot, f = x => x || '—') => { if (d[k] !== undefined && String(ant[k] || '').trim() !== String(d[k] || '').trim()) r.push(`${rot}: ${f(ant[k])} → ${f(d[k])}`); };
+  mud('nome', 'Nome'); mud('telefone', 'Telefone'); mud('aniversario', 'Aniversário');
+  if (d.cpf !== undefined && digits(ant.cpf) !== digits(d.cpf)) r.push(!digits(d.cpf) ? `CPF removido (era ${cpfMascarado(ant.cpf)})` : !digits(ant.cpf) ? `CPF incluído (${cpfMascarado(d.cpf)})` : `CPF trocado: ${cpfMascarado(ant.cpf)} → ${cpfMascarado(d.cpf)}`);
+  if (d.obs !== undefined && String(ant.obs || '') !== String(d.obs || '')) r.push('Observações alteradas');
+  return r;
 }
 /* CPF preenchido na hora do registro (para pagar no convênio) */
 function definirCpfCliente(S, a, clienteId, cpf) {
@@ -2675,7 +2714,7 @@ function definirCpfCliente(S, a, clienteId, cpf) {
   if (!cli) throw new Error('Cliente não encontrada.');
   if (!String(cpf || '').trim()) throw new Error(`Informe o CPF de ${cli.nome}.`);
   cli.cpf = normalizarCpf(S, cpf, clienteId);
-  audit(S, a, 'CPF da cliente', cli.nome);
+  audit(S, a, 'CPF da cliente', `${cli.nome} · CPF incluído (${cpfMascarado(cli.cpf)})`, { clienteId: cli.id, cliente: cli.nome });
 }
 function exigirCpfConvenio(S, clienteId) {
   const cli = S.clientes.find(c => c.id === clienteId);
@@ -2711,7 +2750,8 @@ function salvarCliente(S, a, d) {
   d = { ...d };
   if (d.aniversario !== undefined) d.aniversario = normalizarAniversario(d.aniversario);
   if (d.cpf !== undefined) d.cpf = normalizarCpf(S, d.cpf, d.id);
-  if (d.id) { Object.assign(S.clientes.find(c => c.id === d.id), d); audit(S, a, 'Cliente editado', d.nome); return d.id; }
+  if (d.id) { const ant = S.clientes.find(c => c.id === d.id), dif = difCliente(ant, d); Object.assign(ant, d);
+    if (dif.length) audit(S, a, 'Cliente editado', `${d.nome} · ${dif.join(' · ')}`, { clienteId: d.id, cliente: d.nome }); return d.id; }
   const c = { id: uid('cl'), nome: d.nome.trim(), telefone: d.telefone, aniversario: d.aniversario || '', cpf: d.cpf || '', obs: d.obs || '' };
   S.clientes.push(c); audit(S, a, 'Cliente cadastrado', c.nome); return c.id;
 }
@@ -3591,7 +3631,7 @@ function salvarFichaPodo(S, a, d) {
     const k = S.clientes.find(x => x.id === clienteId); if (k) k.soPodologia = true;
   } else if (d.nome !== undefined) {
     const k = S.clientes.find(x => x.id === clienteId);
-    salvarCliente(S, a, { id: clienteId, nome: d.nome, telefone: d.telefone, cpf: d.cpf ?? k?.cpf ?? '', aniversario: d.aniversario ?? k?.aniversario ?? '' });
+    salvarCliente(S, a, { id: clienteId, nome: d.nome, telefone: d.telefone, cpf: String(d.cpf || '').trim() ? d.cpf : (k?.cpf || ''), aniversario: d.aniversario ?? k?.aniversario ?? '' });
   }
   let f = fichaPodo(S, clienteId);
   const dados = { anamnese: String(d.anamnese ?? f?.anamnese ?? '').trim(), alertas: String(d.alertas ?? f?.alertas ?? '').trim() };
@@ -5948,6 +5988,16 @@ function runTests() {
     const [x1, x2] = ids.map(id => S.agendamentos.find(x => x.id === id)), gr = grupoDe(S, x1).map(x => x.id);
     const ok = !!x1.grupo && x1.grupo === x2.grupo && gr.includes(x2.id) && x1.codigo === x2.codigo;
     return ok || JSON.stringify({ g1: x1.grupo, g2: x2.grupo, c1: x1.codigo, c2: x2.codigo, gr });
+  });
+  T('CPF na cliente errada: avisa quem tem o CPF e permite mover; edição de cadastro registra o que mudou', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0'), [k1, k2] = S.clientes;
+    const cpf = k1.cpf; let e = null; try { definirCpfCliente(S, d, k2.id, cpf); } catch (x) { e = x; }
+    const avisa = e && e.cpfDe === k1.id && e.message.includes(k1.nome);
+    moverCpfCliente(S, d, k1.id, k2.id);
+    const movido = k2.cpf === cpf && !k1.cpf && S.auditoria.some(l => l.acao === 'CPF movido entre clientes');
+    salvarCliente(S, d, { id: k2.id, nome: k2.nome, telefone: k2.telefone, cpf: '' });
+    const reg = S.auditoria.find(l => l.acao === 'Cliente editado');
+    return (avisa && movido && /CPF removido/.test(reg && reg.detalhe || '')) || JSON.stringify({ avisa, movido, reg: reg && reg.detalhe });
   });
   return out;
 }
@@ -8348,6 +8398,21 @@ function revisar({ titulo = 'Revise antes de confirmar', sub = 'Confira cliente,
   setTimeout(() => el.querySelector('#rv-no')?.focus({ preventScroll: true }), 30);
   return el;
 }
+/* CPF que já está em outra cliente: mostra de quem é e deixa mover para a cliente certa */
+function perguntarMoverCpf(e, paraId, depois) {
+  const de = CL(e.cpfDe), para = CL(paraId);
+  if (!de || !para) return toast(e.message, 'bad');
+  if (!isOwner(ACTOR) && !pode(DB, ACTOR, 'clientesEditar')) return toast(e.message + ' Peça à proprietária para mover o CPF.', 'bad');
+  fecharRevisao();
+  const el = document.createElement('div'); el.className = 'rv'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="rv-c"><div class="rv-h"><span class="rv-i" aria-hidden="true">!</span><div><h3>Este CPF já está em outro cadastro</h3><p>O sistema não deixa o mesmo CPF em duas clientes. Confira de quem é antes de mover.</p></div></div>
+    <div class="rv-b">${rvLinha('CPF digitado', esc(e.cpf || ''))}${rvLinha('Está no cadastro de', `<b>${esc(de.nome)}</b> · ${esc(String(de.telefone || '').trim())}`)}${rvLinha('Vai para', `<b>${esc(para.nome)}</b> · ${esc(String(para.telefone || '').trim())}`)}
+      <div class="note small" style="margin-top:6px">Mova só se o CPF foi colocado na cliente errada, ou se as duas fichas são da mesma pessoa. O CPF sai de <b>${esc(de.nome)}</b> e fica em <b>${esc(para.nome)}</b>. Fica registrado na auditoria.</div></div>
+    <div class="rv-f"><button class="btn" type="button" id="mc-no">Voltar</button><button class="btn pri" type="button" id="mc-ok">Mover o CPF para ${esc(para.nome.split(' ')[0])}</button></div></div>`;
+  document.body.appendChild(el);
+  el.querySelector('#mc-no').onclick = fecharRevisao;
+  el.querySelector('#mc-ok').onclick = () => { fecharRevisao(); if (run(() => moverCpfCliente(DB, ACTOR, de.id, para.id), `CPF movido para ${para.nome}`).ok && depois) depois(); };
+}
 function fecharRevisao() { document.querySelectorAll('.rv').forEach(x => { clearInterval(x._t); x.remove(); }); }
 const rvLinha = (k, v) => `<div class="rv-r"><span>${k}</span><b>${v}</b></div>`;
 /* nome da cliente sem gravar nada (cliente nova só é cadastrada no confirmar final) */
@@ -9453,6 +9518,11 @@ function modalRegistro(pref = {}) {
       if (parcelas.some(p => isNaN(toCents(p.valor)))) throw new Error('Confira os valores das formas de pagamento.');
       const P = leParc(), pg = sum(P.map(p => p.valor));
       if (total() > 0 && pg !== total()) throw new Error(`A soma das formas de pagamento (${brl(pg)}) precisa ser igual ao total (${brl(total())}).`);
+      const cid = val('r-cl');
+      if (P.some(p => p.forma === 'convenio') && cid && cid !== '__novo' && !clienteTemCpf(CL(cid)) && q('#r-cpf')) {
+        try { normalizarCpf(DB, val('r-cpf'), cid); if (!val('r-cpf').trim()) throw new Error(`Informe o CPF de ${CL(cid)?.nome}.`); }
+        catch (e) { if (e.cpfDe) { perguntarMoverCpf(e, cid, () => { drawParc(); sync(); }); return; } throw e; }
+      }
       resumo = rvLinha('Cliente', nomeCli) + rvLinha('Data e hora', `${dBR(val('r-dt'))}${val('r-hr') ? ' às ' + esc(val('r-hr')) : ''}`)
         + itens.map(it => `<div class="rv-s"><b>${esc(SV(it.servicoId)?.nome || '—')} · ${brl(it.valor || 0)}</b><small>feito por <b>${esc(fn(it.funcId))}</b></small></div>`).join('')
         + (desc() ? rvLinha('Desconto', '−' + brl(desc())) : '')
@@ -11215,7 +11285,10 @@ function modalCliente(id) {
   if (nvM) { const h = ov.querySelector('.md-h h2'); h.classList.add('nv-n', 'nv-' + nvM.id); }
   if (ro) return;
   mascaraData(ov.querySelector('#c-a')); mascaraCpf(ov.querySelector('#c-cpf'));
-  ov.querySelector('#c-ok').onclick = () => run(() => salvarCliente(DB, ACTOR, { ...(id ? { id } : {}), nome: val('c-n'), telefone: val('c-t'), aniversario: val('c-a'), cpf: val('c-cpf'), obs: val('c-o') }), 'Cliente salvo').ok && closeModal();
+  ov.querySelector('#c-ok').onclick = () => {
+    if (id && val('c-cpf').trim()) { try { normalizarCpf(DB, val('c-cpf'), id); } catch (e) { if (e.cpfDe) return perguntarMoverCpf(e, id, () => q2('#c-ok').click()); } }
+    run(() => salvarCliente(DB, ACTOR, { ...(id ? { id } : {}), nome: val('c-n'), telefone: val('c-t'), aniversario: val('c-a'), cpf: val('c-cpf'), obs: val('c-o') }), 'Cliente salvo').ok && closeModal(); };
+  const q2 = x => ov.querySelector(x);
 }
 const ACESSO_TONE = { ativo: 'ok', convite: 'info', bloqueado: 'bad' };
 const iniciais = n => n.split(' ').filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase();
@@ -11808,6 +11881,7 @@ function iniciar(hot) {
    - caixa de entrada: o sistema da equipe recebe os envios das clientes;
    - downloads de PDF e CSV, aplicativo (PWA) e funcionamento sem internet.
    ===================================================================== */
+const TELA_BEMVINDO = '<div class="prod-load"><div class="ld-logos" aria-hidden="true"><img src="/icons/logo-ouro.png" alt=""><img src="/icons/logo-creme.png" alt=""><img src="/icons/logo-escuro.png" alt=""></div><p class="ld-bv"><span>Bem-vindo ao</span><b>Studio La Griff</b></p><div class="ld-barra"><i></i></div></div>';
 const PROD = { sb: null, modo: '', dono: false, email: '', processando: false, pubJ: '', cfJ: '', pubT: 0, entT: 0 };
 const PROD_CFG = window.LAGRIFF_CONFIG || {};
 const PROD_FILA_K = 'lagriff.envios';
@@ -12303,7 +12377,7 @@ function ligarModoPublico() {
 }
 async function iniciarPublico() {
   PROD.modo = 'publico';
-  document.getElementById('app').innerHTML = '<div class="prod-load"><div class="mark mono"></div><p>Carregando…</p></div>';
+  document.getElementById('app').innerHTML = TELA_BEMVINDO;
   let dados = null;
   for (let t = 0; t < 3 && !dados; t++) {
     try { const { data, error } = await PROD.sb.from('publico').select('dados').eq('id', 'db').maybeSingle(); if (error) throw error; dados = data ? data.dados : null; if (!data) break; }
@@ -12478,7 +12552,7 @@ function avisoInstalar() {
 /* ---------------- tela de "carregando" num aparelho novo ---------------- */
 function aguardarDados(depois) {
   const ov = document.createElement('div'); ov.className = 'prod-load prod-cobre';
-  ov.innerHTML = '<div class="mark mono"></div><p>Carregando os dados do estúdio…</p><small></small>';
+  ov.innerHTML = TELA_BEMVINDO.replace(/^<div class="prod-load">|<\/div>$/g, '') + '<small></small>';
   document.body.appendChild(ov);
   const t0 = Date.now();
   const ver = () => {
