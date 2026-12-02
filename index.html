@@ -2570,7 +2570,7 @@ function criarPedido(S, d, agora = TODAY, por = null) {
   const telDeOutro = !cli || achado.por === 'nome' ? (achado.telDeOutro && achado.telDeOutro !== cli ? achado.telDeOutro.nome : '') : '';
   if (!cli) {
     // telefone de outra cliente (ex.: mãe e filha no mesmo WhatsApp) pode: vira um cadastro novo, só o nome não pode repetir
-    try { validarNomeCliente(S, nome, null); } catch (e) { throw new Error('Já temos uma cliente com este nome e sobrenome. Escreva também o seu segundo nome (ex.: Maria Fernanda Souza) para não confundirmos o cadastro.'); }
+    try { validarNomeCliente(S, nome, null); } catch (e) { throw new Error('Já temos uma cliente com este mesmo nome completo. Escreva o seu nome completo, com o segundo nome ou outro sobrenome, para não confundirmos o cadastro.'); }
     cli = { id: uid('cl'), nome, telefone: formatarTel(tel), aniversario: '', obs: '', origemId: origem ? origem.id : null, viaFormulario: true, cadastro: agora };
     S.clientes.push(cli); novo = true;
   }
@@ -2682,20 +2682,16 @@ function exigirCpfConvenio(S, clienteId) {
   if (!clienteTemCpf(cli)) throw new Error(`Para pagar no convênio, ${cli?.nome || 'a cliente'} precisa ter o CPF no cadastro. Preencha o CPF no card da cliente.`);
 }
 
-/* regra de cadastro: sem nome repetido e sem telefone repetido.
-   Se já existe alguém com o mesmo nome e sobrenome, o cadastro novo precisa do segundo nome. */
+/* regra de cadastro: o nome completo não pode repetir (o telefone pode).
+   Nomes parecidos são aceitos: "Paola Silva", "Paula Silva", "Paula Silva Martins" e "Paula Silva Paim" são cadastros diferentes.
+   Só é recusado o nome completo exatamente igual a outro (sem contar maiúsculas, acentos e espaços). */
 const partesNome = n => nomeChave(n).split(' ').filter(Boolean);
 function validarNomeCliente(S, nome, id) {
   const p = partesNome(nome);
   if (p.filter(x => x.length >= 2).length < 2) throw new Error('Informe nome e sobrenome da cliente.');
-  const chave = p[0] + ' ' + p[p.length - 1], completo = p.join(' ');
-  const iguais = S.clientes.filter(c => c.id !== id && !c.excluido && (() => { const q = partesNome(c.nome); return q.length && q[0] + ' ' + q[q.length - 1] === chave; })());
-  if (!iguais.length) return;
-  const mesmo = iguais.find(c => partesNome(c.nome).join(' ') === completo);
-  const cap = w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(), pn = String(nome).trim().split(/\s+/);
-  const ex = `${cap(pn[0])} Fernanda ${cap(pn[pn.length - 1])}`;
-  if (mesmo) throw new Error(`Já existe uma cliente chamada ${mesmo.nome} (${mesmo.telefone}). Se for a mesma pessoa, use o cadastro dela. Se for outra pessoa, escreva também o segundo nome, por exemplo: ${ex}.`);
-  if (p.length < 3) throw new Error(`Já existe cliente com este nome e sobrenome: ${iguais.map(c => c.nome).join(', ')}. Para não confundir, escreva também o segundo nome, por exemplo: ${ex}.`);
+  const completo = p.join(' ');
+  const mesmo = S.clientes.find(c => c.id !== id && !c.excluido && partesNome(c.nome).join(' ') === completo);
+  if (mesmo) throw new Error(`Já existe uma cliente chamada ${mesmo.nome} (${mesmo.telefone}). Se for a mesma pessoa, use o cadastro dela. Se for outra pessoa, escreva o nome completo dela (com o segundo nome ou outro sobrenome) para diferenciar.`);
 }
 function validarTelefoneCliente(S, tel, id) {
   const outra = S.clientes.find(c => c.id !== id && !c.excluido && telChave(c.telefone) === telChave(tel));
@@ -5442,9 +5438,10 @@ function runTests() {
     const k = S6.clientes.find(x => x.id === f.clienteId);
     return (F.ats.length === 2 && F.faturado === 16000 && F.recebido === 9000 && F.pendente === 7000 && F.totSaidas === 2000 && F.resultado === 7000 && F.pacientes.length === 2 && k.soPodologia && fichaPodo(S6, k.id).anexos[0].id === ax.id && grande && pacientesPodologia(S6).length === 3) || JSON.stringify([F.ats.length, F.faturado, F.recebido, F.pendente, F.resultado]);
   });
-  T('Cadastro: nome não repete (telefone pode repetir, qualquer DDD); nome e sobrenome iguais exigem o segundo nome', () => {
+  T('Cadastro: nome completo não repete (telefone pode repetir, qualquer DDD); nomes parecidos são aceitos', () => {
     const S8 = seedBase(), d8 = S8.users.find(u => u.id === 'u0');
-    const e = [deveFalhar(() => salvarCliente(S8, d8, { nome: 'Mariana Alves', telefone: '(55) 97777-0001' })),
+    const parecidos = ['Paola Silva', 'Paula Silva Martins', 'Paula silva paim', 'Paula Silva', 'Paula Martins', 'Mariana Silva Alves'].every((n, i) => !deveFalhar(() => salvarCliente(S8, d8, { nome: n, telefone: '(55) 9888' + i + '-0000' })));
+    const e = [parecidos || 'parecidos recusados', deveFalhar(() => salvarCliente(S8, d8, { nome: 'Mariana Alves', telefone: '(55) 97777-0001' })),
       deveFalhar(() => salvarCliente(S8, d8, { nome: 'Mariana', telefone: '(55) 97777-0002' })),
       !deveFalhar(() => salvarCliente(S8, d8, { nome: 'Joana Lima', telefone: S8.clientes[0].telefone })) && 'telefone repetido aceito',
       deveFalhar(() => salvarCliente(S8, d8, { nome: 'mariana  alves', telefone: '(55) 97777-0003' }))];
@@ -5455,7 +5452,7 @@ function runTests() {
     const ddd = ['(11) 98888-7777', '(91) 3222-1111', '+55 (21) 97777-6666', '051 99999-8888'].map((t, i) => !deveFalhar(() => salvarCliente(S8, d8, { nome: 'Cliente Ddd' + 'abcd'[i] + ' Teste', telefone: t })));
     const curto = deveFalhar(() => salvarCliente(S8, d8, { nome: 'Cliente Curto Teste', telefone: '9999-1111' }));
     const nomeForm = deveFalhar(() => criarPedido(S8, { nome: 'mariana fernanda alves', telefone: '(48) 96666-1234', itens: [{ servicoId: 's1' }], data: addDays(TODAY, 3), hora: '10:00' }));
-    return (e.every(Boolean) && /segundo nome/.test(e[0]) && !!ok && dup3 && edita && form && ddd.every(Boolean) && /DDD/.test(curto)) || JSON.stringify([e, dup3, edita, form, ddd, curto, nomeForm]);
+    return (e.every(Boolean) && /nome completo/.test(e[1]) && !!ok && dup3 && edita && form && ddd.every(Boolean) && /DDD/.test(curto)) || JSON.stringify([e, dup3, edita, form, ddd, curto, nomeForm]);
   });
   T('Avaliação: nota de 1 a 5, nome e telefone obrigatórios, nota baixa pede comentário; a mesma cliente pode avaliar várias vezes', () => {
     const S1 = seedBase();
