@@ -7185,13 +7185,15 @@ function renovarSessao(s) {
   let manter = s.st === 'localStorage'; if (!s.st) try { manter = !!localStorage.getItem(SESSAO_K); } catch (e) { }
   const prazo = manter ? 30 * 864e5 : 12 * 36e5, novo = Date.now() + prazo;
   if (s.ate && novo - s.ate > 36e5) {   // renova no máximo uma vez por hora
-    s.ate = novo; try { window[manter ? 'localStorage' : 'sessionStorage'].setItem(SESSAO_K, JSON.stringify({ u: s.u, ate: s.ate })); } catch (e) { }
+    s.ate = novo; const grava = () => window[manter ? 'localStorage' : 'sessionStorage'].setItem(SESSAO_K, JSON.stringify({ u: s.u, ate: s.ate }));
+    try { grava(); } catch (e) { liberarEspacoLogin(); try { grava(); } catch (e2) { } }
   }
   return s;
 }
 function gravarSessao(uid, manter) {
   SESSAO = { u: uid, ate: Date.now() + (manter ? 30 * 864e5 : 12 * 36e5), st: manter ? 'localStorage' : 'sessionStorage' };
-  try { (manter ? localStorage : sessionStorage).setItem(SESSAO_K, JSON.stringify({ u: SESSAO.u, ate: SESSAO.ate })); (manter ? sessionStorage : localStorage).removeItem(SESSAO_K); } catch (e) { }
+  const grava = () => { (manter ? localStorage : sessionStorage).setItem(SESSAO_K, JSON.stringify({ u: SESSAO.u, ate: SESSAO.ate })); (manter ? sessionStorage : localStorage).removeItem(SESSAO_K); };
+  try { grava(); } catch (e) { liberarEspacoLogin(); try { grava(); } catch (e2) { } }
 }
 function apagarSessao() { SESSAO = null; try { localStorage.removeItem(SESSAO_K); sessionStorage.removeItem(SESSAO_K); } catch (e) { } }
 /* quem está de fato logado (null = mostrar a tela de login) */
@@ -8292,12 +8294,16 @@ function load() { try { for (const k of [KEY, ...KEYS_ANTIGAS]) { const r = loca
 /* gravar: o envio ao banco compartilhado sai na hora (só o que mudou); a cópia no
    aparelho é feita logo depois, fora do clique, para a tela não travar */
 let SAVE_T = null, LOCAL_CHEIO = false;
+/* a cópia dos dados no aparelho é só para abrir mais rápido: ela nunca pode ocupar o espaço que o login precisa.
+   Se depois de gravar não sobrar folga, a cópia sai (o sistema abre pelo banco) e o login continua gravado. */
+function folgaNoAparelho() { const t = '__lagriff_folga'; try { localStorage.setItem(t, 'x'.repeat(200000)); localStorage.removeItem(t); } catch (e) { try { localStorage.removeItem(t); } catch (e2) { } throw e; } }
+function liberarEspacoLogin() { try { localStorage.removeItem(KEY); LOCAL_CHEIO = true; } catch (e) { } }
 function salvarNoAparelho() {
   SAVE_T = null;
   // com o banco compartilhado ao vivo, a cópia no aparelho é só para abrir mais rápido;
   // se ela não coube uma vez (limite do navegador), não insiste: evita travadas à toa
   if (LOCAL_CHEIO && SYNC.estado === 'aovivo') return;
-  try { localStorage.setItem(KEY, JSON.stringify(DB)); GUARDA_OK = true; LOCAL_CHEIO = false; }
+  try { localStorage.setItem(KEY, JSON.stringify(DB)); folgaNoAparelho(); GUARDA_OK = true; LOCAL_CHEIO = false; }
   catch (e) { GUARDA_OK = false; LOCAL_CHEIO = true; try { localStorage.removeItem(KEY); } catch (e2) { } }
   const w = document.querySelector('.warn-store'); if (w) w.hidden = GUARDA_OK || SYNC.estado === 'aovivo';
 }
@@ -8521,7 +8527,9 @@ function renderTela() {
   if (!REAL) {
     if (!UI.forcarLogin && !lerSessao() && formularioPrimeiro()) { pararFundo(); abrirFormularioCliente(''); return; }
     // só encerra o acesso com os dados já carregados: enquanto o banco ainda está chegando, a pessoa pode não estar na lista por um instante
-    const dadosProntos = typeof SYNC === 'undefined' || !SYNC.db || SYNC.pronto;
+    // na versão publicada, só encerra depois que o banco do salão terminou de carregar (nunca com a cópia provisória do aparelho)
+    const publicado = typeof PROD !== 'undefined' && PROD.modo === 'equipe';
+    const dadosProntos = publicado ? !!(SYNC.db && SYNC.pronto && !(DB.config && DB.config.__ph)) : (typeof SYNC === 'undefined' || !SYNC.db || SYNC.pronto);
     if (lerSessao() && !dadosProntos) { ACTOR = null; closeModal(); return renderLogin(); }
     if (lerSessao()) { apagarSessao(); LOGIN = { modo: 'entrar', msg: 'Sua sessão terminou. Entre de novo.', tipo: 'info', email: '', ocupado: false }; }
     ACTOR = null; closeModal(); return renderLogin();
@@ -12607,6 +12615,12 @@ function iniciarApp(hot) {
   document.getElementById('app').innerHTML = '';   // tira a tela de ativação/configuração (senão a entrada acha que já está na tela)
   iniciar(hot || {});
 }
+/* onde o login do Supabase fica guardado: se o aparelho estiver sem espaço, tira a cópia dos dados (o banco tem tudo) e grava de novo */
+const guardaLogin = {
+  getItem: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  setItem: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { liberarEspacoLogin(); localStorage.setItem(k, v); } },
+  removeItem: k => { try { localStorage.removeItem(k); } catch (e) { } }
+};
 async function bootProd() {
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => { });
   if (!PROD_CFG.supabaseUrl || !PROD_CFG.supabaseAnonKey || /COLE_AQUI/.test(PROD_CFG.supabaseUrl + PROD_CFG.supabaseAnonKey) || !window.supabase) {
@@ -12616,7 +12630,7 @@ async function bootProd() {
   travarVertical();
   // envios pequenos continuam mesmo se o app for para o fundo (ex.: abrir o WhatsApp)
   const fetchFirme = (u, o) => { const b = o && o.body; return fetch(u, (typeof b === 'string' && b.length < 60000) ? { ...o, keepalive: true } : o); };
-  PROD.sb = window.supabase.createClient(PROD_CFG.supabaseUrl, PROD_CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'lagriff-auth' }, global: { fetch: fetchFirme } });
+  PROD.sb = window.supabase.createClient(PROD_CFG.supabaseUrl, PROD_CFG.supabaseAnonKey, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'lagriff-auth', storage: guardaLogin }, global: { fetch: fetchFirme } });
   // página da cliente: agendar, avaliar ou confirmar (não pede login)
   if (codigoDoLink() || pedeAvaliacao() || tokenConfirmacao()) return iniciarPublico();
   PROD.modo = 'equipe';
