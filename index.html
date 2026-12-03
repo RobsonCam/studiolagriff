@@ -695,6 +695,7 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 /* ---- adiantamentos e convênios ---- */
 .exc{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--info-soft);font-size:15px;cursor:pointer}
 .exc input{margin-top:3px}
+.cv-acha input{width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px}
 .cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .cv-card{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);min-width:0}
 .cv-card.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -8580,8 +8581,8 @@ function navBadges(nav) {
   if (tem('financeiro') || tem('convenios') || tem('registro')) Object.assign(b, memoCalc(DB, 'nb|' + ACTOR.id + '|' + nav.map(n => n.id).join(), () => { const b = {};
     // pendência de pagamento = Pix/cartão ainda não pago, ou convênio que ainda não pagou tudo (mesma regra do amarelo nas listas)
     const ok = new Set(); for (const a of ver(DB, ACTOR, 'atendimentos')) if (a.status === 'concluido') ok.add(a.id);
-    // convênio só notifica a uma semana do vencimento (ou já vencido); o amarelo nas listas continua igual
-    const semana = addDays(TODAY, 7), cvPerto = new Set(pendCache().lista.filter(x => x.vencimento <= semana).map(x => x.parcela.id));
+    // convênio só notifica a partir da véspera do vencimento (dia 9, o pagamento é dia 10) ou se já venceu; o amarelo nas listas continua igual
+    const vespera = addDays(TODAY, 1), cvPerto = new Set(pendCache().lista.filter(x => x.vencimento <= vespera).map(x => x.parcela.id));
     let fin = 0, cv = 0; const reg = new Set();
     for (const p of DB.parcelas) { if (!ok.has(p.atendimentoId)) continue;
       if (parcelaPendente(p)) { if (p.forma === 'convenio') { if (cvPerto.has(p.id)) { cv++; reg.add(p.atendimentoId); } } else { fin++; reg.add(p.atendimentoId); } } }
@@ -9839,8 +9840,10 @@ function pgConvenios() {
   <div class="ph"><div><h1>Convênios</h1><p>${dono ? 'Quanto cada convênio gerou, quanto já pagou e quanto ainda deve. A comissão fica bloqueada até o acerto e acerto parcial libera só a parte proporcional.' : 'Quanto cada convênio deve e o que já pagou. Quando o convênio pagar, use "Registrar pagamento" no serviço, com a data e a hora que aparecem no extrato.'}</p></div>
     ${dono ? '<div class="act"><button class="btn pri" data-conv-novo>+ Novo convênio</button></div>' : ''}</div>
   <div class="stack">
+    <div class="cv-acha"><input id="cv-acha" type="search" placeholder="Pesquisar convênio por nome, responsável ou telefone" value="${esc(UI.cvAcha || '')}" autocomplete="off"></div>
     <div class="bar" style="justify-content:space-between">${perBar()}${dono ? `<button class="btn sm" data-pdf="convres">${icon('pdf')}<span>Resumo em PDF</span></button>` : ''}</div>
-    <div class="cv-grid">${resumoConvenios(DB, ini, fim).map(r => { const pct = r.gerado ? Math.round(r.pago / r.gerado * 100) : 0;
+    <div class="cv-grid">${(() => { const qa = semAcento(UI.cvAcha || '').trim(), qd = digits(UI.cvAcha || ''); const R = resumoConvenios(DB, ini, fim).filter(r => !qa || semAcento(`${r.cv.nome} ${r.cv.responsavel || ''}`).includes(qa) || (qd.length >= 3 && digits(r.cv.telefone || '').includes(qd)));
+      return R.length ? '' : `<div class="muted">Nenhum convênio encontrado para "${esc(UI.cvAcha)}".</div>`; })()}${resumoConvenios(DB, ini, fim).filter(r => { const qa = semAcento(UI.cvAcha || '').trim(), qd = digits(UI.cvAcha || ''); return !qa || semAcento(`${r.cv.nome} ${r.cv.responsavel || ''}`).includes(qa) || (qd.length >= 3 && digits(r.cv.telefone || '').includes(qd)); }).map(r => { const pct = r.gerado ? Math.round(r.pago / r.gerado * 100) : 0;
       return `<div class="cv-card ${r.cv.ativo === false ? 'off' : ''} ${UI.cvConv === r.cv.id ? 'sel' : ''}">
         <div class="bar" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0"><b>${esc(r.cv.nome)}</b><div class="muted small ell">${esc(r.cv.responsavel || 'Responsável não informado')}${r.cv.telefone ? ' · ' + esc(r.cv.telefone) : ''}</div></div><div class="bar" style="flex-wrap:nowrap">${r.cv.taxa ? `<span class="taxa">+${String(r.cv.taxa).replace('.', ',')}%</span>` : ''}${r.cv.ativo === false ? pill('Inativo') : ''}</div></div>
         <div class="cv-nums"><div><span>Serviços</span><b>${r.servicos}</b>${r.anteriores.n ? `<small>${r.anteriores.n} de meses anteriores em aberto</small>` : ''}</div><div><span>Total cobrado</span><b>${brl(r.gerado)}</b>${r.acrescimo ? `<small>${brl(r.servico)} + ${brl(r.acrescimo)} acréscimo</small>` : ''}</div><div><span>Pago</span><b class="ok">${brl(r.pago)}</b></div><div><span>A receber</span><b class="${r.pendente ? 'bad' : ''}">${brl(r.pendente)}</b>${r.anteriores.valor ? `<small>inclui ${brl(r.anteriores.valor)} de antes</small>` : ''}</div></div>
@@ -11686,7 +11689,8 @@ const AFTER = {
   },
   registro() { bindSel('rg-f', 'regFunc'); bindSel('rg-fp', 'regForma'); const rbx = document.getElementById('rg-b'); if (rbx) { let t; rbx.oninput = () => { clearTimeout(t); t = setTimeout(() => { UI.regBusca = rbx.value; UI.regMax = 0; render(); const n = document.getElementById('rg-b'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); }; } },
   financeiro() { bindSel('fi-f', 'finFunc'); bindSel('fi-fp', 'finForma'); bindSel('fi-s', 'finSit'); },
-  convenios() { const cb = document.getElementById('cv-b'); if (cb) { let t; cb.oninput = () => { clearTimeout(t); t = setTimeout(() => { UI.cvBusca = cb.value; UI.cvMax = 0; render(); const n = document.getElementById('cv-b'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); }; }
+  convenios() { const ca = document.getElementById('cv-acha'); if (ca) { let t; ca.oninput = () => { clearTimeout(t); t = setTimeout(() => { UI.cvAcha = ca.value; render(); const n = document.getElementById('cv-acha'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); }; }
+    const cb = document.getElementById('cv-b'); if (cb) { let t; cb.oninput = () => { clearTimeout(t); t = setTimeout(() => { UI.cvBusca = cb.value; UI.cvMax = 0; render(); const n = document.getElementById('cv-b'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); }; }
     bindSel('cv-f', 'cvFunc'); bindSel('cv-s', 'cvSit'); bindSel('cv-c', 'cvConv'); document.querySelectorAll('[data-cvsit]').forEach(s => s.onchange = () => run(() => mudarSituacaoConvenio(DB, ACTOR, s.dataset.cvsit, s.value), 'Situação atualizada'));
     document.querySelectorAll('[data-cvsit-com]').forEach(s => s.onchange = () => run(() => transacao(DB, () => s.dataset.cvsitCom.split(',').forEach(id => mudarSituacaoConvenio(DB, ACTOR, id, s.value))), 'Situação atualizada')); },
   fechamento() {
