@@ -695,6 +695,12 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 /* ---- adiantamentos e convênios ---- */
 .exc{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--info-soft);font-size:15px;cursor:pointer}
 .exc input{margin-top:3px}
+.panel.fe-ab{background:var(--bad-soft)!important;box-shadow:inset 0 0 0 1.5px var(--bad),var(--p-sh)}
+.fe-ab-hd{display:flex;gap:12px;align-items:flex-start}.fe-ab-hd>svg{flex:0 0 auto;width:22px;height:22px;color:var(--bad);margin-top:2px}
+.fe-ab-hd h3{margin:0 0 4px;color:var(--bad)}.fe-ab-hd p{margin:0;font-size:14px;line-height:1.5}
+.fe-ab-l{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.fe-ab-i{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line,#e5ddd3);border-radius:12px;background:var(--panel,#fff)}
+.fe-ab-q{display:flex;flex-direction:column;flex:1 1 200px;min-width:0}.fe-ab-q span{font-size:13px;color:var(--muted,#7a6e64)}
 .cv-acha input{width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px}
 .cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .cv-card{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);min-width:0}
@@ -3099,10 +3105,18 @@ function mudarSituacaoConvenio(S, a, parcelaId, sit) {
 /* um único fechamento por profissional e período (a semana): se já existe, os valores liberados
    depois entram nele, somados, em vez de abrir um segundo fechamento da mesma semana */
 const fechamentoDaSemana = (S, funcId, ini, fim) => S.fechamentos.find(x => x.funcId === funcId && x.inicio === ini && x.fim === fim);
+/* serviços da agenda do profissional que ainda estão em aberto (não finalizados) no período do fechamento.
+   Enquanto houver algum, a semana não pode ser fechada: um serviço finalizado depois ficaria fora da comissão da semana dele. */
+function agendaAbertaNoFechamento(S, funcId, ini, fim) {
+  return S.agendamentos.filter(x => x.funcId === funcId && x.data >= ini && x.data <= fim && ABERTOS.includes(x.status))
+    .sort((p, q) => (p.data + p.inicio).localeCompare(q.data + q.inicio));
+}
 function confirmarFechamento(S, a, funcId, ini, fim, opts = {}) {
   const abater = opts.abater !== false;   // com adiantamento em aberto: descontar (padrão) ou pagar sem descontar
   exigirDono(a);
   if (!funcId || !ini || !fim || fim < ini) throw new Error('Selecione funcionário e período válidos.');
+  const abertos = agendaAbertaNoFechamento(S, funcId, ini, fim);
+  if (abertos.length) throw new Error(`Não é possível fechar a semana: ${abertos.length === 1 ? 'há 1 serviço' : `há ${abertos.length} serviços`} de ${(S.funcionarios.find(x => x.id === funcId) || {}).nome || 'este profissional'} ainda em aberto na agenda (${abertos.slice(0, 3).map(x => `${dBR(x.data).slice(0, 5)} às ${x.inicio}`).join(', ')}${abertos.length > 3 ? '…' : ''}). Finalize, edite ou exclua antes de fechar.`);
   const r = resumoFechamento(S, a, funcId, ini, fim);   // recalculado aqui: nunca confia na tela
   if (!r.elegiveis.length) throw new Error('Não há comissões elegíveis e ainda não fechadas neste período.');
   const cruza = S.fechamentos.find(x => x.funcId === funcId && !(x.inicio === ini && x.fim === fim) && x.inicio <= fim && x.fim >= ini);
@@ -5954,6 +5968,17 @@ function runTests() {
     const ok = semRuido && /Agendamento criado/.test(tit) && /Reagendado/.test(tit) && det.includes('10:00–11:00 → ') && det.includes('Situação: Aguardando confirmação → Confirmado')
       && /WhatsApp aberto/.test(tit) && tit.includes(`Serviço ${at.codigo} registrado`) && tit.includes(`fechamento ${f.codigo}`) && tit.includes(`Comissão paga · ${f.codigo}`) && H.resumo[0].paga === at.comissaoTotal;
     return ok || JSON.stringify({ semRuido, tit, r: H.resumo[0] && { c: H.resumo[0].comissao, p: H.resumo[0].paga } });
+  });
+  T('Fechamento bloqueado com serviço da semana ainda em aberto na agenda; liberado depois que ele é finalizado', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0'), ws = addDays(weekStart(TODAY), -7), we = addDays(ws, 6);
+    S.agendamentos = S.agendamentos.filter(x => !(x.funcId === 'f1' && x.data >= ws && x.data <= we));
+    registrarAtendimento(S, d, { funcId: 'f1', servicoId: 's1', clienteId: 'k1', data: addDays(ws, 1), valorCobrado: 5000, parcelas: [{ forma: 'pix', valor: 5000 }] });
+    const id = salvarAgendamento(S, d, { clienteId: 'k2', servicoId: 's1', funcId: 'f1', data: addDays(ws, 2), inicio: '10:00', fim: '11:00', status: 'confirmado' });
+    const outra = salvarAgendamento(S, d, { clienteId: 'k2', servicoId: 's1', funcId: 'f2', data: addDays(ws, 2), inicio: '10:00', fim: '11:00', status: 'confirmado' });   // de outra profissional: não bloqueia
+    const lista = agendaAbertaNoFechamento(S, 'f1', ws, we).map(x => x.id), e = deveFalhar(() => confirmarFechamento(S, d, 'f1', ws, we, { abater: false }));
+    registrarAtendimentoGrupo(S, d, { clienteId: 'k2', data: addDays(ws, 2), hora: '11:00', parcelas: [{ forma: 'pix', valor: 5000 }], itens: [{ agendamentoId: id, funcId: 'f1', servicoId: 's1', valorCobrado: 5000 }] });
+    const f = confirmarFechamento(S, d, 'f1', ws, we, { abater: false });
+    return (lista.length === 1 && lista[0] === id && !lista.includes(outra) && /ainda em aberto na agenda/.test(e) && f && f.itens.length === 2) || JSON.stringify({ lista, e, n: f && f.itens.length });
   });
   T('Serviço de sexta registrado depois do fechamento: a comissão passa para a próxima semana aberta (e continua passando até ser fechada)', () => {
     const S = seedBase(), d = S.users.find(u => u.id === 'u0'), ws = addDays(weekStart(TODAY), -14), we = addDays(ws, 6), sexta = we;
@@ -9576,12 +9601,18 @@ function pgRegistro() {
   const vc = x => isOwner(ACTOR) || x.funcId === ACTOR.funcId;
   const reg = pode(DB, ACTOR, 'registrar');
   const [ini, fim] = periodo();
-  const L = ver(DB, ACTOR, 'atendimentos').filter(x => x.data >= ini && x.data <= fim && (!UI.regFunc || x.funcId === UI.regFunc));
+  const base = ver(DB, ACTOR, 'atendimentos').filter(x => !UI.regFunc || x.funcId === UI.regFunc);
+  const L = base.filter(x => x.data >= ini && x.data <= fim);
   const pAt = memoCalc(DB, 'pAt', () => { const m = new Map(); for (const p of DB.parcelas) { const a = m.get(p.atendimentoId); if (a) a.push(p); else m.set(p.atendimentoId, [p]); } return m; });
   const parc = id => pAt.get(id) || [];
   const pend = x => x.status === 'concluido' && parc(x.id).some(parcelaPendente);
   const rb = (UI.regBusca || '').trim();
-  const filtrados = L.filter(x => (!UI.regForma || parc(x.id).some(p => p.forma === UI.regForma)) && (!rb || (c => c && casaBusca(rb, c.nome || '', c.telefone || '', c.cpf || ''))(CL(x.clienteId))));
+  // busca pelo número do atendimento (AT-1319 ou 1319) ou da agenda (AG-23): procura em todas as datas e traz a comanda inteira
+  const qm = rb.match(/^(at|ag)?\s*-?\s*(\d{1,6})$/i), numDe = c => { const m = String(c || '').match(/(\d+)\s*$/); return m ? String(+m[1]) : ''; };
+  const porCod = qm ? (() => { const n = String(+qm[2]), t = (qm[1] || '').toLowerCase();
+    const achou = base.filter(x => (t !== 'ag' && numDe(x.codigo) === n) || (t !== 'at' && x.agendamentoId && numDe((porId('agendamentos', x.agendamentoId) || {}).codigo) === n));
+    const cmd = new Set(achou.map(comandaDe)); return base.filter(x => cmd.has(comandaDe(x))); })() : [];
+  const filtrados = (porCod.length ? porCod : L).filter(x => (!UI.regForma || parc(x.id).some(p => p.forma === UI.regForma)) && (!rb || porCod.length || (c => c && casaBusca(rb, c.nome || '', c.telefone || '', c.cpf || ''))(CL(x.clienteId))));
   // uma linha por comanda: tudo o que a cliente fez naquele atendimento (guardado enquanto nada muda)
   const comandas = memoCalc(DB, `reg|${ACTOR.id}|${ini}|${fim}|${UI.regFunc || ''}|${UI.regForma || ''}|${rb}`, () => {
   const mc = new Map(); for (const x of filtrados) { const k = comandaDe(x); let g = mc.get(k); if (!g) mc.set(k, g = { k, ats: [] }); g.ats.push(x); }
@@ -9596,7 +9627,7 @@ function pgRegistro() {
   <div class="ph"><div><h1>${reg || isOwner(ACTOR) ? 'Registro de Serviços' : 'Meus serviços'}</h1><p>${isOwner(ACTOR) ? 'Cada registro concluído gera as parcelas de pagamento e as obrigações de comissão. O preço e o percentual ficam gravados no momento do lançamento.' : !own ? 'Todos os serviços registrados no salão, de toda a equipe. A comissão das outras profissionais não aparece aqui.' : reg ? 'Serviços que você registrou e os que você executou. A comissão de outras profissionais não aparece aqui.' : 'Serviços que você executou, registrados pela recepção, com a sua comissão.'}</p></div>
     <div class="act">${pode(DB, ACTOR, 'registrar') ? '<button class="btn pri" data-new-reg>Registrar serviço</button>' : ''}</div></div>
   <div class="stack">
-    <div class="bar">${perBar()}<input id="rg-b" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar cliente: nome, telefone ou CPF" aria-label="Pesquisar cliente" value="${esc(UI.regBusca || '')}" style="flex:1 1 260px;min-width:0">${own ? '' : `<select id="rg-f" aria-label="Funcionário">${funcOpts(UI.regFunc)}</select>`}<select id="rg-fp" aria-label="Forma de pagamento">${opt([['', 'Todas as formas'], ...Object.entries(FORMAS)], UI.regForma)}</select></div>
+    <div class="bar">${perBar()}<input id="rg-b" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar: nome, telefone, CPF, nº do atendimento (AT) ou da agenda (AG)" aria-label="Pesquisar serviço" value="${esc(UI.regBusca || '')}" style="flex:1 1 260px;min-width:0">${own ? '' : `<select id="rg-f" aria-label="Funcionário">${funcOpts(UI.regFunc)}</select>`}<select id="rg-fp" aria-label="Forma de pagamento">${opt([['', 'Todas as formas'], ...Object.entries(FORMAS)], UI.regForma)}</select></div>${porCod.length ? `<div class="note small">Busca pelo número <b>${esc(rb.toUpperCase())}</b>: mostrando o serviço encontrado em qualquer data, com a comanda completa. Apague a busca para voltar ao período.</div>` : ''}
     <div class="grid g4">${kpi('Comandas', comandas.filter(c => c.ok.length).length, `${ok.length} serviço(s)`)}${veFaturamento() ? kpi('Valor final cobrado', brl(sum(ok.map(x => x.valorFinal)))) : ''}${ok.some(vc) ? kpi(isOwner(ACTOR) ? 'Comissão calculada' : 'Minha comissão', brl(sum(ok.filter(vc).map(x => x.comissaoTotal))), '', 'accent') : ''}${isOwner(ACTOR) ? kpi('Parte do salão', brl(sum(ok.map(x => x.parteSalao)))) : ''}</div>
     ${comandas.length ? `<div class="tw"><table><thead><tr><th>Comanda</th><th>Data</th><th>Cliente</th><th>Serviços e profissionais</th><th>Pagamento</th>${veFaturamento() ? '<th class="r">Total</th>' : ''}<th class="r">Comissão</th>${dono ? '<th class="r">Salão</th>' : ''}<th>Situação</th></tr></thead><tbody>
     ${comandas.slice(0, LIM('regMax', 150)).map(c => `<tr class="click${c.pend ? ' pend-pg' : ''}" data-comanda="${esc(c.k)}"><td class="code">${c.at.codigo}${c.ats.length > 1 ? `<div class="muted small">${c.ats.length} serviços</div>` : ''}${dono ? `<button class="reg-aud" type="button" data-aud-cmd="${esc(c.k)}" title="Tudo o que aconteceu com este serviço">${icon('auditoria')}<span>Auditar</span></button>` : ''}</td><td>${dBR(c.at.data)}</td><td>${cliNome(c.at.clienteId)}</td>
@@ -9937,6 +9968,7 @@ function pgFechamento() {
   const t = R.t;
   const lista = DB.fechamentos.filter(f => f.funcId === fid).sort((a, b) => b.inicio.localeCompare(a.inicio));
   const jaFe = fechamentoDaSemana(DB, fid, UI.fechIni, UI.fechFim);
+  const agAb = agendaAbertaNoFechamento(DB, fid, UI.fechIni, UI.fechFim);
   const pgSem = r => r.p.forma === 'convenio' ? (DB.acertos || []).filter(x => x.parcelaId === r.p.id && x.data >= UI.fechIni && x.data <= UI.fechFim).map(x => dBR(x.data).slice(0, 5)) : [];
   const linha = r => `<tr class="${r.p.forma === 'convenio' && r.p.data < UI.fechIni && r.bloqueado > 0 ? 'pend-pg' : ''}"><td class="code">${r.at.codigo}</td><td>${dBR(r.p.data)}</td><td>${esc(SV(r.at.servicoId)?.nome)}</td><td>${FORMAS[r.p.forma] || (r.p.saldo ? 'Saldo (pago antes)' : '')}${r.p.forma === 'convenio' && (r.p.nParcelas || 1) > 1 ? ` ${r.p.nParcelas}x` : ''}</td><td class="r">${brl(r.p.valor)}</td><td class="r">${brl(r.comissao)}</td><td class="r">${brl(r.liberado)}</td><td class="r">${brl(r.pago)}</td><td class="r b">${brl(r.aFechar)}</td><td>${r.p.forma === 'convenio' && r.p.data < UI.fechIni && (r.bloqueado > 0 || pgSem(r).length) ? (pgSem(r).length && r.aFechar > 0 ? pill(`Liberada · convênio pago ${pgSem(r).join(', ')}`, 'info') : r.bloqueado > 0 ? pill('Bloqueada · de semana anterior', 'warn') : pill(...situacaoComissao(r))) : pill(...situacaoComissao(r))}</td></tr>`;
   const tabela = rows => rows.length ? `<div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Serviço</th><th>Forma</th>${veFaturamento() ? '<th class="r">Valor</th>' : ''}<th class="r">Comissão</th><th class="r">Liberada</th><th class="r">Paga</th><th class="r">A fechar</th><th>Situação</th></tr></thead><tbody>${rows.slice(0, LIM('feMax', 150)).map(linha).join('')}</tbody></table></div>${rows.length > LIM('feMax', 150) ? `<div class="mais-linhas"><span class="muted small">Mostrando ${LIM('feMax', 150)} de ${rows.length}. Os totais acima consideram todos.</span><button class="btn" data-mais="feMax">Mostrar mais</button></div>` : ''}` : '<div class="muted small">Nada nesta seção.</div>';
@@ -9951,6 +9983,11 @@ function pgFechamento() {
         return op.map(([o, t]) => { const i = addDays(a0, o); return `<button class="btn sm ${UI.fechIni === i && UI.fechFim === addDays(i, 6) ? 'pri' : ''}" data-fesem="${o}" title="sábado ${dBR(i)} a sexta ${dBR(addDays(i, 6))}">${t} · ${dBR(i).slice(0, 5)} a ${dBR(addDays(i, 6)).slice(0, 5)}</button>`; }).join(''); })()}</div>
       <div class="muted small" style="flex-basis:100%">A semana de trabalho vai de <b>sábado a sexta</b>; o pagamento é feito no sábado seguinte e entra no faturamento do mês da semana trabalhada.</div>
     </div></div>
+    ${agAb.length ? `<div class="panel fe-ab" role="alert">
+      <div class="fe-ab-hd">${icon('relogio')}<div><h3>${agAb.length === 1 ? '1 serviço ainda em aberto na agenda' : `${agAb.length} serviços ainda em aberto na agenda`}</h3>
+        <p>${agAb.length === 1 ? 'Este serviço' : 'Estes serviços'} de <b>${esc(fn(fid))}</b> nesta semana ainda não ${agAb.length === 1 ? 'foi finalizado' : 'foram finalizados'} no sistema e, por isso, <b>não ${agAb.length === 1 ? 'entra' : 'entram'} na comissão</b>. Revise a agenda e dê destino a cada um: finalize o serviço, edite, marque que a cliente não compareceu ou exclua. <b>O fechamento só é liberado quando não houver nada em aberto.</b></p></div></div>
+      <div class="fe-ab-l">${agAb.map(x => `<div class="fe-ab-i"><div class="fe-ab-q"><b>${dBR(x.data).slice(0, 5)} · ${x.inicio}</b><span>${esc(CL(x.clienteId)?.nome || 'Cliente')} · ${esc(SV(x.servicoId)?.nome || '')}${x.codigo ? ` · <span class="code">${esc(x.codigo)}</span>` : ''}</span></div>${pill(AG_STATUS[x.status], AG_TONE[x.status])}<button class="btn sm pri" data-ag="${x.id}">Abrir na agenda</button></div>`).join('')}</div>
+    </div>` : ''}
     <div class="sec">Pix e cartão</div>
     <div class="grid g4">${kpi('1 · Pix', brl(t.pix))}${kpi('2 · Cartão de débito', brl(t.debito))}${kpi('3 · Cartão de crédito', brl(t.credito))}${t.dinheiro ? kpi('Dinheiro', brl(t.dinheiro)) : ''}
       ${kpi('4 · Comissões liberadas', brl(t.liberadaPC), `de ${brl(t.comPC)} calculadas${t.aguardandoRec ? ` · ${brl(t.aguardandoRec)} aguardam recebimento` : ''}`, 'info')}${kpi('5 · Já pagas', brl(t.pagaPC), 'em fechamentos anteriores', 'ok')}${kpi('6 · Pendentes de pagamento', brl(t.pendentePC), 'liberadas e não pagas', 'warn')}</div>
@@ -9967,8 +10004,8 @@ function pgFechamento() {
         <label class="fe-op"><input type="radio" name="fe-adi" value="1" ${UI.fechAbater !== false ? 'checked' : ''}><span><b>Descontar do adiantamento</b> · desconta ${brl(Math.min(saldoDevedor(DB, fid), t.totalFechar))} e fica ${brl(Math.max(0, t.totalFechar - saldoDevedor(DB, fid)))} a pagar</span></label>
         <label class="fe-op"><input type="radio" name="fe-adi" value="0" ${UI.fechAbater === false ? 'checked' : ''}><span><b>Pagar sem descontar</b> · paga ${brl(t.totalFechar)} e o adiantamento continua em aberto para outra semana</span></label></div>` : ''}<div class="muted small">${R.elegiveis.length} parcela(s) elegível(eis) de ${esc(fn(fid))} · ${dBR(UI.fechIni)} a ${dBR(UI.fechFim)}</div></div>
       ${jaFe ? `<div class="note small" style="margin-top:8px">Esta semana já tem o fechamento <b>${jaFe.codigo}</b> (${brl(jaFe.total)}${jaFe.pago ? `, ${brl(jaFe.pago)} pago` : ''}). ${t.totalFechar ? `Os <b>${brl(t.totalFechar)}</b> liberados depois serão somados a ele.` : 'Não há valores novos para somar.'}</div>` : ''}</div>
-      <div id="fe-box" style="margin-top:12px">${UI.fechRev ? `<div class="note warn" style="margin-bottom:10px">Confira as parcelas acima. Ao confirmar, o fechamento grava os serviços e valores, recebe um código único e essas parcelas não podem entrar em outro fechamento.</div><div class="bar"><button class="btn" id="fe-back">Voltar</button><button class="btn pri" id="fe-ok">${jaFe ? `Somar ${brl(t.totalFechar)} ao ${jaFe.codigo}` : `Confirmar fechamento de ${brl(t.totalFechar)}`}</button></div>`
-        : `<div class="bar" style="align-items:center"><button class="btn pri" id="fe-rev" ${R.elegiveis.length ? '' : 'disabled'} style="flex:0 0 auto">Conferir e fechar</button>${R.elegiveis.length ? '' : '<span class="muted small" style="flex:1 1 200px;min-width:0">Não há comissões elegíveis e ainda não fechadas neste período.</span>'}</div>`}</div>
+      <div id="fe-box" style="margin-top:12px">${UI.fechRev ? `<div class="note warn" style="margin-bottom:10px">Confira as parcelas acima. Ao confirmar, o fechamento grava os serviços e valores, recebe um código único e essas parcelas não podem entrar em outro fechamento.</div><div class="bar"><button class="btn" id="fe-back">Voltar</button><button class="btn pri" id="fe-ok" ${agAb.length ? 'disabled' : ''}>${jaFe ? `Somar ${brl(t.totalFechar)} ao ${jaFe.codigo}` : `Confirmar fechamento de ${brl(t.totalFechar)}`}</button></div>`
+        : `<div class="bar" style="align-items:center"><button class="btn pri" id="fe-rev" ${R.elegiveis.length && !agAb.length ? '' : 'disabled'} style="flex:0 0 auto">Conferir e fechar</button>${agAb.length ? `<span class="muted small" style="flex:1 1 200px;min-width:0">Bloqueado: ${agAb.length === 1 ? 'há 1 serviço' : `há ${agAb.length} serviços`} em aberto na agenda desta semana (veja o aviso acima).</span>` : R.elegiveis.length ? '' : '<span class="muted small" style="flex:1 1 200px;min-width:0">Não há comissões elegíveis e ainda não fechadas neste período.</span>'}</div>`}</div>
     </div>
     <div class="sec">Fechamentos semanais de ${esc(fn(fid))}</div>
     ${lista.length ? `<div class="tw"><table><thead><tr><th>Código</th><th>Funcionário</th><th>Período</th><th class="r">Total</th><th class="r">Abatido</th><th class="r">Pago</th><th class="r">Saldo</th><th>Situação</th><th>Confirmado por</th><th></th></tr></thead><tbody>
