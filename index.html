@@ -9715,7 +9715,10 @@ function pgFinanceiro() {
   const [ini, fim] = periodo();
   const dono = isOwner(ACTOR);
   // a recepção vê todos os Pix e cartões para registrar quem volta e paga, mas sem comissões nem parte do salão
-  const L = linhasObrig(DB, dono ? ACTOR : { papel: 'proprietaria', id: '_pc' }, { ini, fim, tipo: 'pix_cartao' }).filter(r => !r.p.saldo && (!UI.finFunc || r.o.funcId === UI.finFunc) && (!UI.finForma || r.p.forma === UI.finForma) && (!UI.finSit || r.p.status === UI.finSit));
+  const quem = dono ? ACTOR : { papel: 'proprietaria', id: '_pc' }, filtroFin = r => !r.p.saldo && (!UI.finFunc || r.o.funcId === UI.finFunc) && (!UI.finForma || r.p.forma === UI.finForma) && (!UI.finSit || r.p.status === UI.finSit);
+  const L = linhasObrig(DB, quem, { ini, fim, tipo: 'pix_cartao' }).filter(filtroFin);
+  // pagamento em aberto de outra data (fora do período escolhido): aparece sempre, no topo e em amarelo, para não ficar escondido
+  const fora = !UI.finSit || UI.finSit === 'pendente' ? linhasObrig(DB, quem, { tipo: 'pix_cartao' }).filter(r => r.p.status === 'pendente' && r.at && r.at.status === 'concluido' && (r.p.data < ini || r.p.data > fim) && filtroFin(r)) : [];
   const fe = Object.fromEntries(DB.fechamentos.flatMap(f => f.itens.map(i => [i.obrigacaoId, f.codigo])));
   const tot = f => sum(L.filter(r => r.p.forma === f).map(r => r.p.valor));
   const conf = sum(L.filter(r => r.p.status === 'conferido').map(r => r.p.valor));
@@ -9725,9 +9728,10 @@ function pgFinanceiro() {
   <div class="ph"><div><h1>Pix e Cartão</h1><p>${dono ? 'Valores informados pela equipe no registro. "Conferido" só é marcado depois que a proprietária confere no extrato ou na operadora. Não há integração bancária nesta versão.' : 'Quando um cliente que ficou devendo voltar para pagar, use "Registrar recebimento" no serviço dele, com a data e a hora do Pix ou da maquininha.'}</p></div></div>
   <div class="stack">
     <div class="bar">${perBar()}<select id="fi-f" aria-label="Funcionário">${funcOpts(UI.finFunc)}</select><select id="fi-fp" aria-label="Forma">${opt([['', 'Pix e cartões'], ['pix', 'Pix'], ['debito', 'Cartão de débito'], ['credito', 'Cartão de crédito'], ['dinheiro', 'Dinheiro']], UI.finForma)}</select><select id="fi-s" aria-label="Situação">${opt([['', 'Todas as situações'], ...Object.entries(PARC_STATUS)], UI.finSit)}</select></div>
+    ${fora.length ? `<div class="note warn fin-fora"><b>${(n => n === 1 ? '1 pagamento em aberto' : `${n} pagamentos em aberto`)(new Set(fora.map(r => comandaDe(r.at))).size)} de outra data</b> (${[...new Set(fora.map(r => r.at.codigo))].slice(0, 4).join(', ')}): ${fora.length === 1 ? 'está' : 'estão'} no topo da lista abaixo, em amarelo, mesmo fora do período escolhido. Registre o recebimento para tirar a pendência.</div>` : ''}
     <div class="grid g4">${kpi('Pix', brl(tot('pix')))}${kpi('Cartão de débito', brl(tot('debito')))}${kpi('Cartão de crédito', brl(tot('credito')))}${tot('dinheiro') ? kpi('Dinheiro', brl(tot('dinheiro'))) : ''}${kpi('Conferido em extrato', brl(conf), `de ${brl(sum(L.map(r => r.p.valor)))} registrados`, 'ok')}
       ${dono ? `${kpi('Comissão atribuída', brl(sum(L.map(r => r.comissao))), '', 'accent')}${kpi('Parte do salão', brl(sum(L.map(r => r.p.parteSalao))))}${kpi('Comissão a pagar', brl(sum(L.map(r => r.aPagar))), 'liberada e ainda não paga', 'warn')}` : kpi('Pendente de pagamento', brl(sum(L.filter(r => r.p.status === 'pendente').map(r => r.p.valor))), `${L.filter(r => r.p.status === 'pendente').length} serviço(s)`, 'warn')}</div>
-    ${tabelaFinanceiro(L, dono, fechCod)}
+    ${tabelaFinanceiro([...fora, ...L], dono, fechCod)}
   </div>`;
 }
 

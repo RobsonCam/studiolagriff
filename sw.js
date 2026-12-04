@@ -1,6 +1,6 @@
 /* Studio La Griff: funcionamento como aplicativo e sem internet.
    A página e os arquivos ficam guardados no aparelho; os dados vêm do Supabase. */
-const VERSAO = 'c9186e5a39';
+const VERSAO = '9efac287c0';
 const CACHE = 'lagriff-' + VERSAO;
 const SUPA = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
 const BASE = ['/', '/index.html', '/config.js', '/manifest.webmanifest', '/icons/app-192.png', '/icons/app-512.png', '/icons/app-maskable-512.png', '/icons/apple-touch-icon.png', '/icons/logo-ouro.png', '/icons/logo-creme.png', '/icons/logo-escuro.png', SUPA];
