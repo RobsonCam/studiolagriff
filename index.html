@@ -105,22 +105,6 @@
 /* ---- versão definitiva: telas de carregamento, aviso de instalar, configuração ---- */
 .prod-load{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#1B1410;color:#DEDCD4;font-family:var(--f-body);text-align:center;padding:24px}
 .prod-load .mark{width:64px;height:64px;animation:prodpulse 1.6s ease-in-out infinite}
-/* entrada: fundo preto, as três logos se revezando devagar, boas-vindas e uma linha de progresso fina */
-.prod-load:has(.ld-logos),.prod-load.prod-cobre{background:#000 radial-gradient(60% 45% at 50% 44%,rgba(201,162,86,.10),rgba(0,0,0,0) 70%)}
-.ld-logos{position:relative;width:150px;height:150px;margin-bottom:6px}
-.ld-logos img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;animation:ldTroca 4.8s cubic-bezier(.45,0,.25,1) infinite;will-change:opacity,transform}
-.ld-logos img:nth-child(2){animation-delay:1.6s}
-.ld-logos img:nth-child(3){animation-delay:3.2s;filter:drop-shadow(0 0 .6px #EFE6D4) drop-shadow(0 0 .6px #EFE6D4) drop-shadow(0 0 10px rgba(239,230,212,.28))}
-@keyframes ldTroca{0%{opacity:0;transform:scale(.985)}12%,30%{opacity:1;transform:scale(1)}42%,100%{opacity:0;transform:scale(1.01)}}
-.prod-load .ld-bv{display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;animation:ldTexto 1.4s ease .3s both}
-.prod-load .ld-bv span{font-family:var(--f-body);font-size:10.5px;font-weight:600;letter-spacing:.42em;text-transform:uppercase;color:#A89B86;padding-left:.42em}
-.prod-load .ld-bv b{font-family:var(--f-display,serif);font-weight:400;font-size:31px;letter-spacing:.06em;color:#E9C97E;line-height:1}
-.ld-barra{width:132px;height:1px;background:rgba(233,201,126,.16);position:relative;overflow:hidden;margin-top:14px;animation:ldTexto 1.4s ease .6s both}
-.ld-barra i{position:absolute;top:0;left:-40%;width:40%;height:100%;background:linear-gradient(90deg,transparent,#E9C97E,transparent);animation:ldBarra 1.8s cubic-bezier(.45,0,.25,1) infinite}
-@keyframes ldBarra{to{left:100%}}
-@keyframes ldTexto{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
-.prod-load small{margin-top:6px}
-@media (prefers-reduced-motion:reduce){.ld-logos img,.ld-barra i{animation:none}.ld-logos img:first-child{opacity:1}}
 .prod-load p{margin:0;font-size:15px;letter-spacing:.02em}
 .prod-load small{color:#958C7E;max-width:320px}
 .prod-cobre{position:fixed;inset:0;z-index:9999}
@@ -701,6 +685,11 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .fe-ab-l{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .fe-ab-i{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line,#e5ddd3);border-radius:12px;background:var(--panel,#fff)}
 .fe-ab-q{display:flex;flex-direction:column;flex:1 1 200px;min-width:0}.fe-ab-q span{font-size:13px;color:var(--muted,#7a6e64)}
+.r-sc{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}
+.r-sc #r-scw{display:flex;flex-direction:column;gap:8px}.r-sc #r-scw[hidden]{display:none}
+.rv-dup{margin-bottom:10px}
+.r-sc-t{font-style:normal;line-height:1.35}
+.au-arq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;margin:6px 0 10px}
 .cv-acha input{width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px}
 .cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .cv-card{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);min-width:0}
@@ -1773,7 +1762,7 @@ select option,select optgroup{background:var(--surface);color:var(--ink)}
 
 </head>
 <body>
-<div id="app"><div class="prod-load"><div class="ld-logos" aria-hidden="true"><img src="/icons/logo-ouro.png" alt=""><img src="/icons/logo-creme.png" alt=""><img src="/icons/logo-escuro.png" alt=""></div><p class="ld-bv"><span>Bem-vindo ao</span><b>Studio La Griff</b></p><div class="ld-barra"><i></i></div></div></div><div id="modal-root"></div><div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="app"><div class="prod-load"><p>Carregando…</p></div></div><div id="modal-root"></div><div id="toasts" class="toasts" aria-live="polite"></div>
 <script src="/config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -2944,6 +2933,57 @@ function registrarAtendimentoGrupoBase(S, a, d) {
     return itens.map((it, i) => { const at = registrarAtendimento(S, a, { ...it, clienteId: d.clienteId, data: d.data, hora: d.hora, desconto: descs[i], parcelas: divs[i], obs: d.obs }); at.grupo = grupo; return at; });
   });
 }
+/* serviço feito sem cobrança (retorno, avaliação, cortesia, teste): conclui a agenda sem pagamento e sem comissão,
+   no lugar do lançamento de R$ 0,01 */
+const MOTIVOS_SEM_COBRANCA = { retorno: 'Retorno de tratamento', avaliacao: 'Avaliação', cortesia: 'Cortesia', teste: 'Teste', outro: 'Outro motivo' };
+function registrarSemCobranca(S, a, d) {
+  const itens = d.itens || [];
+  if (!itens.length) throw new Error('Adicione ao menos um serviço.');
+  if (!MOTIVOS_SEM_COBRANCA[d.motivo]) throw new Error('Escolha o motivo de não cobrar.');
+  if (d.motivo === 'outro' && String(d.obs || '').trim().length < 3) throw new Error('Escreva nas observações por que este serviço não foi cobrado.');
+  if (!d.clienteId) throw new Error('Selecione o cliente.');
+  if (!d.data) throw new Error('Informe a data do atendimento.');
+  conferirJaRegistrado(S, itens.map(i => i.agendamentoId));
+  return transacao(S, () => {
+    const agG = itens.map(x => x.agendamentoId && S.agendamentos.find(y => y.id === x.agendamentoId)).find(x => x && x.grupo);
+    const grupo = itens.length > 1 ? (agG ? agG.grupo : uid('gr')) : null;
+    return itens.map(it => {
+      const func = S.funcionarios.find(f => f.id === it.funcId);
+      if (!func) throw new Error('Selecione o funcionário executor.');
+      if (!isOwner(a)) {
+        exigirAcesso(S, a);
+        if (!pode(S, a, 'registrar')) throw new Error('Seu usuário não registra serviços. Quem registra é a recepção.');
+        if (!podeRegistrarPara(S, a, it.funcId)) throw new Error('Você só pode registrar serviços que você mesmo executou.');
+      }
+      if (!func.ativo) throw new Error('Funcionário inativo.');
+      const serv = S.servicos.find(x => x.id === it.servicoId);
+      if (!serv) throw new Error('Selecione o serviço realizado.');
+      if (!serv.funcs.includes(func.id)) throw new Error(`${func.nome} não está habilitada para ${serv.nome}. Ajuste em Serviços.`);
+      let ag = null;
+      if (it.agendamentoId) {
+        ag = S.agendamentos.find(x => x.id === it.agendamentoId);
+        if (!ag) throw new Error('Agendamento não encontrado.');
+        if (S.atendimentos.some(x => x.agendamentoId === ag.id && x.status !== 'estornado')) throw new Error('Este agendamento já tem registro financeiro. Lançamento duplicado bloqueado.');
+        if (INATIVOS.includes(ag.status)) throw new Error('Agendamento cancelado ou com falta não pode gerar serviço.');
+      }
+      const at = { id: uid('at'), codigo: 'AT-' + proxNumero(S, 'at', S.atendimentos, /^AT-(\d+)$/), agendamentoId: ag ? ag.id : null, clienteId: d.clienteId, funcId: func.id, servicoId: serv.id,
+        data: d.data, valorCobrado: 0, desconto: 0, valorFinal: 0, pct: func.pct, comissaoTotal: 0, parteSalao: 0, status: 'concluido', semCobranca: d.motivo,
+        obs: [MOTIVOS_SEM_COBRANCA[d.motivo], d.obs].filter(Boolean).join(' · '), hora: horaValida(d.hora), registradoPor: a.nome, registradoPorId: a.id, registradoEm: stamp() };
+      if (grupo) at.grupo = grupo;
+      S.atendimentos.push(at);
+      if (ag) { ag.status = 'concluido'; ag.historico.push({ quando: stamp(), usuario: a.nome, texto: `Concluído sem cobrança (${MOTIVOS_SEM_COBRANCA[d.motivo]}) · registro ${at.codigo}` }); }
+      if (S.estoqueMov) at.custoMaterial = baixarConsumo(S, a, serv.id, at.id, at.codigo, at.data);
+      audit(S, a, 'Serviço sem cobrança', `${at.codigo} · ${serv.nome} · ${MOTIVOS_SEM_COBRANCA[d.motivo]}${d.obs ? ' · ' + d.obs : ''}`);
+      return at;
+    });
+  });
+}
+/* serviço igual (mesma cliente, mesmo serviço, mesmo dia) que já está registrado: a tela pede confirmação antes de lançar de novo */
+function registrosIguaisNoDia(S, clienteId, data, itens) {
+  const vendas = new Set((S.pacoteVendas || []).flatMap(v => [v.atendimentoId, ...(v.atendimentoIds || [])]).filter(Boolean));   // a venda do pacote não é o serviço feito
+  return S.atendimentos.filter(x => x.status === 'concluido' && x.clienteId === clienteId && x.data === data && !vendas.has(x.id) && (itens || []).some(it => it.servicoId === x.servicoId))
+    .sort((p, q) => String(p.codigo).localeCompare(String(q.codigo)));
+}
 function mudarStatusGrupo(S, a, id, status) {
   const ag = S.agendamentos.find(x => x.id === id);
   const itens = grupoDe(S, ag).filter(x => !INATIVOS.includes(x.status) && x.status !== 'concluido');
@@ -4078,6 +4118,28 @@ function excluirPacoteCatalogo(S, a, id) {
 }
 /* sessão do pacote atendida: conclui o horário sem nova cobrança (já foi pago na venda).
    Pode trocar o serviço da sessão (ex.: era mão e a cliente fez o pé) dentro do que o pacote dá direito. */
+/* pacotes da cliente que ainda têm sessão livre para o serviço (para usar a sessão em vez de cobrar de novo) */
+function pacotesComSaldo(S, clienteId, servicoId, data = TODAY) {
+  return (S.pacoteVendas || []).filter(v => v.clienteId === clienteId && !v.cancelado && !(v.validoAte && v.validoAte < data)).map(v => ({ v, st: situacaoVenda(S, v) }))
+    .filter(({ v, st }) => st.livres > 0 && (!(v.itens && v.itens.length) ? v.servicoId === servicoId : st.itens.some(i => i.servicoId === servicoId && i.livres > 0)));
+}
+/* horário marcado como serviço avulso que, na verdade, é sessão de um pacote que a cliente já tem: vira sessão do pacote (sem cobrança) */
+function usarPacoteNoAgendamento(S, a, agId, vendaId) {
+  const ag = S.agendamentos.find(x => x.id === agId);
+  if (!ag) throw new Error('Agendamento não encontrado.');
+  if (ag.pacoteVendaId) throw new Error('Este horário já é sessão de pacote.');
+  if (!ABERTOS.includes(ag.status)) throw new Error('Este horário já foi concluído ou cancelado.');
+  if (!(isOwner(a) || podeRegistrarPara(S, a, ag.funcId) || podeAgendarPara(S, a, ag.funcId))) throw new Error('Sem permissão para usar o pacote neste horário.');
+  if (S.atendimentos.some(x => x.agendamentoId === ag.id && x.status !== 'estornado')) throw new Error('Este agendamento já tem registro financeiro.');
+  const v = (S.pacoteVendas || []).find(x => x.id === vendaId && x.clienteId === ag.clienteId);
+  if (!v || v.cancelado) throw new Error('Pacote não encontrado ou estornado.');
+  const st = situacaoVenda(S, v), servicoId = servicoDaSessao(S, v, st, itensVenda(v).some(i => i.servicoId === ag.servicoId) ? ag.servicoId : '');
+  const n = st.ags.filter(y => !INATIVOS.includes(y.status)).length + 1;
+  ag.pacoteVendaId = v.id; ag.preco = 0; ag.servicoId = servicoId; ag.obs = [obsSessao(S, v, n, servicoId), ag.obs].filter(Boolean).join(' · ');
+  ag.historico.push({ quando: stamp(), usuario: a.nome, texto: `Usada a sessão ${n} do pacote ${v.codigo}` });
+  audit(S, a, 'Sessão de pacote usada no agendamento', `${v.codigo} · sessão ${n} de ${v.sessoes} · ${S.clientes.find(k => k.id === ag.clienteId)?.nome || ''}`, ctxAg(S, ag));
+  return v;
+}
 function concluirSessaoPacote(S, a, agId, servicoId = '') {
   const ag = S.agendamentos.find(x => x.id === agId);
   if (!ag || !ag.pacoteVendaId) throw new Error('Este horário não é de pacote.');
@@ -5968,6 +6030,33 @@ function runTests() {
     const ok = semRuido && /Agendamento criado/.test(tit) && /Reagendado/.test(tit) && det.includes('10:00–11:00 → ') && det.includes('Situação: Aguardando confirmação → Confirmado')
       && /WhatsApp aberto/.test(tit) && tit.includes(`Serviço ${at.codigo} registrado`) && tit.includes(`fechamento ${f.codigo}`) && tit.includes(`Comissão paga · ${f.codigo}`) && H.resumo[0].paga === at.comissaoTotal;
     return ok || JSON.stringify({ semRuido, tit, r: H.resumo[0] && { c: H.resumo[0].comissao, p: H.resumo[0].paga } });
+  });
+  T('Serviço sem cobrança: conclui a agenda sem parcela e sem comissão; motivo obrigatório; não registra o mesmo horário duas vezes', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0');
+    const id = salvarAgendamento(S, d, { clienteId: 'k2', servicoId: 's1', funcId: 'f1', data: TODAY, inicio: '09:00', fim: '10:00', status: 'confirmado' });
+    const semMotivo = deveFalhar(() => registrarSemCobranca(S, d, { clienteId: 'k2', data: TODAY, itens: [{ agendamentoId: id, funcId: 'f1', servicoId: 's1' }] }));
+    const [at] = registrarSemCobranca(S, d, { clienteId: 'k2', data: TODAY, motivo: 'retorno', itens: [{ agendamentoId: id, funcId: 'f1', servicoId: 's1' }] });
+    const de_novo = deveFalhar(() => registrarSemCobranca(S, d, { clienteId: 'k2', data: TODAY, motivo: 'retorno', itens: [{ agendamentoId: id, funcId: 'f1', servicoId: 's1' }] }));
+    const ag = S.agendamentos.find(x => x.id === id);
+    return (/motivo/.test(semMotivo) && at.valorFinal === 0 && at.comissaoTotal === 0 && at.semCobranca === 'retorno' && !S.parcelas.some(p => p.atendimentoId === at.id) && !S.obrigacoes.some(o => o.atendimentoId === at.id)
+      && ag.status === 'concluido' && /já foi registrado/.test(de_novo) && agendaAbertaNoFechamento(S, 'f1', TODAY, TODAY).every(x => x.id !== id)) || JSON.stringify({ semMotivo, at, de_novo });
+  });
+  T('Serviço igual da mesma cliente no mesmo dia é encontrado para pedir confirmação; outro dia ou outro serviço não', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0');
+    const at = registrarAtendimento(S, d, { funcId: 'f1', servicoId: 's1', clienteId: 'k1', data: TODAY, valorCobrado: 5000, parcelas: [{ forma: 'pix', valor: 5000 }] });
+    const igual = registrosIguaisNoDia(S, 'k1', TODAY, [{ servicoId: 's1' }]), outroDia = registrosIguaisNoDia(S, 'k1', addDays(TODAY, -1), [{ servicoId: 's1' }]), outroSv = registrosIguaisNoDia(S, 'k1', TODAY, [{ servicoId: 'zz' }]), outraCli = registrosIguaisNoDia(S, 'k2', TODAY, [{ servicoId: 's1' }]);
+    return (igual.length === 1 && igual[0].id === at.id && !outroDia.length && !outroSv.length && !outraCli.length) || JSON.stringify([igual.length, outroDia.length, outroSv.length, outraCli.length]);
+  });
+  T('Horário avulso de quem tem pacote vira sessão do pacote (sem cobrança) e desconta a sessão', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0'), s1 = S.servicos.find(x => x.id === 's1');
+    const fA = S.funcionarios.find(f => s1.funcs.includes(f.id) && f.ativo);
+    const pc = salvarPacote(S, d, { nome: 'Quatro', servicoId: 's1', sessoes: 4, preco: 10000 });
+    const v = venderPacote(S, d, { pacoteId: pc.id, clienteId: 'k1', funcId: fA.id, valor: 10000, parcelas: [{ forma: 'pix', valor: 10000 }] });
+    const sug = pacotesComSaldo(S, 'k1', 's1'), nada = pacotesComSaldo(S, 'k2', 's1');
+    const id = salvarAgendamento(S, d, { clienteId: 'k1', servicoId: 's1', funcId: fA.id, data: TODAY, inicio: '15:00', fim: '16:00', status: 'confirmado' });
+    usarPacoteNoAgendamento(S, d, id, v.id); const ag = S.agendamentos.find(x => x.id === id);
+    const st = concluirSessaoPacote(S, d, id);
+    return (sug.length === 1 && sug[0].v.id === v.id && !nada.length && ag.pacoteVendaId === v.id && ag.preco === 0 && st.usadas === 1 && !S.atendimentos.some(x => x.agendamentoId === id)) || JSON.stringify({ sug: sug.length, nada: nada.length, ag, st });
   });
   T('Fechamento bloqueado com serviço da semana ainda em aberto na agenda; liberado depois que ele é finalizado', () => {
     const S = seedBase(), d = S.users.find(u => u.id === 'u0'), ws = addDays(weekStart(TODAY), -7), we = addDays(ws, 6);
@@ -7991,11 +8080,12 @@ function afterEstoque() {
 
 /* ---------- cliques das telas novas ---------- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-est-aba],[data-est-f],[data-est-limpa],[data-est-ed],[data-est-ent],[data-est-aj],[data-est-del],[data-est-cons],[data-est-desf],[data-vp-nova],[data-vp-ver],[data-conf-ok],[data-remarc-ok],[data-ag-edit],[data-sinal-reg],[data-sinal-rm],[data-nivel-ok],[data-est-aba-go],[data-aud-at],[data-aud-ag],[data-aud-cmd]');
+  const t = e.target.closest('[data-est-aba],[data-est-f],[data-est-limpa],[data-est-ed],[data-est-ent],[data-est-aj],[data-est-del],[data-est-cons],[data-est-desf],[data-vp-nova],[data-vp-ver],[data-conf-ok],[data-remarc-ok],[data-ag-edit],[data-sinal-reg],[data-sinal-rm],[data-nivel-ok],[data-est-aba-go],[data-aud-at],[data-aud-ag],[data-aud-cmd],[data-aud-antiga]');
   if (!t || typeof DB === 'undefined' || !DB) return;
   const ds = t.dataset;
   if ('estAbaGo' in ds && 'go' in ds) { const [a, f] = ds.estAbaGo.split('|'); UI.estAba = a; UI.estFiltro = f || ''; return; }   // o data-go faz a navegação
   e.preventDefault(); e.stopImmediatePropagation();
+  if ('audAntiga' in ds) { const md = t.closest('.modal, .ov, [role="dialog"]'); const reabrir = md ? HS_ULT : null; return carregarAudAntiga(() => { if (reabrir) { closeModal(); modalHistoricoServico(reabrir); } else render(); }); }
   if ('audAt' in ds) return modalHistoricoServico({ atIds: [ds.audAt] });
   if ('audAg' in ds) return modalHistoricoServico({ agIds: [ds.audAg] });
   if ('audCmd' in ds) return modalHistoricoServico({ atIds: DB.atendimentos.filter(x => comandaDe(x) === ds.audCmd).map(x => x.id) });
@@ -9452,9 +9542,12 @@ function modalRegistro(pref = {}) {
     <div data-pend-cli="${esc(ag?.clienteId || pref.clienteId || '')}" id="r-pend">${pendenciaHTML(ag?.clienteId || pref.clienteId || '')}</div>
     <div class="bar" style="gap:12px;align-items:flex-end"><label class="f" style="max-width:240px">Data do atendimento<input type="date" id="r-dt" value="${ag?.data || TODAY}"></label><div style="max-width:200px">${campoHora('r-hr', 'Hora do pagamento')}</div></div>
     <div><div class="bar" style="justify-content:space-between;margin-bottom:8px"><span class="sec" style="margin:0">Serviços realizados</span><button class="btn sm" id="r-addsv" type="button">+ Adicionar serviço</button></div><div class="srows" id="r-itens"></div></div>
+    <div id="r-pkt"></div>
+    <div class="r-sc"><label class="switch"><input type="checkbox" id="r-sc"><span></span><em class="r-sc-t"><b>Sem cobrança</b> (retorno, avaliação, cortesia ou teste)</em></label>
+      <div id="r-scw" hidden><label class="f">Motivo<select id="r-scm">${opt([['', 'Escolha o motivo…'], ...Object.entries(MOTIVOS_SEM_COBRANCA)], '')}</select></label><div class="note small">Conclui a agenda <b>sem pagamento e sem comissão</b>. Não precisa lançar R$ 0,01. Se o serviço faz parte de um pacote da cliente, use a sessão do pacote.</div></div></div>
     <div id="r-ben"></div>
-    <div class="form"><label class="f">Desconto autorizado no total (R$)<input id="r-ds" inputmode="decimal" value="0,00"></label><div class="ag-tot" id="r-tot" style="align-self:end"></div></div>
-    <div><div class="bar" style="justify-content:space-between;margin-bottom:8px"><span class="sec" style="margin:0">Formas de pagamento</span><button class="btn sm" id="r-add" type="button">+ Adicionar forma</button></div><div class="stack" style="gap:8px" id="r-parc"></div></div>
+    <div class="form" id="r-dsw"><label class="f">Desconto autorizado no total (R$)<input id="r-ds" inputmode="decimal" value="0,00"></label><div class="ag-tot" id="r-tot" style="align-self:end"></div></div>
+    <div id="r-pgw"><div class="bar" style="justify-content:space-between;margin-bottom:8px"><span class="sec" style="margin:0">Formas de pagamento</span><button class="btn sm" id="r-add" type="button">+ Adicionar forma</button></div><div class="stack" style="gap:8px" id="r-parc"></div></div>
     <div class="calc" id="r-calc"></div>
     <label class="f">Observações<textarea id="r-ob"></textarea></label>`,
     `<button class="btn" data-close>Cancelar</button>${vemDaAgenda && !ag.pacoteVendaId && (DB.pacotes || []).some(x => x.ativo !== false) ? '<button class="btn" id="r-pk" title="A cliente decidiu levar um pacote: este atendimento vira a 1ª sessão">Trocar por pacote</button>' : ''}${(pode(DB, ACTOR, 'estoque') || pode(DB, ACTOR, 'registrar')) && itensAtivos(DB).some(i => i.uso !== 'consumo' && i.ativo !== false) ? '<button class="btn" id="r-okv" title="Registra o serviço e abre a venda de produto para a mesma cliente">Registrar e vender produto</button>' : ''}<button class="btn pri" id="r-ok">${itens.length > 1 ? 'Fechar atendimento' : 'Concluir e registrar'}</button>`, true);
@@ -9471,6 +9564,16 @@ function modalRegistro(pref = {}) {
       itens.push({ agendamentoId: x.id, servicoId: x.servicoId, funcId: x.funcId, valor: x.preco || SV(x.servicoId)?.preco || 0 });
       const h = ov.querySelector('.md-h h2, .md h2'); if (h) h.textContent = `Fechar atendimento · ${itens.length} serviços`;
       drawItens(); sync(); drawOutros(); }); };
+  const semCob = () => !!(q('#r-sc') && q('#r-sc').checked);
+  const drawSemCob = () => { const on = semCob(); q('#r-scw').hidden = !on; ['#r-dsw', '#r-pgw', '#r-calc', '#r-ben'].forEach(sel => { const el = q(sel); if (el) el.hidden = on; });
+    q('#r-itens').querySelectorAll('[data-k="valor"]').forEach(el => { el.closest('label').hidden = on; }); };
+  // cliente com pacote que ainda tem sessão deste serviço: sugere usar a sessão em vez de cobrar de novo
+  const drawPacote = () => { const el = q('#r-pkt'); if (!el) return; const it = itens.length === 1 && itens[0].agendamentoId ? itens[0] : null;
+    const L = it && ag ? pacotesComSaldo(DB, ag.clienteId, it.servicoId, ag.data) : [];
+    el.innerHTML = L.length ? `<div class="note warn"><b>${esc(CL(ag.clienteId)?.nome || 'A cliente')} tem pacote com sessão de ${esc(SV(it.servicoId)?.nome || 'este serviço')}.</b> Se este atendimento faz parte do pacote, use a sessão em vez de cobrar:
+      ${L.map(({ v, st }) => `<div class="split small" style="margin-top:6px;gap:8px;flex-wrap:wrap"><span><b>${esc(v.codigo)}</b> · ${esc(v.nome)} · ${st.livres} sessão(ões) livre(s)${v.validoAte ? ` · vale até ${dBR(v.validoAte)}` : ''}</span><button class="btn sm pri" type="button" data-r-pk="${v.id}">Usar sessão do ${esc(v.codigo)}</button></div>`).join('')}</div>` : '';
+    el.querySelectorAll('[data-r-pk]').forEach(b => b.onclick = () => { const r = run(() => transacao(DB, () => usarPacoteNoAgendamento(DB, ACTOR, it.agendamentoId, b.dataset.rPk)), v => `Agora é sessão do ${v.codigo}. Confira e conclua a sessão.`);
+      if (r.ok) { closeModal(); confirmarSessaoPacote(it.agendamentoId); } }); };
   montarClientePicker(ov, 'r', id => { const el = q('#r-pend'); el.dataset.pendCli = id || ''; el.innerHTML = pendenciaHTML(id, 'registro'); descManual = false; drawParc(); sync(); });
   q('#r-pend').innerHTML = pendenciaHTML(ag?.clienteId || pref.clienteId || '', 'registro');
   // desconto do nível da cliente (Gold, Platina, Diamante): entra sozinho e pode ser mudado
@@ -9492,6 +9595,7 @@ function modalRegistro(pref = {}) {
       else if (k === 'funcId') { it.funcId = el.value; calc(); }
       else { it.valor = toCents(el.value) || 0; sync(); } }; });
     q('#r-itens').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { itens.splice(+b.dataset.rm, 1); drawItens(); sync(); });
+    if (q('#r-sc')) drawSemCob();
   };
   const sync = () => { descNivel();
     if (parcelas.length === 1 && !pagoManual) { parcelas[0].valor = total() > 0 ? centsInput(total()) : ''; drawParc(); }
@@ -9543,7 +9647,8 @@ function modalRegistro(pref = {}) {
   q('#r-ds').oninput = () => { descManual = true; sync(); };
   q('#r-addsv').onclick = () => { itens.push({ servicoId: '', funcId: own ? ACTOR.funcId : '', valor: 0 }); drawItens(); sync(); };
   q('#r-add').onclick = () => { pagoManual = true; const rest = total() - sum(leParc().map(p => p.valor)); parcelas.push({ forma: convsCli().length ? 'convenio' : 'credito', valor: rest > 0 ? centsInput(rest) : '', status: 'registrado', convenioId: '', autorizacao: '' }); drawParc(); calc(); };
-  drawItens(); drawParc(); sync(); drawOutros();
+  q('#r-sc').onchange = drawSemCob;
+  drawItens(); drawParc(); sync(); drawOutros(); drawPacote();
   let enviando = false;
   const concluir = async vender => {
     if (enviando) return;   // toque duplo: o segundo toque não faz nada
@@ -9557,6 +9662,8 @@ function modalRegistro(pref = {}) {
     const res = run(() => {
       const clienteId = lerCliente(ov, 'r');
       if (itens.some(x => !x.servicoId)) throw new Error('Escolha o serviço em todas as linhas, ou remova a linha vazia.');
+      if (semCob()) return registrarSemCobranca(DB, ACTOR, { clienteId, data: val('r-dt'), hora: val('r-hr'), motivo: val('r-scm'), obs: val('r-ob'),
+        itens: itens.map(it => ({ agendamentoId: it.agendamentoId, funcId: it.funcId, servicoId: it.servicoId })) });
       if (parcelas.some(p => isNaN(toCents(p.valor)))) throw new Error('Confira os valores das formas de pagamento.');
       const P = leParc();
       return transacao(DB, () => {
@@ -9564,7 +9671,7 @@ function modalRegistro(pref = {}) {
         return registrarAtendimentoGrupo(DB, ACTOR, { clienteId, data: val('r-dt'), hora: val('r-hr'), desconto: desc(), obs: val('r-ob'), parcelas: P,
           itens: itens.map(it => ({ agendamentoId: it.agendamentoId, funcId: it.funcId, servicoId: it.servicoId, valorCobrado: it.valor })) });
       });
-    }, ats => ats.length > 1 ? `Atendimento fechado · ${ats.length} serviços registrados (${ats.map(a => a.codigo).join(', ')})` : `Serviço ${ats[0].codigo} registrado`);
+    }, ats => (ats.length > 1 ? `Atendimento fechado · ${ats.length} serviços registrados (${ats.map(a => a.codigo).join(', ')})` : `Serviço ${ats[0].codigo} registrado`) + (ats[0].semCobranca ? ' sem cobrança' : ''));
     if (res.ok) { closeModal(); if (vender) modalVendaProduto({ clienteId: res.r[0].clienteId, data: res.r[0].data }); }
   };
   // etapa 1: confere e mostra o resumo; etapa 2 (após 5 s): registra
@@ -9576,6 +9683,17 @@ function modalRegistro(pref = {}) {
       if (!val('r-dt')) throw new Error('Escolha a data do atendimento.');
       if (itens.some(x => !x.servicoId)) throw new Error('Escolha o serviço em todas as linhas, ou remova a linha vazia.');
       if (itens.some(x => !x.funcId)) throw new Error('Escolha a profissional que fez o serviço em todas as linhas.');
+      const cid0 = val('r-cl'), iguais = cid0 && cid0 !== '__novo' ? registrosIguaisNoDia(DB, cid0, val('r-dt'), itens) : [];
+      // o mesmo serviço da mesma cliente já registrado neste dia: pede confirmação (evita lançar duas vezes)
+      const avisoIgual = iguais.length ? `<div class="note bad rv-dup"><b>Atenção: ${iguais.length === 1 ? 'já existe um registro igual' : `já existem ${iguais.length} registros iguais`} neste dia.</b> ${iguais.map(x => `${esc(x.codigo)} · ${esc(SV(x.servicoId)?.nome || '')} · ${x.semCobranca ? 'sem cobrança' : brl(x.valorFinal)} · por ${esc((x.registradoPor || '').split(' ')[0])}${x.registradoEm ? ' em ' + esc(x.registradoEm) : ''}`).join('; ')}. Só confirme se a cliente fez o serviço de novo (ou se é outra pessoa com o mesmo cadastro).</div>` : '';
+      if (semCob()) {
+        if (!val('r-scm')) throw new Error('Escolha o motivo de não cobrar.');
+        if (val('r-scm') === 'outro' && val('r-ob').trim().length < 3) throw new Error('Escreva nas observações por que este serviço não foi cobrado.');
+        resumo = avisoIgual + rvLinha('Cliente', nomeCli) + rvLinha('Data e hora', `${dBR(val('r-dt'))}${val('r-hr') ? ' às ' + esc(val('r-hr')) : ''}`)
+          + itens.map(it => `<div class="rv-s"><b>${esc(SV(it.servicoId)?.nome || '—')} · sem cobrança</b><small>feito por <b>${esc(fn(it.funcId))}</b></small></div>`).join('')
+          + rvLinha('Motivo', esc(MOTIVOS_SEM_COBRANCA[val('r-scm')])) + `<div class="rv-t"><span>Total</span><span>${brl(0)} · sem comissão</span></div>`;
+        return revisar({ titulo: 'Revise o serviço sem cobrança', html: resumo, label: iguais.length ? 'Registrar mesmo assim' : 'Registrar sem cobrança', onOk: () => concluir(vender) });
+      }
       if (parcelas.some(p => isNaN(toCents(p.valor)))) throw new Error('Confira os valores das formas de pagamento.');
       const P = leParc(), pg = sum(P.map(p => p.valor));
       if (total() > 0 && pg !== total()) throw new Error(`A soma das formas de pagamento (${brl(pg)}) precisa ser igual ao total (${brl(total())}).`);
@@ -9584,13 +9702,13 @@ function modalRegistro(pref = {}) {
         try { normalizarCpf(DB, val('r-cpf'), cid); if (!val('r-cpf').trim()) throw new Error(`Informe o CPF de ${CL(cid)?.nome}.`); }
         catch (e) { if (e.cpfDe) { perguntarMoverCpf(e, cid, () => { drawParc(); sync(); }); return; } throw e; }
       }
-      resumo = rvLinha('Cliente', nomeCli) + rvLinha('Data e hora', `${dBR(val('r-dt'))}${val('r-hr') ? ' às ' + esc(val('r-hr')) : ''}`)
+      resumo = avisoIgual + rvLinha('Cliente', nomeCli) + rvLinha('Data e hora', `${dBR(val('r-dt'))}${val('r-hr') ? ' às ' + esc(val('r-hr')) : ''}`)
         + itens.map(it => `<div class="rv-s"><b>${esc(SV(it.servicoId)?.nome || '—')} · ${brl(it.valor || 0)}</b><small>feito por <b>${esc(fn(it.funcId))}</b></small></div>`).join('')
         + (desc() ? rvLinha('Desconto', '−' + brl(desc())) : '')
         + P.filter(p => p.valor > 0).map(p => rvLinha(esc(FORMAS[p.forma] || p.forma) + (p.forma === 'convenio' && p.nParcelas > 1 ? ` (${p.nParcelas}x)` : '') + (p.status === 'pendente' ? ' · pendente' : ''), brl(p.valor))).join('')
         + `<div class="rv-t"><span>Total</span><span>${brl(total())}</span></div>`;
     } catch (e) { toast(e.message, 'bad'); return; }
-    revisar({ titulo: 'Revise o registro do serviço', html: resumo, label: vender ? 'Registrar e vender produto' : 'Registrar serviço', onOk: () => concluir(vender) });
+    revisar({ titulo: 'Revise o registro do serviço', html: resumo, label: resumo.includes('rv-dup') ? 'Registrar mesmo assim' : vender ? 'Registrar e vender produto' : 'Registrar serviço', onOk: () => concluir(vender) });
   };
   q('#r-ok').onclick = () => revisarRegistro(false);
   q('#r-pk')?.addEventListener('click', () => { closeModal(); modalVenderPacote('', ag.clienteId, { converter: doGrupo.map(x => x.id), concluir: true }); });
@@ -9618,7 +9736,7 @@ function pgRegistro() {
   const mc = new Map(); for (const x of filtrados) { const k = comandaDe(x); let g = mc.get(k); if (!g) mc.set(k, g = { k, ats: [] }); g.ats.push(x); }
   return [...mc.values()].map(g => { g.ats.sort((p, q) => cmpCod(p.codigo, q.codigo)); const ok = g.ats.filter(x => x.status === 'concluido');
     return { ...g, at: g.ats[0], pend: ok.some(pend), ok, est: g.ats.every(x => x.status === 'estornado'), total: sum(ok.map(x => x.valorFinal)), desc: sum(ok.map(x => x.desconto || 0)),
-      com: sum(ok.filter(vc).map(x => x.comissaoTotal)), salao: sum(ok.map(x => x.parteSalao)), formas: [...new Set(g.ats.flatMap(x => parc(x.id).map(p => FORMAS[p.forma].replace('Cartão de ', ''))))] }; })
+      com: sum(ok.filter(vc).map(x => x.comissaoTotal)), salao: sum(ok.map(x => x.parteSalao)), formas: [...new Set(g.ats.flatMap(x => x.semCobranca && !parc(x.id).length ? ['Sem cobrança'] : parc(x.id).map(p => FORMAS[p.forma].replace('Cartão de ', ''))))] }; })
     .sort((p, q) => (q.pend - p.pend) || q.at.data.localeCompare(p.at.data) || cmpCod(q.at.codigo, p.at.codigo)); });
   const rows = filtrados.map(x => [pend(x), x]);
   const nPend = comandas.filter(c => c.pend).length;
@@ -9685,11 +9803,25 @@ function modalAtendimento(id) {
 
 /* =================== AUDITORIA DE UM SERVIÇO =================== */
 const HS_TIPOS = { ag: ['Agendamento', 'agenda'], alt: ['Alteração', 'editar'], wa: ['Mensagem', 'whatsapp'], cli: ['Cliente', 'clientes'], ok: ['Registro', 'check'], pg: ['Pagamento da cliente', 'dinheiro'], com: ['Comissão', 'dinheiro'], bad: ['Estorno / exclusão', 'x'] };
+/* auditoria arquivada (mais de 60 dias): só entra na tela quando alguém pede */
+let AUD_ANTIGA = null;
+const audView = () => AUD_ANTIGA ? { ...DB, auditoria: [...DB.auditoria, ...AUD_ANTIGA.filter(l => !DB.auditoria.some(x => x.id === l.id))] } : DB;
+const audArquivoDesde = () => window.AUD_ARQUIVO && typeof window.AUD_ARQUIVO.desde === 'function' ? window.AUD_ARQUIVO.desde() : '';
+async function carregarAudAntiga(depois) {
+  if (!window.AUD_ARQUIVO) return;
+  toast('Buscando o histórico antigo…');
+  try { AUD_ANTIGA = await window.AUD_ARQUIVO.carregar(); toast(AUD_ANTIGA.length ? `${AUD_ANTIGA.length} registros antigos carregados` : 'Não há histórico antigo arquivado'); if (depois) depois(); }
+  catch (e) { toast(e.message, 'bad'); }
+}
+const botaoAudAntiga = () => audArquivoDesde() && !AUD_ANTIGA ? `<div class="note small au-arq"><span>Aqui aparecem os últimos 60 dias (desde ${dBR(audArquivoDesde())}). O histórico mais antigo fica guardado e aparece quando você pedir.</span> <button class="btn sm" data-aud-antiga>Carregar histórico antigo</button></div>` : '';
+let HS_ULT = null;
 function modalHistoricoServico(ids) {
   if (!isOwner(ACTOR)) return toast('Só a proprietária vê a auditoria.', 'bad');
-  const H = historicoServico(DB, ids);
+  HS_ULT = ids;
+  const H = historicoServico(audView(), ids);
   if (!H.ats.length && !H.ags.length) return toast('Serviço não encontrado.', 'bad');
   const base = H.ats[0] || H.ags[0], cli = CL(base.clienteId);
+  const antigo = audArquivoDesde() && !AUD_ANTIGA && (base.data || '') < addDays(audArquivoDesde(), 7) ? botaoAudAntiga() : '';
   const codigos = H.ats.map(x => x.codigo).join(', ');
   const resumoAt = H.resumo.map(r => `<div class="hs-sv"><div><b>${esc(r.at.codigo)} · ${esc(SV(r.at.servicoId)?.nome || '—')}</b>${r.at.status === 'estornado' ? ' ' + pill('Estornado', 'bad') : ''}<small>feito por <b>${esc(fn(r.at.funcId))}</b> · ${dataHora(r.at.data, r.at.hora)} · registrado por ${esc(r.at.registradoPor || '—')} em ${esc(r.at.registradoEm || '—')}</small></div>
       <div class="hs-n"><span>Valor <b>${brl(r.at.valorFinal)}</b></span><span>Comissão <b>${brl(r.comissao)}</b></span><span>Liberada <b>${brl(r.liberada)}</b></span><span>Paga <b class="${r.paga >= r.comissao && r.comissao > 0 ? 'ok' : ''}">${brl(r.paga)}</b></span>${r.fechamentos.length ? `<span>Fechamento <b>${r.fechamentos.join(', ')}</b></span>` : `<span class="muted">Ainda não fechada</span>`}</div></div>`).join('');
@@ -9707,6 +9839,7 @@ function modalHistoricoServico(ids) {
     ${resumoAt || resumoAg ? `<div class="sec" style="margin:4px 0 6px">Serviços</div><div class="stack" style="gap:8px">${resumoAt}${resumoAg}</div>` : ''}
     ${pgCli ? `<div class="sec" style="margin:12px 0 6px">Pagamento da cliente</div><div class="stack" style="gap:4px">${pgCli}</div>` : ''}
     <div class="sec" style="margin:14px 0 6px">Tudo o que aconteceu, do mais antigo ao mais recente</div>
+    ${antigo}
     ${H.eventos.length ? `<div class="hs-lst">${H.eventos.map(linha).join('')}</div>` : empty('Sem eventos', 'Nada registrado para este serviço.')}`,
     `<button class="btn" data-close>Fechar</button>`, true);
 }
@@ -11596,10 +11729,10 @@ function tipoAud(l) {
 function pgAuditoria() {
   const b = nomeChave(UI.audBusca || ''), dia = UI.audDia || '', us = UI.audUser || '', tp = UI.audTipo || '';
   const diaBR = dia ? dBR(dia) : '';
-  const todos = DB.auditoria.map(l => ({ l, c: inferirCtxAud(DB, l) || {} }));
+  const AV = audView(), todos = AV.auditoria.map(l => ({ l, c: inferirCtxAud(DB, l) || {} }));
   const L = todos.filter(({ l, c }) => (!diaBR || String(l.quando).startsWith(diaBR)) && (!us || l.usuario === us) && (!tp || tipoAud(l) === tp)
     && (!b || nomeChave([l.acao, l.detalhe, l.usuario, c.cliente, c.ref].join(' ')).includes(b)));
-  const usuarios = [...new Set(DB.auditoria.map(l => l.usuario).filter(Boolean))].sort();
+  const usuarios = [...new Set(AV.auditoria.map(l => l.usuario).filter(Boolean))].sort();
   const max = LIM('audMax', 150);
   const card = ({ l, c }) => { const [dt, hr] = String(l.quando || '').split(/,\s*/);
     const abrir = c.agId && DB.agendamentos.some(x => x.id === c.agId) ? `data-ag="${c.agId}"` : c.atId && DB.atendimentos.some(x => x.id === c.atId) ? `data-at-open="${c.atId}"` : '';
@@ -11615,6 +11748,7 @@ function pgAuditoria() {
     <label class="f">Quem fez<select id="au-u"><option value="">Todos</option>${usuarios.map(u => `<option ${u === us ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></label>
     <label class="f">Tipo<select id="au-t">${Object.entries(AUD_TIPOS).map(([k, t]) => `<option value="${k}" ${k === tp ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     ${b || dia || us || tp ? `<button class="btn sm ghost" id="au-x">Limpar filtros</button>` : ''}</div>
+  ${botaoAudAntiga()}
   <p class="muted small" style="margin:4px 0 10px">${L.length} registro(s)${b || dia || us || tp ? ' encontrados' : ''}. Toque no nome da cliente para abrir o cadastro, em <b>Abrir</b> para ver o agendamento, ou em <b>Histórico completo</b> para ver tudo o que aconteceu com o serviço: agendamento, alterações, mensagens, registro, pagamentos e comissão.</p>
   ${L.length ? `<div class="au-lista">${L.slice(0, max).map(card).join('')}</div>` : `<div class="panel">${empty('Nenhum registro encontrado', 'Mude a busca ou os filtros.')}</div>`}
   ${L.length > max ? `<div class="mais-linhas" style="margin-top:12px"><span class="muted small">Mostrando ${max} de ${L.length} registros</span><button class="btn" data-mais="audMax">Mostrar mais</button></div>` : ''}`;
@@ -11961,7 +12095,7 @@ function iniciar(hot) {
    - caixa de entrada: o sistema da equipe recebe os envios das clientes;
    - downloads de PDF e CSV, aplicativo (PWA) e funcionamento sem internet.
    ===================================================================== */
-const TELA_BEMVINDO = '<div class="prod-load"><div class="ld-logos" aria-hidden="true"><img src="/icons/logo-ouro.png" alt=""><img src="/icons/logo-creme.png" alt=""><img src="/icons/logo-escuro.png" alt=""></div><p class="ld-bv"><span>Bem-vindo ao</span><b>Studio La Griff</b></p><div class="ld-barra"><i></i></div></div>';
+const TELA_BEMVINDO = '<div class="prod-load"><div class="mark mono"></div><p>Carregando…</p></div>';
 const PROD = { sb: null, modo: '', dono: false, email: '', processando: false, pubJ: '', cfJ: '', pubT: 0, entT: 0 };
 const PROD_CFG = window.LAGRIFF_CONFIG || {};
 const PROD_FILA_K = 'lagriff.envios';
@@ -12247,6 +12381,23 @@ function erroProd(e) {
   x.code = e && (e.code === '42501' || /sem acesso|row-level/i.test(e.message || '')) ? 'not_granted' : 'unavailable';
   return x;
 }
+/* auditoria arquivada: o sistema abre só com os últimos 60 dias. O histórico mais antigo continua no banco
+   e é buscado só quando alguém pede (tela de Auditoria ou "Auditar" de um serviço antigo). Nada é apagado. */
+const AUD_DIAS = 60;
+const audCorte = () => 'w' + weekStart(addDays(TODAY, -AUD_DIAS));
+window.AUD_ARQUIVO = {
+  desde: () => audCorte().slice(1),
+  async carregar() {
+    const recs = [];
+    for (let i = 0; ; i += 200) {
+      const { data, error } = await PROD.sb.from('docs').select('id,data').eq('col', 'auditoria').lt('id', audCorte()).order('id').range(i, i + 199);
+      if (error) throw new Error('Não foi possível buscar o histórico antigo. Confira a internet e tente de novo.');
+      for (const r of data) for (const v of Object.values(r.data || {})) { if (typeof v !== 'string' || !v) continue; try { const [o, rec] = JSON.parse(v); if (rec && rec.id) recs.push([o, rec]); } catch (e) { } }
+      if (data.length < 200) break;
+    }
+    return recs.sort((p, q) => p[0] - q[0]).map(x => x[1]);
+  }
+};
 function criarBanco(sb) {
   const cache = new Map();          // col -> Map(id -> data)
   const prontas = new Set();        // coleções já carregadas
@@ -12269,6 +12420,7 @@ function criarBanco(sb) {
     for (let i = 0; ; i += 500) {
       let q = sb.from('docs').select('id,data,atualizado').eq('col', col).order('id').range(i, i + 499);
       if (desde) q = q.gt('atualizado', desde);
+      if (col === 'auditoria') q = q.gte('id', audCorte());   // auditoria: só os últimos 60 dias abrem com o sistema; o resto fica arquivado no banco
       const { data, error } = await q; if (error) throw erroProd(error);
       rows.push(...data); if (data.length < 500) break;
     }
@@ -12281,6 +12433,7 @@ function criarBanco(sb) {
   }
   async function aoMudar(row) {
     if (!row || !row.col || !row.id) return;
+    if (row.col === 'auditoria' && row.id < audCorte()) return;
     let data = row.data;
     if (!data || typeof data !== 'object') {   // envio grande: o aviso chega sem os dados; busca de novo
       const { data: r } = await sb.from('docs').select('data,atualizado').eq('col', row.col).eq('id', row.id).maybeSingle();
@@ -12632,7 +12785,7 @@ function avisoInstalar() {
 /* ---------------- tela de "carregando" num aparelho novo ---------------- */
 function aguardarDados(depois) {
   const ov = document.createElement('div'); ov.className = 'prod-load prod-cobre';
-  ov.innerHTML = TELA_BEMVINDO.replace(/^<div class="prod-load">|<\/div>$/g, '') + '<small></small>';
+  ov.innerHTML = '<div class="mark mono"></div><p>Carregando os dados do estúdio…</p><small></small>';
   document.body.appendChild(ov);
   const t0 = Date.now();
   const ver = () => {
