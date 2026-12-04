@@ -690,6 +690,28 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .rv-dup{margin-bottom:10px}
 .r-sc-t{font-style:normal;line-height:1.35}
 .au-arq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;margin:6px 0 10px}
+/* Registro de Serviços: tabela compacta para caber na tela sem rolar para o lado */
+@media (min-width:701px){
+.reg-tab th{padding:8px 5px;font-size:10px;letter-spacing:0;white-space:normal;line-height:1.25;vertical-align:bottom}
+.reg-tab td{padding:6px 5px;font-size:13.5px;line-height:1.3}
+.reg-tab th:first-child,.reg-tab td:first-child{padding-left:10px}
+.reg-tab td.nw,.reg-tab td.r{white-space:nowrap}
+.reg-tab .cmd-sv span{font-size:13px;white-space:normal}
+.reg-tab td.small{white-space:normal;min-width:62px}
+.reg-tab td.r{font-size:13px}
+.reg-tab .pill{max-width:84px;white-space:normal;text-align:center;line-height:1.2}
+.reg-tab .pill{font-size:11.5px;padding:2px 7px}
+.reg-tab .reg-aud{margin-top:3px;padding:1px 6px;font-size:11px;min-height:22px}.reg-tab .reg-aud svg{width:12px;height:12px}
+}
+.pg-ext{display:flex;align-items:center;gap:4px;margin-top:5px;width:max-content}.pg-ext svg{width:14px;height:14px}
+/* agenda da própria profissional: compacta */
+.dg-compacta .dg-h{height:40px;font-size:14.5px}.dg-compacta .dg-h small{font-size:12px}
+.dg-compacta .dg-time{width:52px}
+.dg-compacta .dg-t{font-size:12px;padding:2px 6px 0}.dg-compacta .dg-t.meia{font-size:11px}
+.dg-compacta .dg-body .ev{padding:2px 8px;font-size:12.5px;line-height:1.2;gap:0}
+.dg-compacta .dg-body .ev b{font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dg-compacta .dg-body .ev span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dg-compacta .dg-col{min-width:0;flex:1 1 auto}
 .cv-acha input{width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px}
 .cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .cv-card{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);min-width:0}
@@ -7169,7 +7191,7 @@ function renderPublico() {
       <section class="fa-bloco"><h2 class="fa-bh"><span class="fa-n">2</span>Serviço</h2>
         ${its.map((it, i) => { const sv = cat.servicos.find(s => s.id === it.servicoId); return `<div class="${its.length > 1 ? 'fa-it' : 'fa-campo'}" style="gap:14px">
           ${its.length > 1 ? `<div class="fa-it-h"><span>Serviço ${i + 1}</span><button type="button" class="fa-btn fa-leve" data-pub-rm="${i}">Remover</button></div>` : ''}
-          <label class="fa-campo"><span>Qual serviço?</span><select data-pi="${i}" data-pk="servicoId"><option value="">Toque para escolher</option>${cats.map(c => `<optgroup label="${esc(c)}">${cat.servicos.filter(s => s.categoria === c).map(s => `<option value="${s.id}"${s.id === it.servicoId ? ' selected' : ''}>${esc(s.nome)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+          <label class="fa-campo"><span>Qual serviço?</span><select data-pi="${i}" data-pk="servicoId"><option value="">Toque para escolher</option>${cat.servicos.slice().sort((a, b) => abc(a.nome, b.nome)).map(s => `<option value="${s.id}"${s.id === it.servicoId ? ' selected' : ''}>${esc(s.nome)}</option>`).join('')}</select></label>
           <label class="fa-campo"><span>Profissional de preferência</span><select data-pi="${i}" data-pk="funcId" ${sv ? '' : 'disabled'}><option value="">${sv ? 'Sem preferência' : 'Escolha o serviço primeiro'}</option>${sv ? sv.profissionais.map(p => `<option value="${p.id}"${p.id === it.funcId ? ' selected' : ''}>${esc(p.nome)}</option>`).join('') : ''}</select></label></div>`; }).join('')}
         ${its.length < PEDIDO_MAX_ITENS ? '<button type="button" class="fa-btn" id="pub-add">+ Quero mais um serviço</button>' : ''}
         ${svs.length ? `<div class="fa-tot"><b>${svs.length} serviço${svs.length > 1 ? 's' : ''} escolhido${svs.length > 1 ? 's' : ''}</b><span>${svs.map(x => esc(x.nome)).join(' · ')}</span></div>` : ''}
@@ -8159,6 +8181,7 @@ function baldes(gran, ini, fim, livre) {
       out.push({ k, rot: MES_CURTO[m - 1] + `/${String(a).slice(2)}`, ini: k + '-01', fim: iso(new Date(a, m, 0)) }); m++; if (m > 12) { m = 1; a++; } }
     return out;
   }
+  if (gran === 'ano') { for (let a = +ini.slice(0, 4); a <= +fim.slice(0, 4); a++) out.push({ k: String(a), rot: String(a), ini: `${a}-01-01`, fim: `${a}-12-31` }); return out; }   // ano a ano
   if (gran === 'semana' && livre) { for (let w = weekStart(ini); w <= weekStart(fim); w = addDays(w, 7)) out.push({ k: w, rot: dBR(w).slice(0, 5), ini: w, fim: addDays(w, 6) }); return out; }
   if (gran === 'mes') {
     const [a, m] = fim.slice(0, 7).split('-').map(Number);
@@ -8172,7 +8195,7 @@ function baldes(gran, ini, fim, livre) {
   for (; w <= ultima; w = addDays(w, 7)) out.push({ k: w, rot: dBR(w).slice(0, 5), ini: w, fim: addDays(w, 6) });
   return out;
 }
-const chaveBalde = (gran, d) => gran === 'dia' ? d : gran === 'mes' ? d.slice(0, 7) : weekStart(d);
+const chaveBalde = (gran, d) => gran === 'dia' ? d : gran === 'mes' ? d.slice(0, 7) : gran === 'ano' ? d.slice(0, 4) : weekStart(d);
 /* números do período por balde: faturamento, atendimentos, comissões, formas e profissionais */
 function serieEvolucao(gran, ini, fim, fid, livre) {
   const B = baldes(gran, ini, fim, livre), idx = new Map(B.map((b, i) => [b.k, i])), n = B.length;
@@ -8340,11 +8363,16 @@ function ritmoPainelHTML() {
   // compara os últimos 7 dias com os 7 anteriores (a semana atual ainda está em andamento)
   const somaDias = (a, b) => sum(ver(DB, ACTOR, 'atendimentos').filter(x => x.status === 'concluido' && x.data > addDays(TODAY, -a) && x.data <= addDays(TODAY, -b)).map(x => x.valorFinal || 0));
   const ult = somaDias(7, 0), ant = somaDias(14, 7), var_ = ant ? Math.round((ult - ant) * 100 / ant) : null;
-  const dias = gran === 'dia' ? S.B.length : (() => { let n = 0; for (let d = ini; d <= TODAY; d = addDays(d, 1)) if (fromIso(d).getDay() !== 0) n++; return n; })(), tot = sum(S.fat), nAt = sum(S.at);
-  return `<div class="panel gf-card gf-ritmo"><div class="gf-hd"><div><span class="eyebrow" style="margin:0 0 4px">Ritmo do salão</span><b class="gf-tit">Faturamento ${gran === 'dia' ? 'dia a dia' : gran === 'semana' ? 'semana a semana' : 'mês a mês'}</b><div class="gf-desde">desde ${dBR(ini)}, o primeiro serviço registrado</div>
+  // os números do topo seguem o botão: Dia = hoje, Semana = esta semana, Mês = este mês (até hoje)
+  const pIni = gran === 'dia' ? TODAY : gran === 'semana' ? weekStart(TODAY) : gran === 'ano' ? TODAY.slice(0, 4) + '-01-01' : TODAY.slice(0, 8) + '01';
+  const noPer = ver(DB, ACTOR, 'atendimentos').filter(x => x.status === 'concluido' && x.data >= pIni && x.data <= TODAY);
+  const dias = (() => { let n = 0; for (let d = pIni < ini ? ini : pIni; d <= TODAY; d = addDays(d, 1)) if (fromIso(d).getDay() !== 0) n++; return n; })(), tot = sum(noPer.map(x => x.valorFinal || 0)), nAt = noPer.length;
+  const MESES_R = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const rotPer = gran === 'dia' ? `Hoje · ${dBR(TODAY).slice(0, 5)}` : gran === 'semana' ? `Esta semana · ${dBR(pIni).slice(0, 5)} a ${dBR(TODAY).slice(0, 5)}` : gran === 'ano' ? `Este ano · ${TODAY.slice(0, 4)} até ${dBR(TODAY).slice(0, 5)}` : `Este mês · ${MESES_R[+TODAY.slice(5, 7) - 1]} até ${dBR(TODAY).slice(0, 5)}`;
+  return `<div class="panel gf-card gf-ritmo"><div class="gf-hd"><div><span class="eyebrow" style="margin:0 0 4px">Ritmo do salão</span><b class="gf-tit">Faturamento ${gran === 'dia' ? 'dia a dia' : gran === 'semana' ? 'semana a semana' : gran === 'ano' ? 'ano a ano' : 'mês a mês'}</b><div class="gf-desde">gráfico desde ${dBR(ini)}, o primeiro serviço registrado · números do topo: <b>${rotPer}</b></div>
       <div class="gf-kp"><span><small>Faturado</small><b>${brl(tot)}</b></span><span><small>Atendimentos</small><b>${nAt}</b></span><span><small>Dias abertos</small><b>${dias}</b></span><span><small>Média por dia</small><b>${dias ? brl(Math.round(tot / dias)) : '—'}</b></span></div></div>
     <div class="gf-hd-r"><span class="gf-var ${var_ === null ? '' : var_ >= 0 ? 'sobe' : 'desce'}">${var_ === null ? brl(ult) + ' nos últimos 7 dias' : `${var_ >= 0 ? '▲' : '▼'} ${Math.abs(var_)}% <small>últimos 7 dias vs. 7 anteriores</small>`}</span>
-      <div class="seg" role="tablist" aria-label="Agrupar por">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, t]) => `<button class="${gran === k ? 'on' : ''}" data-ritmo-gran="${k}">${t}</button>`).join('')}</div></div></div>
+      <div class="seg" role="tablist" aria-label="Agrupar por">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês'], ['ano', 'Ano']].map(([k, t]) => `<button class="${gran === k ? 'on' : ''}" data-ritmo-gran="${k}">${t}</button>`).join('')}</div></div></div>
     <div class="${GF_ANIMADO.has(gran) ? 'gf-calmo' : 'gf-anim'}">${(GF_ANIMADO.add(gran), '')}${grafico({ labels: S.B.map(b => b.rot), sub: gran === 'dia' ? S.B.map(b => b.sub) : null, dia: gran === 'dia', datas: gran === 'dia' ? S.B.map(b => b.k) : null, titulo: 'Faturamento e atendimentos',
       series: [{ nome: 'Faturamento', valores: S.fat }], modo: 'area', linha: { nome: 'Atendimentos', valores: S.at }, sobrepor: true, dica: true, minCw: gran === 'dia' ? (CELULAR.matches ? 40 : 46) : 0, altura: CELULAR.matches ? 210 : 250, largo: true })}</div></div>`;
 }
@@ -8575,7 +8603,7 @@ function rebind(ov) { const fnb = rebindFns.get(ov); if (fnb) fnb(); }
 /* ---------- período ---------- */
 function periodo() {
   if (UI.per === 'dia') return [TODAY, TODAY];
-  if (UI.per === 'semana') { const w = weekStart(TODAY); return [w, addDays(w, 6)]; }
+  if (UI.per === 'semana') { const w = UI.route === 'comissoes' ? semanaTrabalho(TODAY) : weekStart(TODAY); return [w, addDays(w, 6)]; }   // em Minhas comissões a semana é a do fechamento: sábado a sexta
   if (UI.per === 'mes') { const d = fromIso(TODAY); return [iso(new Date(d.getFullYear(), d.getMonth(), 1)), iso(new Date(d.getFullYear(), d.getMonth() + 1, 0))]; }
   return [UI.perIni, UI.perFim < UI.perIni ? UI.perIni : UI.perFim];
 }
@@ -8584,7 +8612,7 @@ function perBar() {
   return `<div class="bar"><div class="seg">${[['dia', 'Hoje'], ['semana', 'Semana'], ['mes', 'Mês'], ['custom', 'Período']].map(([k, t]) => `<button data-per="${k}" class="${UI.per === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   ${UI.per === 'custom' ? `<input type="date" id="per-i" value="${UI.perIni}" aria-label="Data inicial"><input type="date" id="per-f" value="${UI.perFim}" aria-label="Data final">` : `<span class="muted small">${dBR(i)}${i !== f ? ' a ' + dBR(f) : ''}</span>`}</div>`;
 }
-const funcOpts = (v, todos = 'Todos os funcionários') => opt([['', todos], ...DB.funcionarios.filter(f => !f.excluido).map(f => [f.id, f.nome + (f.ativo ? '' : ' (inativo)')])], v);
+const funcOpts = (v, todos = 'Todos os funcionários') => opt([['', todos], ...DB.funcionarios.filter(f => !f.excluido).slice().sort((a, b) => abc(a.nome, b.nome)).map(f => [f.id, f.nome + (f.ativo ? '' : ' (inativo)')])], v);
 
 /* ---------- navegação ---------- */
 const NAV = [
@@ -8886,9 +8914,9 @@ function pdfFechamento(id) {
     meta: [['Fechamento', f.codigo], ['Profissional', fn(f.funcId)], ['Período', `${dBR(f.inicio)} a ${dBR(f.fim)}`], ['Confirmado por', `${f.criadoPor} · ${f.criadoEm}`]],
     resumo: [['Total do fechamento', brl(f.total)], ...(f.abatido ? [['Abatido de adiantamento', '-' + brl(f.abatido)]] : []), ['Pago', brl(f.pago)], ['Saldo a receber', brl(aPagarFech(f))], ...(saldoDevedor(DB, f.funcId) > 0 ? [['Adiantamento em aberto', brl(saldoDevedor(DB, f.funcId))]] : [])],
     secoes: [
-      { titulo: 'Comissões incluídas', cols: ['Atendimento', 'Data', 'Serviço', 'Forma', 'Valor da parcela', 'Comissão'],
-        rows: f.itens.map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId); return [i.codigo, dBR(i.data), SV(at?.servicoId)?.nome || '', FORMAS[i.forma], brl(i.base), brl(i.valor)]; }),
-        foot: ['Total', '', '', '', brl(sum(f.itens.map(i => i.base))), brl(f.total)] },
+      { titulo: 'Comissões incluídas', cols: ['Atendimento', 'Data', 'Cliente', 'Serviço', 'Forma', 'Valor da parcela', 'Comissão'],
+        rows: f.itens.map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId); return [i.codigo, dBR(i.data), CL(at?.clienteId)?.nome || '', SV(at?.servicoId)?.nome || '', FORMAS[i.forma], brl(i.base), brl(i.valor)]; }),
+        foot: ['Total', '', '', '', '', brl(sum(f.itens.map(i => i.base))), brl(f.total)] },
       ...((DB.abatimentos || []).some(x => x.fechamentoId === f.id) ? [{ titulo: 'Descontos de adiantamento', cols: ['Data', 'Descrição', 'Valor'], rows: DB.abatimentos.filter(x => x.fechamentoId === f.id).map(x => [dBR(x.data), 'Adiantamento descontado desta comissão', '-' + brl(x.valor)]) }] : []),
       { titulo: 'Pagamentos registrados', cols: ['Data e hora', 'Método', 'Referência', 'Registrado por', 'Valor'], rows: pgs.map(p => [dataHora(p.data, p.hora), p.metodo, p.referencia || '-', p.responsavel, brl(p.valor)]), foot: pgs.length ? ['Total pago', '', '', '', brl(f.pago)] : null }],
     assinatura: fn(f.funcId) };
@@ -9143,7 +9171,7 @@ function pgAgenda() {
     <div class="bar">
       ${own ? '' : `<select id="ag-f" aria-label="Funcionário">${funcOpts(UI.agFunc)}</select>`}
       <select id="ag-s" aria-label="Situação">${opt([['', 'Todas as situações'], ...Object.entries(AG_STATUS)], UI.agStatus)}</select>
-      <select id="ag-sv" aria-label="Serviço">${opt([['', 'Todos os serviços'], ...DB.servicos.map(s => [s.id, s.nome])], UI.agServ)}</select>
+      <select id="ag-sv" aria-label="Serviço">${opt([['', 'Todos os serviços'], ...DB.servicos.slice().sort((a, b) => abc(a.nome, b.nome)).map(s => [s.id, s.nome])], UI.agServ)}</select>
       <input id="ag-b" placeholder="${pode(DB, ACTOR, 'clientes') ? 'Buscar cliente ou telefone' : 'Buscar cliente'}" value="${esc(UI.agBusca)}" style="flex:1 1 200px">
     </div>
     ${body}
@@ -9179,7 +9207,10 @@ function agDia() {
   if (!funcs.length) return empty('Nenhum funcionário ativo', 'Cadastre funcionários para montar a agenda.');
   const ags = agFiltrados().filter(x => x.data === D);
   const dia = [...ags, ...ver(DB, ACTOR, 'bloqueios').filter(b => b.data === D)];
-  const RH = window.matchMedia('(max-width:560px)').matches ? AG_RH_CEL : AG_RH, H0 = Math.min(480, ...dia.map(x => Math.floor(toMin(x.inicio) / 60) * 60)), H1 = Math.min(1440, Math.max(1200, ...dia.map(x => Math.ceil(toMin(x.fim) / 60) * 60))), rows = (H1 - H0) / 30;
+  const H0 = Math.min(480, ...dia.map(x => Math.floor(toMin(x.inicio) / 60) * 60)), H1 = Math.min(1440, Math.max(1200, ...dia.map(x => Math.ceil(toMin(x.fim) / 60) * 60))), rows = (H1 - H0) / 30;
+  // agenda só da própria profissional: compacta, o dia inteiro cabe numa tela
+  const compacta = own && funcs.length === 1;
+  const RH = compacta ? Math.max(28, Math.min(44, Math.floor((window.innerHeight - 300) / rows))) : window.matchMedia('(max-width:560px)').matches ? AG_RH_CEL : AG_RH;
   const y = m => (m - H0) / 30 * RH;
   const nm = nowMin();
   const cols = funcs.map(f => {
@@ -9193,7 +9224,7 @@ function agDia() {
   }).join('');
   const times = Array.from({ length: rows }, (_, i) => `<div class="dg-t${i % 2 ? ' meia' : ''}">${fromMin(H0 + i * 30)}</div>`).join('');
   const free = funcs.map(f => { const ls = horariosLivres(DB, f.id, D, D === TODAY ? nm : 0); return `<div><div class="b small" style="margin-bottom:6px">${esc(f.nome)} · ${ls.length} horários livres</div><div class="slots">${ls.length ? ls.map(m => `<button class="slot" data-slot="${f.id}|${fromMin(m)}">${fromMin(m)}</button>`).join('') : '<span class="muted small">Sem horários livres</span>'}</div></div>`; }).join('');
-  return `${funcs.length > 2 ? `<div class="dg-dica">Deslize para o lado para ver as ${funcs.length} profissionais →</div>` : ''}<div class="dg-wrap" style="--rh:${RH}px"><div class="dg"><div class="dg-time"><div class="dg-h"></div>${times}</div>${cols}</div></div>
+  return `${funcs.length > 2 ? `<div class="dg-dica">Deslize para o lado para ver as ${funcs.length} profissionais →</div>` : ''}<div class="dg-wrap${compacta ? ' dg-compacta' : ''}" style="--rh:${RH}px"><div class="dg"><div class="dg-time"><div class="dg-h"></div>${times}</div>${cols}</div></div>
     ${pode(DB, ACTOR, 'agendar') ? `<div class="panel"><h2>Horários livres · toque para agendar</h2><div class="stack" style="gap:14px">${free}</div></div>` : ''}`;
 }
 function agSemana() {
@@ -9223,7 +9254,7 @@ function buscarClientes(q, lim = 8) {
   const ult = {}; DB.agendamentos.forEach(x => { if (!ult[x.clienteId] || x.data > ult[x.clienteId]) ult[x.clienteId] = x.data; });
   let l = DB.clientes;
   if (t) l = l.filter(c => semAcento(c.nome).includes(t) || (dg.length >= 2 && digits(c.telefone).includes(dg)));
-  return l.slice().sort((a, b) => t ? (semAcento(a.nome).startsWith(t) ? -1 : 0) - (semAcento(b.nome).startsWith(t) ? -1 : 0) || a.nome.localeCompare(b.nome) : (ult[b.id] || '').localeCompare(ult[a.id] || '') || a.nome.localeCompare(b.nome)).slice(0, lim);
+  return l.slice().sort((a, b) => t ? abc(a.nome, b.nome) : (ult[b.id] || '').localeCompare(ult[a.id] || '') || abc(a.nome, b.nome)).slice(0, lim);   // pesquisando: ordem alfabética
 }
 function clientePickerHTML(p, id, travado) {
   const c = CL(id);
@@ -9262,12 +9293,14 @@ function lerCliente(ov, p) {
   if (!v) throw new Error('Busque e escolha o cliente, ou cadastre um novo.');
   return v;
 }
-const servOpts = (sel, filtro) => { const cats = DB.categorias.map(c => [c, DB.servicos.filter(s => s.ativo && s.catId === c.id && (!filtro || filtro(s)))]).filter(([, l]) => l.length);
+/* listas de escolha sempre em ordem alfabética (sem diferenciar acento e maiúscula) */
+const abc = (a, b) => String(a || '').localeCompare(String(b || ''), 'pt-BR', { sensitivity: 'base' });
+const servOpts = (sel, filtro) => { const cats = DB.categorias.slice().sort((a, b) => abc(a.nome, b.nome)).map(c => [c, DB.servicos.filter(s => s.ativo && s.catId === c.id && (!filtro || filtro(s))).sort((a, b) => abc(a.nome, b.nome))]).filter(([, l]) => l.length);
   return `<option value="">Escolha o serviço…</option>` + cats.map(([c, l]) => `<optgroup label="${esc(c.nome)}">${l.map(s => `<option value="${s.id}" ${s.id === sel ? 'selected' : ''}>${esc(s.nome)} · ${s.duracao} min · ${brl(s.preco)}</option>`).join('')}</optgroup>`).join(''); };
 /* lista de serviços com pesquisa: digita parte do nome (sem acento) e escolhe na lista; o select original continua guardando o valor */
 function buscaServico(root, selId) {
   const sel = typeof selId === 'string' ? root.querySelector('#' + selId) : selId; if (!sel || sel.dataset.busca) return; sel.dataset.busca = '1';
-  const opts = [...sel.querySelectorAll('option')].filter(o => o.value).map(o => { const sv = SV(o.value); return { id: o.value, nome: sv ? sv.nome : o.textContent, txt: o.textContent, cat: o.parentElement && o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : '' }; });
+  const opts = [...sel.querySelectorAll('option')].filter(o => o.value).map(o => { const sv = SV(o.value); return { id: o.value, nome: sv ? sv.nome : o.textContent, txt: o.textContent, cat: o.parentElement && o.parentElement.tagName === 'OPTGROUP' ? o.parentElement.label : '' }; }).sort((a, b) => abc(a.nome, b.nome));
   const box = document.createElement('div'); box.className = 'svb';
   box.innerHTML = `<div class="po-busca-c svb-c">${icon('lupa')}<input type="text" class="svb-in" autocomplete="off" enterkeyhint="search" placeholder="Digite ou escolha…" aria-label="Escolher ou pesquisar serviço" role="combobox" aria-expanded="false"><button type="button" class="svb-tg" aria-label="Ver todos os serviços"><span>Ver todos</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="svb-l" role="listbox" hidden></div>`;
   sel.style.display = 'none'; sel.after(box);
@@ -9747,8 +9780,8 @@ function pgRegistro() {
   <div class="stack">
     <div class="bar">${perBar()}<input id="rg-b" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar: nome, telefone, CPF, nº do atendimento (AT) ou da agenda (AG)" aria-label="Pesquisar serviço" value="${esc(UI.regBusca || '')}" style="flex:1 1 260px;min-width:0">${own ? '' : `<select id="rg-f" aria-label="Funcionário">${funcOpts(UI.regFunc)}</select>`}<select id="rg-fp" aria-label="Forma de pagamento">${opt([['', 'Todas as formas'], ...Object.entries(FORMAS)], UI.regForma)}</select></div>${porCod.length ? `<div class="note small">Busca pelo número <b>${esc(rb.toUpperCase())}</b>: mostrando o serviço encontrado em qualquer data, com a comanda completa. Apague a busca para voltar ao período.</div>` : ''}
     <div class="grid g4">${kpi('Comandas', comandas.filter(c => c.ok.length).length, `${ok.length} serviço(s)`)}${veFaturamento() ? kpi('Valor final cobrado', brl(sum(ok.map(x => x.valorFinal)))) : ''}${ok.some(vc) ? kpi(isOwner(ACTOR) ? 'Comissão calculada' : 'Minha comissão', brl(sum(ok.filter(vc).map(x => x.comissaoTotal))), '', 'accent') : ''}${isOwner(ACTOR) ? kpi('Parte do salão', brl(sum(ok.map(x => x.parteSalao)))) : ''}</div>
-    ${comandas.length ? `<div class="tw"><table><thead><tr><th>Comanda</th><th>Data</th><th>Cliente</th><th>Serviços e profissionais</th><th>Pagamento</th>${veFaturamento() ? '<th class="r">Total</th>' : ''}<th class="r">Comissão</th>${dono ? '<th class="r">Salão</th>' : ''}<th>Situação</th></tr></thead><tbody>
-    ${comandas.slice(0, LIM('regMax', 150)).map(c => `<tr class="click${c.pend ? ' pend-pg' : ''}" data-comanda="${esc(c.k)}"><td class="code">${c.at.codigo}${c.ats.length > 1 ? `<div class="muted small">${c.ats.length} serviços</div>` : ''}${dono ? `<button class="reg-aud" type="button" data-aud-cmd="${esc(c.k)}" title="Tudo o que aconteceu com este serviço">${icon('auditoria')}<span>Auditar</span></button>` : ''}</td><td>${dBR(c.at.data)}</td><td>${cliNome(c.at.clienteId)}</td>
+    ${comandas.length ? `<div class="tw reg-tab"><table><thead><tr><th>Comanda</th><th>Data</th><th>Cliente</th><th>Serviços e profissionais</th><th>Pagamento</th>${veFaturamento() ? '<th class="r">Total</th>' : ''}<th class="r">Comissão</th>${dono ? '<th class="r">Salão</th>' : ''}<th>Situação</th></tr></thead><tbody>
+    ${comandas.slice(0, LIM('regMax', 150)).map(c => `<tr class="click${c.pend ? ' pend-pg' : ''}" data-comanda="${esc(c.k)}"><td class="code">${c.at.codigo}${c.ats.length > 1 ? `<div class="muted small">${c.ats.length} serviços</div>` : ''}${dono ? `<button class="reg-aud" type="button" data-aud-cmd="${esc(c.k)}" title="Tudo o que aconteceu com este serviço">${icon('auditoria')}<span>Auditar</span></button>` : ''}</td><td class="nw">${dBR(c.at.data).slice(0, 6) + dBR(c.at.data).slice(8)}</td><td>${cliNome(c.at.clienteId)}</td>
       <td><div class="cmd-sv">${c.ats.map(x => `<span class="${x.status === 'estornado' ? 'est' : ''}">${esc(SV(x.servicoId)?.nome)} <em>${esc(first(x.funcId))}</em></span>`).join('')}</div></td>
       <td class="small">${esc(c.formas.join(' + '))}</td>${veFaturamento() ? `<td class="r b"><div class="vcol">${brl(c.total)}${c.desc ? `<span class="muted small" style="font-weight:500">desc. ${brl(c.desc)}</span>` : ''}</div></td>` : ''}<td class="r">${c.ok.some(vc) ? brl(c.com) : '—'}</td>${dono ? `<td class="r">${brl(c.salao)}</td>` : ''}
       <td>${c.est ? pill('Estornado', 'bad') : c.pend ? pill('Pagamento pendente', 'warn') : pill('Concluída', 'ok')}</td></tr>`).join('')}
@@ -10116,7 +10149,7 @@ function pgFechamento() {
     <div class="panel"><div class="bar">
       <label class="f">Funcionário<select id="fe-f">${opt(equipeComissao(DB).map(f => [f.id, f.nome]), fid)}</select></label>
       <label class="f">Data inicial<input type="date" id="fe-i" value="${UI.fechIni}"></label><label class="f">Data final<input type="date" id="fe-e" value="${UI.fechFim}"></label>
-      <div class="bar" style="align-self:flex-end">${(() => { const [a0] = semanaAPagar(), op = [[-7, 'Semana anterior'], [0, 'Semana a pagar'], [7, 'Semana atual']];
+      <div class="bar" style="align-self:flex-end">${(() => { const [a0] = semanaAPagar(), op = [[0, 'Semana anterior'], [7, 'Semana atual']];
         return op.map(([o, t]) => { const i = addDays(a0, o); return `<button class="btn sm ${UI.fechIni === i && UI.fechFim === addDays(i, 6) ? 'pri' : ''}" data-fesem="${o}" title="sábado ${dBR(i)} a sexta ${dBR(addDays(i, 6))}">${t} · ${dBR(i).slice(0, 5)} a ${dBR(addDays(i, 6)).slice(0, 5)}</button>`; }).join(''); })()}</div>
       <div class="muted small" style="flex-basis:100%">A semana de trabalho vai de <b>sábado a sexta</b>; o pagamento é feito no sábado seguinte e entra no faturamento do mês da semana trabalhada.</div>
     </div></div>
@@ -10160,11 +10193,11 @@ function modalFechamento(id) {
   const f = DB.fechamentos.find(x => x.id === id);
   if (!isOwner(ACTOR) && f.funcId !== ACTOR.funcId) return;
   const pgs = DB.pagamentos.filter(p => p.fechamentoId === id);
-  const csv = csvDe([['Fechamento', f.codigo], ['Funcionário', fn(f.funcId)], ['Período', `${dBR(f.inicio)} a ${dBR(f.fim)}`], [], ['Atendimento', 'Data', 'Forma', 'Valor da parcela', 'Comissão no fechamento'],
-    ...f.itens.map(i => [i.codigo, dBR(i.data), FORMAS[i.forma], centsInput(i.base), centsInput(i.valor)]), [], ['Total', '', '', '', centsInput(f.total)], ['Abatido de adiantamento', '', '', '', centsInput(f.abatido || 0)], ['Pago', '', '', '', centsInput(f.pago)], ['Saldo', '', '', '', centsInput(aPagarFech(f))]]);
+  const csv = csvDe([['Fechamento', f.codigo], ['Funcionário', fn(f.funcId)], ['Período', `${dBR(f.inicio)} a ${dBR(f.fim)}`], [], ['Atendimento', 'Data', 'Cliente', 'Serviço', 'Forma', 'Valor da parcela', 'Comissão no fechamento'],
+    ...f.itens.map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId); return [i.codigo, dBR(i.data), CL(at?.clienteId)?.nome || '', SV(at?.servicoId)?.nome || '', FORMAS[i.forma], centsInput(i.base), centsInput(i.valor)]; }), [], ['Total', '', '', '', centsInput(f.total)], ['Abatido de adiantamento', '', '', '', centsInput(f.abatido || 0)], ['Pago', '', '', '', centsInput(f.pago)], ['Saldo', '', '', '', centsInput(aPagarFech(f))]]);
   const ov = openModal(`Fechamento ${f.codigo}`, `
     <dl class="dl"><dt>Funcionário</dt><dd>${esc(fn(f.funcId))}</dd><dt>Período</dt><dd>${dBR(f.inicio)} a ${dBR(f.fim)}</dd><dt>Confirmado por</dt><dd>${esc(f.criadoPor)} · ${esc(f.criadoEm)}</dd><dt>Total</dt><dd>${brl(f.total)}</dd>${f.abatido ? `<dt>Abatido de adiantamento</dt><dd>−${brl(f.abatido)}</dd>` : ''}<dt>Pago</dt><dd>${brl(f.pago)}</dd><dt>Saldo</dt><dd>${brl(aPagarFech(f))}</dd></dl>
-    <div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Forma</th><th class="r">Parcela</th><th class="r">Comissão</th></tr></thead><tbody>${f.itens.map(i => `<tr><td class="code">${i.codigo}</td><td>${dBR(i.data)}</td><td>${FORMAS[i.forma]}</td><td class="r">${brl(i.base)}</td><td class="r b">${brl(i.valor)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Cliente</th><th>Serviço</th><th>Forma</th><th class="r">Parcela</th><th class="r">Comissão</th></tr></thead><tbody>${f.itens.map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId); return `<tr><td class="code">${i.codigo}</td><td>${dBR(i.data)}</td><td>${esc(CL(at?.clienteId)?.nome || '—')}</td><td>${esc(SV(at?.servicoId)?.nome || '—')}</td><td>${FORMAS[i.forma]}</td><td class="r">${brl(i.base)}</td><td class="r b">${brl(i.valor)}</td></tr>`; }).join('')}</tbody></table></div>
     <div><div class="sec" style="margin:0 0 6px">Pagamentos</div>${pgs.length ? pgs.map(p => `<div class="split small"><span>${dataHora(p.data, p.hora)} · ${esc(p.metodo)} ${p.referencia ? '· ' + esc(p.referencia) : ''}</span><b>${brl(p.valor)}</b></div>`).join('') : '<span class="muted small">Nenhum pagamento registrado.</span>'}</div>
     <div class="note small">Valores preservados. Correções posteriores entram como ajuste ou estorno auditável, nunca editando este fechamento.</div>`,
     `<button class="btn" id="fe-csv">Baixar CSV</button><button class="btn pri" data-pdf="fe:${f.id}">${icon('pdf')}<span>Extrato em PDF</span></button>${isOwner(ACTOR) && aPagarFech(f) > 0 ? `<button class="btn pri" data-pagar="${f.id}">Registrar pagamento</button>` : ''}`, true);
@@ -10376,7 +10409,7 @@ function pgPagamentos() {
     ${recepcaoPagamentosHTML(own)}
     <div class="sec">Histórico</div>
     ${pgs.length ? `<div class="tw"><table><thead><tr><th>Data e hora</th><th>Tipo</th><th>Funcionário</th><th>Fechamento</th><th>Período</th><th>Método</th><th class="r">Valor</th><th>Referência</th><th>Registrado por</th></tr></thead><tbody>
-    ${pgs.map(p => { const fe = p.fechamentoId ? DB.fechamentos.find(x => x.id === p.fechamentoId) : null; return `<tr><td>${dataHora(p.data, p.hora)}</td><td>${p.tipo === 'adiantamento' ? pill('Adiantamento', 'info') + (own ? '' : `<div class="bar" style="flex-wrap:nowrap;margin-top:6px"><button class="btn sm" data-ad-ed="${p.id}">Editar</button><button class="btn sm ghost bad-t" data-ad-ex="${p.id}">Excluir</button></div>`) : pill('Fechamento', 'ok')}</td><td>${esc(fn(p.funcId))}</td><td>${p.fechamentoId ? `<span class="code" data-fe-ver="${p.fechamentoId}" style="cursor:pointer">${p.codigo}</span>` : '<span class="muted">—</span>'}</td><td class="small" style="white-space:nowrap">${fe ? `<b>${dBR(fe.inicio)} a ${dBR(fe.fim)}</b><div class="muted">semana trabalhada</div>` : p.tipo === 'adiantamento' ? '<span class="muted">Antecipação · desconta<br>no próximo fechamento</span>' : '<span class="muted">—</span>'}</td><td>${esc(p.metodo)}</td><td class="r b">${brl(p.valor)}</td><td class="small">${esc(p.referencia) || '—'}${p.obs ? `<div class="muted">${esc(p.obs)}</div>` : ''}</td><td class="small">${esc(p.responsavel)}<div class="muted">${esc(p.criadoEm)}</div>${p.editadoEm ? `<div class="muted">corrigido ${esc(p.editadoEm)}</div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`
+    ${pgs.map(p => { const fe = p.fechamentoId ? DB.fechamentos.find(x => x.id === p.fechamentoId) : null; return `<tr><td>${dataHora(p.data, p.hora)}</td><td>${p.tipo === 'adiantamento' ? pill('Adiantamento', 'info') + (own ? '' : `<div class="bar" style="flex-wrap:nowrap;margin-top:6px"><button class="btn sm" data-ad-ed="${p.id}">Editar</button><button class="btn sm ghost bad-t" data-ad-ex="${p.id}">Excluir</button></div>`) : pill('Fechamento', 'ok')}</td><td>${esc(fn(p.funcId))}</td><td>${p.fechamentoId ? `<span class="code" data-fe-ver="${p.fechamentoId}" style="cursor:pointer">${p.codigo}</span><button class="btn sm pg-ext" data-fe-ver="${p.fechamentoId}" title="Serviços que geraram este pagamento">${icon('auditoria')}<span>Extrato</span></button>` : '<span class="muted">—</span>'}</td><td class="small" style="white-space:nowrap">${fe ? `<b>${dBR(fe.inicio)} a ${dBR(fe.fim)}</b><div class="muted">semana trabalhada</div>` : p.tipo === 'adiantamento' ? '<span class="muted">Antecipação · desconta<br>no próximo fechamento</span>' : '<span class="muted">—</span>'}</td><td>${esc(p.metodo)}</td><td class="r b">${brl(p.valor)}</td><td class="small">${esc(p.referencia) || '—'}${p.obs ? `<div class="muted">${esc(p.obs)}</div>` : ''}</td><td class="small">${esc(p.responsavel)}<div class="muted">${esc(p.criadoEm)}</div>${p.editadoEm ? `<div class="muted">corrigido ${esc(p.editadoEm)}</div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`
       : `<div class="panel">${empty('Nenhum pagamento registrado', own ? 'Seus pagamentos aparecem aqui depois do fechamento semanal.' : 'Confirme um fechamento e registre o pagamento, ou lance um adiantamento.')}</div>`}
   </div>`;
 }
@@ -11607,7 +11640,7 @@ function pgEquipe() {
 function modalAtendimentoDona() {
   const f = donaFunc(DB) || garantirDona(DB);
   const meus = new Set(DB.servicos.filter(sv => sv.funcs.includes(f.id)).map(sv => sv.id));
-  const cats = DB.categorias.map(c => [c, DB.servicos.filter(sv => sv.ativo && sv.catId === c.id)]).filter(([, l]) => l.length);
+  const cats = DB.categorias.slice().sort((a, b) => abc(a.nome, b.nome)).map(c => [c, DB.servicos.filter(sv => sv.ativo && sv.catId === c.id).sort((a, b) => abc(a.nome, b.nome))]).filter(([, l]) => l.length);
   const ov = openModal('Meus atendimentos', `<p class="muted" style="margin-top:0">Você também atende no salão. Marque os serviços que você faz: eles aparecem com o seu nome na agenda, no registro de serviços e no formulário do cliente. Com comissão em 0%, o valor é todo do salão; com um percentual, a sua comissão é calculada e aparece no Fechamento Semanal como a das profissionais.</p>
     <label class="chk" style="font-weight:600;margin-bottom:10px"><input type="checkbox" id="da-at" ${f.ativo ? 'checked' : ''}> Atendo clientes no salão (apareço na agenda)</label>
     <div id="da-box" ${f.ativo ? '' : 'hidden'}>
@@ -11643,7 +11676,7 @@ function modalFuncionario(id) {
       <label class="switch" style="margin-top:10px"><input type="checkbox" id="f-a" ${f.ativo ? 'checked' : ''}><span></span>Funcionária ativa (aparece na agenda)</label></section>
     <section class="fsec"><div class="bar" style="justify-content:space-between"><h3>Permissões</h3><button class="btn sm" id="f-rest">Restaurar padrão do cargo</button></div>
       <div class="perm-list" id="f-perm"></div></section>
-    <section class="fsec"><h3>Serviços que ela realiza</h3><div class="muted small" id="f-svh"></div><div class="chks">${DB.servicos.map(s => `<label class="chk"><input type="checkbox" class="f-sv" value="${s.id}" ${id && s.funcs.includes(id) ? 'checked' : ''}> ${esc(s.nome)}</label>`).join('')}</div></section>`,
+    <section class="fsec"><h3>Serviços que ela realiza</h3><div class="muted small" id="f-svh"></div><div class="chks">${DB.servicos.slice().sort((a, b) => abc(a.nome, b.nome)).map(s => `<label class="chk"><input type="checkbox" class="f-sv" value="${s.id}" ${id && s.funcs.includes(id) ? 'checked' : ''}> ${esc(s.nome)}</label>`).join('')}</div></section>`,
     `${id ? `<button class="btn" data-codigo="${DB.users.find(x => x.funcId === id)?.id || ''}">${icon('ajustes')}<span>Gerar código de acesso</span></button>` : ''}<button class="btn" data-close>Cancelar</button><button class="btn pri" id="f-ok">${id ? 'Salvar alterações' : 'Cadastrar e enviar convite'}</button>`, true);
   const q = s => ov.querySelector(s);
   const draw = () => {
