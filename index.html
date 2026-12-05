@@ -10984,7 +10984,8 @@ function modalVenderPacote(pacoteId = '', clienteId = '', opts = {}) {
       <label class="f">Nº de autorização ou referência<input id="pv-aut" value="${esc(cv.autorizacao)}"></label>
       <label class="f">Parcelamento no convênio<select id="pv-np">${Array.from({ length: mx }, (_, k) => `<option value="${k + 1}" ${k + 1 === cv.nParcelas ? 'selected' : ''}>${k + 1}x de ${brl(Math.floor(tot / (k + 1)))}</option>`).join('')}</select></label></div>
       ${c && c.taxa ? `<div class="muted small">${convInfo({ forma: 'convenio', convenioId: c.id, valor: v }).replace(/^<br>/, '')}</div>` : ''}
-      ${precisaCpfPv() ? `<div class="note warn cpf-box"><label class="f">CPF de ${esc(CL(cliPv())?.nome || 'cliente')} · obrigatório para pagar no convênio<input id="pv-cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="${esc(cv.cpf)}"></label><small class="muted">Fica salvo no cadastro da cliente.</small></div>` : ''}`;
+      ${precisaCpfPv() ? `<div class="note warn cpf-box"><label class="f">CPF de ${esc(CL(cliPv())?.nome || 'cliente')} · obrigatório para pagar no convênio<input id="pv-cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="${esc(cv.cpf)}"></label><small class="muted">Fica salvo no cadastro da cliente.</small></div>` : ''}
+      <div data-pend-cli="${esc(cliPv())}" data-pend-ctx="venda">${pendenciaHTML(cliPv(), 'venda')}</div>`;
     q('#pv-cvid').onchange = () => { cv.convenioId = q('#pv-cvid').value; desenharPag(); };
     q('#pv-aut').oninput = () => { cv.autorizacao = q('#pv-aut').value; };
     q('#pv-np').onchange = () => { cv.nParcelas = +q('#pv-np').value || 1; };
@@ -11023,7 +11024,7 @@ function modalVenderPacote(pacoteId = '', clienteId = '', opts = {}) {
   const modoCm = () => ov.querySelector('[name="pv-cm"]:checked')?.value || 'sessao';
   const resumo = () => { const m = ses.filter(x => x.data && x.inicio).length + conv.length;
     q('#pv-res').innerHTML = `<b>${esc(pc.nome)}</b>: ${esc(composicaoTxt(pc))} por <b>${brl(toCents(q('#pv-v').value) || 0)}</b>. ${m} sessão(ões) vão para a agenda agora${pc.sessoes - m ? `, ${pc.sessoes - m} fica(m) para marcar depois` : ''}. O valor entra no faturamento agora. ${modoCm() === 'venda' ? `<b>Comissão na venda</b> para ${esc(fn(q('#pv-f').value) || 'a profissional escolhida')}, sobre o valor do pacote; as sessões depois não comissionam de novo.` : '<b>Sem comissão na venda</b>: cada sessão comissiona quem fizer, sobre a parte do pacote daquele serviço (proporcional ao preço de tabela).'}${pc.validadeDias ? ` Vale ${pc.validadeDias} dias.` : ''}`; };
-  q('#pv-p').onchange = () => { pc = pcs.find(x => x.id === q('#pv-p').value); ses = []; desenhar(); };
+  q('#pv-p').onchange = () => { pc = pcs.find(x => x.id === q('#pv-p').value); ses = []; desenhar(); if (ehConv()) { const keep = cv.nParcelas; desenharPag(); cv.nParcelas = keep; } };
   q('#pv-f').onchange = () => { ses = ses.map(x => x.auto ? null : x); desenhar(); };
   ov.querySelectorAll('[name="pv-cm"]').forEach(r => r.onchange = () => { q('#pv-fl').textContent = modoCm() === 'venda' ? 'Profissional que recebe a comissão' : 'Profissional das sessões (preferência)';
     const o = q('#pv-f option[value=""]'); if (o) o.textContent = modoCm() === 'venda' ? 'Escolha a profissional…' : 'Sem preferência (escolher ao agendar)'; resumo(); });
@@ -11101,7 +11102,8 @@ function modalVenderServicos(clienteId = '') {
       <label class="f">Nº de autorização ou referência<input id="vs-aut" value="${esc(cv.autorizacao)}"></label>
       <label class="f">Parcelamento no convênio<select id="vs-np">${Array.from({ length: mx }, (_, k) => `<option value="${k + 1}" ${k + 1 === cv.nParcelas ? 'selected' : ''}>${k + 1}x de ${brl(Math.floor(tot / (k + 1)))}</option>`).join('')}</select></label></div>
       ${c && c.taxa ? `<div class="muted small">${convInfo({ forma: 'convenio', convenioId: c.id, valor: v }).replace(/^<br>/, '')}</div>` : ''}
-      ${precisaCpfVs() ? `<div class="note warn cpf-box"><label class="f">CPF de ${esc(CL(cliVs())?.nome || 'cliente')} · obrigatório para pagar no convênio<input id="vs-cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="${esc(cv.cpf)}"></label><small class="muted">Fica salvo no cadastro da cliente.</small></div>` : ''}`;
+      ${precisaCpfVs() ? `<div class="note warn cpf-box"><label class="f">CPF de ${esc(CL(cliVs())?.nome || 'cliente')} · obrigatório para pagar no convênio<input id="vs-cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="${esc(cv.cpf)}"></label><small class="muted">Fica salvo no cadastro da cliente.</small></div>` : ''}
+      <div data-pend-cli="${esc(cliVs())}" data-pend-ctx="venda">${pendenciaHTML(cliVs(), 'venda')}</div>`;
     q('#vs-cvid').onchange = () => { cv.convenioId = q('#vs-cvid').value; desenharPag(); };
     q('#vs-aut').oninput = () => { cv.autorizacao = q('#vs-aut').value; };
     q('#vs-np').onchange = () => { cv.nParcelas = +q('#vs-np').value || 1; };
@@ -11110,7 +11112,7 @@ function modalVenderServicos(clienteId = '') {
   montarClientePicker(ov, 'vs', () => desenharPag());
   q('#vs-fp').onchange = () => desenharPag();
   const tabela = () => sum(linhas.filter(l => l.servicoId).map(l => (SV(l.servicoId)?.preco || 0) * (+l.qtd || 0)));
-  const res = () => { if (!valorEditado) q('#vs-v').value = tabela() ? centsInput(tabela()) : ''; const v = toCents(q('#vs-v').value) || 0, ls = linhas.filter(l => l.servicoId && l.qtd > 0);
+  const res = () => { if (!valorEditado) q('#vs-v').value = tabela() ? centsInput(tabela()) : ''; if (ehConv()) { const keep = cv.nParcelas; desenharPag(); cv.nParcelas = keep; } const v = toCents(q('#vs-v').value) || 0, ls = linhas.filter(l => l.servicoId && l.qtd > 0);
     q('#vs-res').innerHTML = ls.length ? `Fica de saldo para a cliente: <b>${esc(ls.map(l => `${l.qtd}x ${SV(l.servicoId)?.nome || ''}`).join(' + '))}</b> · pago <b>${brl(v)}</b>${tabela() > v && v ? ` (tabela ${brl(tabela())}, desconto de ${brl(tabela() - v)})` : ''}. O valor entra no faturamento hoje, <b>sem profissional</b>: a comissão vai para quem fizer cada serviço, na semana em que ele for feito.` : 'Adicione os serviços que a cliente comprou.'; };
   const draw = () => {
     q('#vs-l').innerHTML = linhas.map((l, i) => { const sv = SV(l.servicoId), fs = sv ? DB.funcionarios.filter(f => f.ativo && sv.funcs.includes(f.id)) : [];
@@ -11120,7 +11122,7 @@ function modalVenderServicos(clienteId = '') {
     q('#vs-l').querySelectorAll('[data-vs-rm]').forEach(b => b.onclick = () => { linhas.splice(+b.dataset.vsRm, 1); draw(); });
     res(); };
   q('#vs-add').onclick = () => { linhas.push({ servicoId: '', qtd: 1, funcId: '' }); draw(); q('#vs-l .vs-r:last-child .svb-in')?.focus(); };
-  q('#vs-v').oninput = () => { valorEditado = true; res(); if (ehConv()) { const keep = cv.nParcelas; desenharPag(); cv.nParcelas = keep; } };
+  q('#vs-v').oninput = () => { valorEditado = true; res(); };
   q('#vs-pk')?.addEventListener('change', e => { const pc = combos.find(x => x.id === e.target.value); if (!pc) return;
     linhas = (pc.itens && pc.itens.length ? pc.itens : [{ servicoId: pc.servicoId, qtd: pc.sessoes }]).map(i => ({ servicoId: i.servicoId, qtd: i.qtd, funcId: '' }));
     valorEditado = true; q('#vs-v').value = centsInput(pc.preco); draw(); });
@@ -11638,7 +11640,7 @@ function convenioClienteHTML(id) {
 function pendenciaHTML(cliId, ctx = '') {
   if (!cliId || cliId === '__novo' || !CL(cliId)) return '';
   if (ctx === 'cliente') return convenioClienteHTML(cliId) + avisosClienteHTML(cliId, ctx);
-  const p = pendenciasCliente(DB, cliId), cli = CL(cliId), extra = avisosClienteHTML(cliId, ctx);
+  const p = pendenciasCliente(DB, cliId), cli = CL(cliId), extra = ctx === 'venda' ? '' : avisosClienteHTML(cliId, ctx);
   if (!p.itens.length) return extra;
   const lib = cli.liberacaoConvenio, podeLib = pode(DB, ACTOR, 'convenios');
   return `<div class="note bad small pend-cv"><b>Pendência no convênio: ${brl(p.totalAberto)} em aberto${p.totalVencido ? ` (${brl(p.totalVencido)} vencido)` : ''}.</b>
