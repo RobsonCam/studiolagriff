@@ -1,9 +1,9 @@
 /* Studio La Griff: funcionamento como aplicativo e sem internet.
    A página e os arquivos ficam guardados no aparelho; os dados vêm do Supabase. */
-const VERSAO = 'b998850944';
+const VERSAO = '5432d98aa2';
 const CACHE = 'lagriff-' + VERSAO;
 const SUPA = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
-const BASE = ['/', '/index.html', '/config.js', '/manifest.webmanifest', '/icons/app-192.png', '/icons/app-512.png', '/icons/lg-maskable-512.png', '/icons/lg-apple-touch.png', '/icons/logo-ouro.png', '/icons/logo-creme.png', '/icons/logo-escuro.png', SUPA];
+const BASE = ['/', '/index.html', '/config.js', '/manifest.webmanifest', '/icons/lg-192.png', '/icons/lg-512.png', '/icons/lg-maskable-512.png', '/icons/lg-apple-touch.png', '/icons/logo-ouro.png', '/icons/logo-creme.png', '/icons/logo-escuro.png', SUPA];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('lagriff-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
