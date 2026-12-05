@@ -2375,6 +2375,7 @@ const WA_MODELOS = [
 const waPadrao = () => ({ ativo: true, funcionarios: true, numeroSalao: '', pix: '', endereco: '', modelos: WA_MODELOS.map(m => ({ ...m, padrao: true })) });
 /* normaliza para o formato internacional do wa.me: 55 + DDD + número */
 function waTelefone(t) {
+  const x = telEstrangeiro(t); if (x) return x;   // outro país: o wa.me usa o número com o código do país
   let d = digits(t).replace(/^0+/, '');
   if (d.length === 10 || d.length === 11) d = '55' + d;
   return /^55\d{10,11}$/.test(d) ? d : '';
@@ -2440,7 +2441,18 @@ const PEDIDO_MAX_ITENS = 4;
    • telefone: ignora +55, zero na frente e o 9 extra do celular (compara DDD + 8 últimos dígitos)
    • nome: ignora maiúsculas, acentos e espaços a mais */
 function telLimpo(t) { let d = digits(t).replace(/^0+/, ''); if (d.length >= 12 && d.startsWith('55')) d = d.slice(2); return d; }
-const telChave = t => { const d = telLimpo(t); return d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : d; };
+/* telefone de outro país (fronteira: Argentina, Uruguai, Paraguai…): escrito com + e o código do país,
+   ou com o código de um país vizinho na frente. Fica guardado com o código do país (ex.: +54 9 3772 52-6078). */
+const DDI_VIZINHOS = ['54', '598', '595', '591', '56'];
+function telEstrangeiro(t) {
+  const bruto = String(t || '').trim(), d = digits(bruto).replace(/^00/, '');
+  if (/^(\+|00)/.test(bruto)) return !d.startsWith('55') && d.length >= 8 && d.length <= 15 ? d : '';
+  return d.length >= 11 && d.length <= 15 && DDI_VIZINHOS.some(c => d.startsWith(c)) && !(d.length === 11 && /^[1-9]{2}9/.test(d)) ? d : '';
+}
+/* telefone aceito: brasileiro com DDD (10 ou 11 dígitos) ou de outro país com o código do país */
+const telValido = t => { const l = telLimpo(t); return (l.length >= 10 && l.length <= 11 && !telEstrangeiro(t)) || !!telEstrangeiro(t); };
+const telGuardar = t => telEstrangeiro(t) ? '+' + telEstrangeiro(t) : formatarTel(telLimpo(t));
+const telChave = t => { const x = telEstrangeiro(t); if (x) return '+' + x; const d = telLimpo(t); return d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : d; };
 const nomeChave = n => String(n || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 /* mesmo telefone só é a mesma pessoa se o nome também bater (mesmo primeiro nome, ou um nome contido no outro).
    Ex.: "Bruna Maria" e "Bruna da Silva" → mesma pessoa; "Maria Souza" e "Bruna da Silva" → pessoas diferentes
@@ -2574,7 +2586,7 @@ function criarPedido(S, d, agora = TODAY, por = null) {
   if (nome.split(' ').filter(p => p.length >= 2).length < 2) throw new Error('Informe seu nome e sobrenome.');
   if (nome.length > 80) throw new Error('Nome muito longo.');
   const tel = telLimpo(d.telefone);
-  if (tel.length < 10 || tel.length > 11) throw new Error('Informe seu WhatsApp com DDD, ex.: (55) 99999-0000.');
+  if (!telValido(d.telefone)) throw new Error('Informe seu WhatsApp com DDD, ex.: (55) 99999-0000. Número de outro país: comece com + e o código do país, ex.: +54 9 3772 52-6078.');
   const cat = catalogoPublico(S);
   const itens = (d.itens || []).filter(it => it && it.servicoId);
   if (!itens.length) throw new Error('Escolha pelo menos um serviço.');
@@ -2605,11 +2617,11 @@ function criarPedido(S, d, agora = TODAY, por = null) {
   if (!cli) {
     // telefone de outra cliente (ex.: mãe e filha no mesmo WhatsApp) pode: vira um cadastro novo, só o nome não pode repetir
     try { validarNomeCliente(S, nome, null); } catch (e) { throw new Error('Já temos uma cliente com este mesmo nome completo. Escreva o seu nome completo, com o segundo nome ou outro sobrenome, para não confundirmos o cadastro.'); }
-    cli = { id: uid('cl'), nome, telefone: formatarTel(tel), aniversario: '', obs: '', origemId: origem ? origem.id : null, viaFormulario: true, cadastro: agora };
+    cli = { id: uid('cl'), nome, telefone: telGuardar(d.telefone), aniversario: '', obs: '', origemId: origem ? origem.id : null, viaFormulario: true, cadastro: agora };
     S.clientes.push(cli); novo = true;
   }
   const nPd = proxNumero(S, 'pd', S.pedidos, /^PD-(\d+)$/, 1000);
-  const p = { id: uid('pd'), codigo: 'PD-' + nPd, origemId: origem ? origem.id : null, clienteId: cli.id, nome, telefone: formatarTel(tel), novoCliente: novo, telefoneDiferente: telDiferente ? cli.telefone : '', telefoneDeOutro: telDeOutro,
+  const p = { id: uid('pd'), codigo: 'PD-' + nPd, origemId: origem ? origem.id : null, clienteId: cli.id, nome, telefone: telGuardar(d.telefone), novoCliente: novo, telefoneDiferente: telDiferente ? cli.telefone : '', telefoneDeOutro: telDeOutro,
     itens: limpos, data: d.data, hora: d.hora, obs, status: 'pendente', criadoEm: stamp(), criadoIso: agora, agendamentoIds: [], preenchidoPor: por ? por.nome : null };
   S.pedidos.unshift(p);
   audit(S, por || PUBLICO, por ? 'Pedido preenchido pela equipe' : 'Pedido de agendamento recebido', `${p.codigo} · ${nome}${origem ? ' · via ' + origem.nome : ''}${novo ? ' · cliente novo cadastrado' : ''}`);
@@ -2761,7 +2773,7 @@ function salvarCliente(S, a, d) {
   if (!d.id && !(pode(S, a, 'clientes') || pode(S, a, 'agendar') || pode(S, a, 'registrar'))) throw new Error('Seu usuário não cadastra clientes.');
   if (!d.nome || !d.nome.trim()) throw new Error('Informe o nome do cliente.');
   const tel = telLimpo(d.telefone);
-  if (tel.length < 10 || tel.length > 11) throw new Error('Informe o telefone com DDD (qualquer DDD), ex.: (55) 99999-0000.');
+  if (!telValido(d.telefone)) throw new Error('Informe o telefone com DDD (qualquer DDD), ex.: (55) 99999-0000. Número de outro país: comece com + e o código do país, ex.: +54 9 3772 52-6078.');
   const atual = d.id ? S.clientes.find(c => c.id === d.id) : null;
   // o mesmo telefone pode estar em mais de uma cliente (mãe e filha, por exemplo); o que não pode repetir é o nome
   if (!(atual && nomeChave(atual.nome) === nomeChave(d.nome))) validarNomeCliente(S, d.nome, d.id);
@@ -3762,7 +3774,7 @@ function criarAvaliacao(S, d, agora = TODAY, opts = {}) {
   const nome = String(d.nome || '').trim().replace(/\s+/g, ' ');
   if (nome.split(' ').filter(x => x.length >= 2).length < 2) throw new Error('Escreva seu nome e sobrenome.');
   const tel = telLimpo(d.telefone);
-  if (tel.length < 10 || tel.length > 11) throw new Error('Informe seu WhatsApp com DDD, assim: (55) 99999-0000.');
+  if (!telValido(d.telefone)) throw new Error('Informe seu WhatsApp com DDD, assim: (55) 99999-0000. Número de outro país: comece com + e o código do país.');
   const nota = parseInt(d.nota, 10);
   if (!(nota >= 1 && nota <= 5)) throw new Error('Toque nas estrelas para dar sua nota de 1 a 5.');
   const obs = String(d.obs || '').trim();
@@ -3783,7 +3795,7 @@ function criarAvaliacao(S, d, agora = TODAY, opts = {}) {
     cli.cli = k;
   }
   S.seq.av = (S.seq.av || 0) + 1;
-  const av = { id: uid('av'), codigo: 'AV-' + S.seq.av, nome, telefone: formatarTel(tel), clienteId: cli.cli ? cli.cli.id : null,
+  const av = { id: uid('av'), codigo: 'AV-' + S.seq.av, nome, telefone: telGuardar(d.telefone), clienteId: cli.cli ? cli.cli.id : null,
     nota, obs, funcId: func ? func.id : (ult ? ult.funcId || '' : ''), atId: ult ? ult.id : '', servicoId: ult ? ult.servicoId || '' : '', data: agora, verificada: opts.validar !== false, criadoIso: agora, criadoEm: stamp(), lida: false };
   S.avaliacoes.push(av);
   S.auditoria.unshift({ id: uid('lg'), quando: stamp(), usuario: 'Cliente (avaliação)', acao: 'Avaliação recebida', detalhe: `${av.codigo} · ${nota} estrela(s) · ${nome}` });
@@ -6052,6 +6064,18 @@ function runTests() {
     const ok = semRuido && /Agendamento criado/.test(tit) && /Reagendado/.test(tit) && det.includes('10:00–11:00 → ') && det.includes('Situação: Aguardando confirmação → Confirmado')
       && /WhatsApp aberto/.test(tit) && tit.includes(`Serviço ${at.codigo} registrado`) && tit.includes(`fechamento ${f.codigo}`) && tit.includes(`Comissão paga · ${f.codigo}`) && H.resumo[0].paga === at.comissaoTotal;
     return ok || JSON.stringify({ semRuido, tit, r: H.resumo[0] && { c: H.resumo[0].comissao, p: H.resumo[0].paga } });
+  });
+  T('Telefone de outro país (Argentina, Uruguai) é aceito, guardado com o código do país e abre o WhatsApp; brasileiro continua igual', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0');
+    const ar = salvarCliente(S, d, { nome: 'Lucia Fernandez', telefone: '+54 9 3772 52-6078' });
+    const uy = salvarCliente(S, d, { nome: 'Sofia Pereira', telefone: '+598 91 234 567' });
+    const br = salvarCliente(S, d, { nome: 'Ana Caxias', telefone: '(54) 99999-1234' });
+    const curto = deveFalhar(() => salvarCliente(S, d, { nome: 'Teste Curto', telefone: '+54 123' }));
+    const sem = deveFalhar(() => salvarCliente(S, d, { nome: 'Teste Sem', telefone: '9999-1234' }));
+    const ped = criarPedido(S, { nome: 'Marta Gomez', telefone: '+54 9 3772 11-2233', itens: [{ servicoId: catalogoPublico(S).servicos[0].id }], data: addDays(TODAY, 2), hora: '10:00' }, TODAY, null);
+    return (waTelefone('+54 9 3772 52-6078') === '5493772526078' && waTelefone('+598 91 234 567') === '59891234567' && waTelefone('(54) 99999-1234') === '5554999991234'
+      && !!ar && !!uy && !!br && /DDD/.test(curto) && /DDD/.test(sem) && /^\+54/.test(ped.pedido.telefone) && telChave('+54 9 3772 52-6078') !== telChave('(54) 99999-1234'))
+      || JSON.stringify({ curto, sem, tel: ped && ped.pedido && ped.pedido.telefone });
   });
   T('Serviço sem cobrança: conclui a agenda sem parcela e sem comissão; motivo obrigatório; não registra o mesmo horário duas vezes', () => {
     const S = seedBase(), d = S.users.find(u => u.id === 'u0');
