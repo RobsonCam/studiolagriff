@@ -9,7 +9,7 @@
 <meta name="robots" content="noindex">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/icons/lg-apple-touch.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -6105,6 +6105,23 @@ function runTests() {
     return (/conveniad/i.test(naoConv) && /CPF/.test(semCpf) && p.forma === 'convenio' && o.comissao > 0 && lib0 === 0 && lib50 === Math.floor(o.comissao / 2) && lib100 === o.comissao)
       || JSON.stringify({ naoConv, semCpf, forma: p && p.forma, com: o && o.comissao, lib0, lib50, lib100 });
   });
+  T('Venda sem agendar no convênio: exige conveniada com CPF; comissão da sessão libera conforme o acerto', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0'), cv = S.convenios[0]; cv.taxa = 0; cv.ativo = true;
+    const s1 = S.servicos.find(x => x.id === 's1'), fA = S.funcionarios.find(f => s1.funcs.includes(f.id) && f.ativo);
+    const k = S.clientes.find(c => c.id === 'k1'); k.convenios = [cv.id]; k.cpf = '';
+    S.clientes.find(c => c.id === 'k2').convenios = [];
+    const dv = cli => ({ clienteId: cli, linhas: [{ servicoId: 's1', qtd: 2 }], valor: 20000, parcelas: [{ forma: 'convenio', valor: 20000, convenioId: cv.id, nParcelas: 1 }] });
+    const naoConv = deveFalhar(() => venderServicos(S, d, dv('k2'))), semCpf = deveFalhar(() => venderServicos(S, d, dv('k1')));
+    definirCpfCliente(S, d, 'k1', '529.982.247-25');
+    const v = venderServicos(S, d, dv('k1'));
+    const p = S.parcelas.find(x => x.atendimentoId === v.atendimentoId);
+    const id = agendarSessaoPacote(S, d, v.id, { data: TODAY, inicio: '09:00', funcId: fA.id, servicoId: 's1' }); const agId = typeof id === 'string' ? id : id.id;
+    concluirSessaoPacote(S, d, agId);
+    const o = S.obrigacoes.find(x => x.sessaoAgId === agId && !x.cancelada), lib0 = o.liberado;
+    registrarAcerto(S, d, p.id, { valor: 20000, data: TODAY }); const lib100 = o.liberado;
+    return (/conveniad/i.test(naoConv) && /CPF/.test(semCpf) && p.forma === 'convenio' && o.comissao > 0 && lib0 === 0 && lib100 === o.comissao)
+      || JSON.stringify({ naoConv, semCpf, forma: p && p.forma, com: o && o.comissao, lib0, lib100 });
+  });
   T('Pacote a 5 dias (ou menos) de vencer com sessão sem data é avisado; vencido, encerrado ou com tudo marcado não', () => {
     const S = seedBase(), d = S.users.find(u => u.id === 'u0');
     const pc = salvarPacote(S, d, { nome: 'Quatro', servicoId: 's1', sessoes: 4, preco: 10000, validadeDias: 30 });
@@ -6452,7 +6469,10 @@ const SYNC = {
   fila: new Map(), gravando: new Set(),
   metaJ: '', pronto: false, renderAdiado: false, subs: []
 };
-const SYNC_LIMITE = 200000;           // margem abaixo do limite de 256 KiB por documento
+/* tamanho de cada pacote no banco: a cada alteração o pacote inteiro é reenviado a todos os aparelhos conectados.
+   Pacotes de ~50 mil caracteres (antes ~200 mil) deixam cada aviso 4x mais leve no celular. Só vale para registros novos:
+   os que já estão gravados continuam no mesmo pacote. */
+const SYNC_LIMITE = 50000;
 const SYNC_LOCAIS = new Set(['sessaoUserId']);
 
 const syncCols = () => Object.keys(DB).filter(k => Array.isArray(DB[k]) && !SYNC_LOCAIS.has(k));
@@ -11056,12 +11076,39 @@ function modalVenderServicos(clienteId = '') {
     ${combos.length ? `<label class="f">Usar um pacote ou combo cadastrado (opcional)<select id="vs-pk"><option value="">Não, escolher os serviços abaixo</option>${opt(combos.map(x => [x.id, `${x.nome} · ${brl(x.preco)}`]), '')}</select></label>` : ''}
     <div><div class="split"><div class="sec" style="margin:0">Serviços comprados</div><button class="btn sm" type="button" id="vs-add">+ Serviço</button></div><div id="vs-l" class="stack" style="gap:8px;margin-top:8px"></div></div>
     <div class="form"><label class="f">Valor total pago (R$)<input id="vs-v" inputmode="decimal"></label><label class="f">Forma de pagamento<select id="vs-fp">${opt([['pix', 'Pix'], ['debito', 'Cartão de débito'], ['credito', 'Cartão de crédito'], ['dinheiro', 'Dinheiro']], 'pix')}</select></label>
-      <label class="f">Recebimento<select id="vs-st">${opt([['registrado', 'Recebido agora'], ['pendente', 'Não recebido (pendente)']], 'registrado')}</select></label><label class="f">Data da compra<input type="date" id="vs-d" value="${TODAY}" max="${TODAY}"></label>
+      <div class="f full" id="vs-cv" hidden></div>
+      <label class="f" id="vs-stw">Recebimento<select id="vs-st">${opt([['registrado', 'Recebido agora'], ['pendente', 'Não recebido (pendente)']], 'registrado')}</select></label><label class="f">Data da compra<input type="date" id="vs-d" value="${TODAY}" max="${TODAY}"></label>
       <label class="f">Onde vendeu<input id="vs-o" value="Live" placeholder="Ex.: Live do Instagram"></label><label class="f">Validade do saldo<select id="vs-val">${opt([['0', 'Sem validade'], ['30', '30 dias'], ['60', '60 dias'], ['90', '90 dias'], ['180', '180 dias']], '0')}</select></label></div>
     <div class="note small" id="vs-res"></div></div>`,
     `<button class="btn" data-close>Cancelar</button><button class="btn pri" id="vs-ok">Confirmar venda</button>`, true);
-  montarClientePicker(ov, 'vs');
   const q = s => ov.querySelector(s);
+  /* pagamento no convênio: mesmas regras do registro e da venda de pacote. Só aparece para quem está na lista de conveniados;
+     sem CPF no cadastro, o CPF é pedido e fica salvo na cliente. */
+  const cv = { convenioId: '', autorizacao: '', nParcelas: 1, cpf: '' };
+  const cliVs = () => q('#vs-cl')?.value || '';
+  const convsVs = () => { const id = cliVs(); return id && id !== '__novo' ? conveniosDaCliente(DB, id) : []; };
+  const ehConv = () => q('#vs-fp').value === 'convenio';
+  const precisaCpfVs = () => ehConv() && !!cliVs() && cliVs() !== '__novo' && !clienteTemCpf(CL(cliVs()));
+  const desenharPag = () => {
+    const fp = q('#vs-fp'), atual = fp.value || 'pix', cs = convsVs();
+    fp.innerHTML = opt([['pix', 'Pix'], ['debito', 'Cartão de débito'], ['credito', 'Cartão de crédito'], ['dinheiro', 'Dinheiro'], ...(cs.length ? [['convenio', 'Convênio']] : [])], atual === 'convenio' && !cs.length ? 'pix' : atual);
+    if (cv.convenioId && !cs.includes(cv.convenioId)) cv.convenioId = ''; if (!cv.convenioId && cs.length === 1) cv.convenioId = cs[0];
+    const box = q('#vs-cv'), conv = ehConv(); box.hidden = !conv; q('#vs-stw').hidden = conv;
+    if (!conv) { box.innerHTML = ''; return; }
+    const v = toCents(q('#vs-v').value) || 0, c = DB.convenios.find(x => x.id === cv.convenioId), tot = v + Engine.acrescimo(v, Number(c?.taxa || 0)), mx = maxParcelas(tot);
+    if (cv.nParcelas > mx) cv.nParcelas = mx;
+    box.innerHTML = `<div class="form pv-cvf"><label class="f">Convênio<select id="vs-cvid">${opt([['', 'Selecione…'], ...DB.convenios.filter(x => x.ativo !== false && cs.includes(x.id)).map(x => [x.id, x.nome + (x.taxa ? ` (+${String(x.taxa).replace('.', ',')}%)` : '')])], cv.convenioId)}</select></label>
+      <label class="f">Nº de autorização ou referência<input id="vs-aut" value="${esc(cv.autorizacao)}"></label>
+      <label class="f">Parcelamento no convênio<select id="vs-np">${Array.from({ length: mx }, (_, k) => `<option value="${k + 1}" ${k + 1 === cv.nParcelas ? 'selected' : ''}>${k + 1}x de ${brl(Math.floor(tot / (k + 1)))}</option>`).join('')}</select></label></div>
+      ${c && c.taxa ? `<div class="muted small">${convInfo({ forma: 'convenio', convenioId: c.id, valor: v }).replace(/^<br>/, '')}</div>` : ''}
+      ${precisaCpfVs() ? `<div class="note warn cpf-box"><label class="f">CPF de ${esc(CL(cliVs())?.nome || 'cliente')} · obrigatório para pagar no convênio<input id="vs-cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="${esc(cv.cpf)}"></label><small class="muted">Fica salvo no cadastro da cliente.</small></div>` : ''}`;
+    q('#vs-cvid').onchange = () => { cv.convenioId = q('#vs-cvid').value; desenharPag(); };
+    q('#vs-aut').oninput = () => { cv.autorizacao = q('#vs-aut').value; };
+    q('#vs-np').onchange = () => { cv.nParcelas = +q('#vs-np').value || 1; };
+    const ci = q('#vs-cpf'); if (ci) { mascaraCpf(ci); ci.addEventListener('input', () => { cv.cpf = ci.value; }); }
+  };
+  montarClientePicker(ov, 'vs', () => desenharPag());
+  q('#vs-fp').onchange = () => desenharPag();
   const tabela = () => sum(linhas.filter(l => l.servicoId).map(l => (SV(l.servicoId)?.preco || 0) * (+l.qtd || 0)));
   const res = () => { if (!valorEditado) q('#vs-v').value = tabela() ? centsInput(tabela()) : ''; const v = toCents(q('#vs-v').value) || 0, ls = linhas.filter(l => l.servicoId && l.qtd > 0);
     q('#vs-res').innerHTML = ls.length ? `Fica de saldo para a cliente: <b>${esc(ls.map(l => `${l.qtd}x ${SV(l.servicoId)?.nome || ''}`).join(' + '))}</b> · pago <b>${brl(v)}</b>${tabela() > v && v ? ` (tabela ${brl(tabela())}, desconto de ${brl(tabela() - v)})` : ''}. O valor entra no faturamento hoje, <b>sem profissional</b>: a comissão vai para quem fizer cada serviço, na semana em que ele for feito.` : 'Adicione os serviços que a cliente comprou.'; };
@@ -11073,14 +11120,24 @@ function modalVenderServicos(clienteId = '') {
     q('#vs-l').querySelectorAll('[data-vs-rm]').forEach(b => b.onclick = () => { linhas.splice(+b.dataset.vsRm, 1); draw(); });
     res(); };
   q('#vs-add').onclick = () => { linhas.push({ servicoId: '', qtd: 1, funcId: '' }); draw(); q('#vs-l .vs-r:last-child .svb-in')?.focus(); };
-  q('#vs-v').oninput = () => { valorEditado = true; res(); };
+  q('#vs-v').oninput = () => { valorEditado = true; res(); if (ehConv()) { const keep = cv.nParcelas; desenharPag(); cv.nParcelas = keep; } };
   q('#vs-pk')?.addEventListener('change', e => { const pc = combos.find(x => x.id === e.target.value); if (!pc) return;
     linhas = (pc.itens && pc.itens.length ? pc.itens : [{ servicoId: pc.servicoId, qtd: pc.sessoes }]).map(i => ({ servicoId: i.servicoId, qtd: i.qtd, funcId: '' }));
     valorEditado = true; q('#vs-v').value = centsInput(pc.preco); draw(); });
-  draw();
-  q('#vs-ok').onclick = () => { const r = run(() => { const cid = lerCliente(ov, 'vs'), v = toCents(q('#vs-v').value) || 0, pc = combos.find(x => x.id === q('#vs-pk')?.value);
+  draw(); desenharPag();
+  q('#vs-ok').onclick = () => {
+    if (ehConv()) {
+      if (!cv.convenioId) return toast('Escolha o convênio.', 'bad');
+      if (precisaCpfVs()) {
+        try { normalizarCpf(DB, cv.cpf, cliVs()); if (!String(cv.cpf).trim()) throw new Error(`Informe o CPF de ${CL(cliVs())?.nome}.`); }
+        catch (e) { if (e.cpfDe) { perguntarMoverCpf(e, cliVs(), () => desenharPag()); return; } return toast(e.message, 'bad'); }
+      }
+    }
+    const r = run(() => { const cid = lerCliente(ov, 'vs'), v = toCents(q('#vs-v').value) || 0, pc = combos.find(x => x.id === q('#vs-pk')?.value);
+      const parc = ehConv() ? { forma: 'convenio', valor: v, convenioId: cv.convenioId, autorizacao: cv.autorizacao, nParcelas: cv.nParcelas || 1, status: 'registrado' } : { forma: q('#vs-fp').value, valor: v, status: q('#vs-st').value };
+      if (ehConv() && precisaCpfVs()) definirCpfCliente(DB, ACTOR, cliVs(), cv.cpf);
       return venderServicos(DB, ACTOR, { clienteId: cid, nome: pc ? pc.nome : '', linhas: linhas.map(l => ({ servicoId: l.servicoId, qtd: l.qtd })), valor: v, data: q('#vs-d').value,
-        origem: q('#vs-o').value, validadeDias: q('#vs-val').value, parcelas: [{ forma: q('#vs-fp').value, valor: v, status: q('#vs-st').value }] }); },
+        origem: q('#vs-o').value, validadeDias: q('#vs-val').value, parcelas: [parc] }); },
     v => `${v.codigo} vendido · saldo de ${v.sessoes} serviço(s) para agendar`); if (r.ok) { closeModal(); UI.route = 'pacotes'; render(); } };
 }
 /* aviso no agendamento: a cliente tem serviços já pagos para usar */
