@@ -712,6 +712,8 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .dg-compacta .dg-body .ev b{font-size:13px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dg-compacta .dg-body .ev span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dg-compacta .dg-col{min-width:0;flex:1 1 auto}
+.pk-venda.pk-vence{background:var(--warn-soft);box-shadow:inset 0 0 0 1.5px var(--warn),var(--p-sh,none)}
+.pk-vence-t{display:flex;gap:8px;align-items:flex-start;color:var(--warn);font-size:13.5px;line-height:1.35}.pk-vence-t svg{flex:0 0 auto;width:18px;height:18px;margin-top:1px}.pk-vence-t span{color:var(--ink)}
 .cv-acha input{width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px}
 .cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .cv-card{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);min-width:0}
@@ -4013,6 +4015,15 @@ function comissaoDaSessao(S, a, v, ag) {
   S.obrigacoes.push(o); ag.comissaoSaldo = { obrigacaoId: o.id, base, comissao: com };
   return o;
 }
+/* pacote perto de vencer: faltam até 5 dias para a validade e ainda há sessão sem data.
+   A equipe é avisada para a cliente agendar antes de perder as sessões. Devolve os dias que faltam (0 = vence hoje) ou -1. */
+const PK_AVISO_DIAS = 5;
+function diasParaVencer(S, v, st) {
+  st = st || situacaoVenda(S, v);
+  if (!v.validoAte || v.cancelado || st.encerrado || st.vencido || !(st.livres > 0)) return -1;
+  const dias = Math.round((fromIso(v.validoAte) - fromIso(TODAY)) / 864e5);
+  return dias >= 0 && dias <= PK_AVISO_DIAS ? dias : -1;
+}
 /* saldo de serviços já pagos da cliente (pacotes e compras sem agendar), para agendar pelo saldo */
 const saldosDaCliente = (S, clienteId) => (S.pacoteVendas || []).filter(v => v.clienteId === clienteId && !v.cancelado).map(v => ({ v, st: situacaoVenda(S, v) })).filter(x => x.st.livres > 0 && !x.st.vencido);
 /* pagamento semanal da recepcionista (ela não tem comissão): vai para as saídas do financeiro como salário */
@@ -6093,6 +6104,16 @@ function runTests() {
     registrarAcerto(S, d, p.id, { valor: 10000, data: TODAY }); const lib100 = o.liberado;
     return (/conveniad/i.test(naoConv) && /CPF/.test(semCpf) && p.forma === 'convenio' && o.comissao > 0 && lib0 === 0 && lib50 === Math.floor(o.comissao / 2) && lib100 === o.comissao)
       || JSON.stringify({ naoConv, semCpf, forma: p && p.forma, com: o && o.comissao, lib0, lib50, lib100 });
+  });
+  T('Pacote a 5 dias (ou menos) de vencer com sessão sem data é avisado; vencido, encerrado ou com tudo marcado não', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0');
+    const pc = salvarPacote(S, d, { nome: 'Quatro', servicoId: 's1', sessoes: 4, preco: 10000, validadeDias: 30 });
+    const v = venderPacote(S, d, { pacoteId: pc.id, clienteId: 'k1', valor: 10000, parcelas: [{ forma: 'pix', valor: 10000 }] });
+    v.validoAte = addDays(TODAY, 3); const em3 = diasParaVencer(S, v);
+    v.validoAte = TODAY; const hoje = diasParaVencer(S, v);
+    v.validoAte = addDays(TODAY, 6); const longe = diasParaVencer(S, v);
+    v.validoAte = addDays(TODAY, -1); const venc = diasParaVencer(S, v);
+    return (em3 === 3 && hoje === 0 && longe === -1 && venc === -1) || JSON.stringify([em3, hoje, longe, venc]);
   });
   T('Telefone de outro país (Argentina, Uruguai) é aceito, guardado com o código do país e abre o WhatsApp; brasileiro continua igual', () => {
     const S = seedBase(), d = S.users.find(u => u.id === 'u0');
@@ -8781,6 +8802,7 @@ function navBadges(nav) {
   const tem = id => nav.some(n => n.id === id), b = {};
   if (tem('pedidos')) b.pedidos = pedidosPendentes().length;
   if (tem('avaliacoes')) b.avaliacoes = (DB.avaliacoes || []).filter(x => !x.lida).length;
+  if (tem('pacotes')) b.pacotes = (DB.pacoteVendas || []).filter(v => diasParaVencer(DB, v) >= 0).length;   // pacotes perto de vencer
   if (tem('agenda')) b.agenda = ALERTAS.fechar.length;
   if (tem('financeiro') || tem('convenios') || tem('registro')) Object.assign(b, memoCalc(DB, 'nb|' + ACTOR.id + '|' + nav.map(n => n.id).join(), () => { const b = {};
     // pendência de pagamento = Pix/cartão ainda não pago, ou convênio que ainda não pagou tudo (mesma regra do amarelo nas listas)
@@ -10819,7 +10841,9 @@ function pgPacotes() {
   const achaPk = v => { if (!pb) return true; const c = CL(v.clienteId) || {};
     return (pbn && /[a-z]/.test(pbn) && (nomeChave(c.nome).includes(pbn) || nomeChave(v.nome).includes(pbn) || nomeChave(v.codigo).includes(pbn))) || (pbd.length >= 3 && (digits(c.telefone).includes(pbd) || digits(c.cpf).includes(pbd))); };
   const doFiltro = vendas.map(v => ({ v, st: situacaoVenda(DB, v) })).filter(({ st }) => filtro === 'todos' || (filtro === 'ativos' ? !st.encerrado : st.encerrado));
-  const linhas = doFiltro.filter(({ v }) => achaPk(v));
+  // pacote perto de vencer (até 5 dias) com sessão sem data: vai para o topo, em amarelo
+  const linhas = doFiltro.filter(({ v }) => achaPk(v)).map(x => ({ ...x, vence: diasParaVencer(DB, x.v, x.st) }))
+    .sort((a, b) => (a.vence >= 0 ? 0 : 1) - (b.vence >= 0 ? 0 : 1) || (a.vence >= 0 ? a.vence - b.vence : 0));
   const ativos = vendas.filter(v => !situacaoVenda(DB, v).encerrado);
   return `
   <div class="ph"><div><h1>Pacotes</h1><p>A cliente paga o pacote uma vez e usa as sessões nos dias e horários escolhidos. Cada sessão fica marcada na agenda; ao concluir, não cobra de novo.</p></div>
@@ -10838,7 +10862,8 @@ function pgPacotes() {
       ${vendas.length ? `<div class="po-busca-c pk-tb">${icon('lupa')}<input id="pk-b" type="text" enterkeyhint="search" autocomplete="off" placeholder="Cliente, telefone, CPF ou pacote" aria-label="Pesquisar pacotes das clientes" value="${esc(pb)}">${pb ? '<button type="button" class="btn sm ghost" data-pk-limpa aria-label="Limpar pesquisa">Limpar</button>' : ''}</div>` : ''}
       <div class="seg">${[['ativos', 'Em uso'], ['encerrados', 'Encerrados'], ['todos', 'Todos']].map(([k, t]) => `<button data-pk-filtro="${k}" class="${filtro === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     ${vendas.length ? `<span class="muted small">${pb ? `${linhas.length} de ${doFiltro.length} pacote(s)` : `${doFiltro.length} pacote(s) ${filtro === 'ativos' ? 'em uso' : filtro === 'encerrados' ? 'encerrado(s)' : 'no total'}`}</span>` : ''}
-    ${linhas.length ? `<div class="pk-lista">${linhas.map(({ v, st }) => `<article class="pk-venda ${v.cancelado ? 'pk-canc' : ''}">
+    ${linhas.length ? `<div class="pk-lista">${linhas.map(({ v, st, vence }) => `<article class="pk-venda ${v.cancelado ? 'pk-canc' : ''}${vence >= 0 ? ' pk-vence' : ''}">
+      ${vence >= 0 ? `<div class="pk-vence-t">${icon('relogio')}<span><b>${vence === 0 ? 'Vence hoje' : `Vence em ${vence} dia${vence > 1 ? 's' : ''}`} (${dBR(v.validoAte)})</b> · ${st.livres} sessão(ões) sem data. Chame a cliente para agendar o quanto antes.</span></div>` : ''}
       <div class="pk-vh"><div style="min-width:0"><b>${cliNome(v.clienteId)}</b><div class="muted small">${v.tipo === 'credito' ? `<b style="color:var(--accent)">Comprado sem agendar${v.origem ? ' · ' + esc(v.origem) : ''}</b> · ` : ''}${esc(v.nome)} · ${esc(v.codigo)} · ${brl(v.valor)}${v.tipo === 'credito' ? '' : ` · com ${esc(first(v.funcId))}`}${v.validoAte ? ` · vale até ${dBR(v.validoAte)}` : ''}</div>
         ${v.itens && v.itens.length ? `<div class="pk-its">${st.itens.map(i => `<span>${esc(SV(i.servicoId)?.nome || '')} <b>${i.usadas}/${i.qtd}</b></span>`).join('')}</div>` : ''}</div>
         <div class="pk-cont"><b>${st.usadas}</b>/${v.sessoes}<span>usadas</span></div></div>
