@@ -3127,8 +3127,7 @@ function confirmarRecebimento(S, a, parcelaId, d = {}) {
   const o = S.obrigacoes.find(x => x.parcelaId === p.id);
   o.liberado = Engine.liberadoParcela(p, o.comissao);
   // serviço vendido como saldo: as comissões das sessões já feitas são liberadas quando a compra é recebida
-  if (S.parcelas.filter(x => x.atendimentoId === p.atendimentoId).every(x => x.status !== 'pendente'))
-    S.obrigacoes.filter(x => x.sessaoAgId && x.atendimentoId === p.atendimentoId && !x.cancelada).forEach(x => { x.liberado = x.comissao; });
+  liberarSessoesDaVenda(S, p.atendimentoId);
   audit(S, a, 'Recebimento registrado', `${FORMAS[p.forma]} ${brl(p.valor)} em ${dataHora(p.dataRecebimento, p.hora)} · comissão liberada ${brl(o.liberado)}`, ctxAt(S, S.atendimentos.find(x => x.id === p.atendimentoId)));
 }
 function marcarConferido(S, a, parcelaId) {
@@ -3163,6 +3162,7 @@ function registrarAcerto(S, a, parcelaId, d) {
   p.acertado = novoAc; p.dataAcerto = d.data; p.horaAcerto = hora; p.situacao = novoAc >= totalConv(p) ? 'acertado' : 'parcial';
   const repAgora = repasseDevido(p) - repAntes;
   o.liberado = novoLib;
+  liberarSessoesDaVenda(S, p.atendimentoId);   // pacote pago no convênio: as sessões já feitas liberam na mesma proporção do acerto
   S.acertos.push({ id: uid('ac'), parcelaId: p.id, funcId: p.funcId, data: d.data, hora, metodo: d.metodo || '', valor: d.valor, liberado: liberadoAgora, repasse: repAgora, responsavel: a.nome, referencia: d.referencia || '', obs: d.obs || '', criadoEm: stamp() });
   audit(S, a, 'Acerto de convênio', `${brl(d.valor)} pago em ${dataHora(d.data, hora)} · comissão liberada ${brl(liberadoAgora)} · bloqueada ${brl(o.comissao - novoLib)}${repAgora ? ` · repasse ao conveniado ${brl(repAgora)}` : ''}`, ctxAt(S, S.atendimentos.find(x => x.id === p.atendimentoId)));
   return liberadoAgora;
@@ -3991,14 +3991,24 @@ function venderServicos(S, a, d) {
 }
 /* serviço comprado antes (saldo) e feito agora: a comissão é de quem fez, sobre o valor pago por aquele serviço,
    e entra no fechamento da semana em que a sessão foi feita */
+/* quanto da venda de pacote/saldo já está pago de fato (0 a 1): Pix/cartão pendente segura tudo;
+   convênio conta só o que o convênio já acertou (mesma regra dos serviços: comissão bloqueada até o acerto) */
+function fracaoPagaVenda(S, atId) {
+  const ps = S.parcelas.filter(p => p.atendimentoId === atId && p.situacao !== 'cancelado');
+  if (ps.some(p => p.forma !== 'convenio' && p.status === 'pendente')) return 0;
+  const tot = sum(ps.map(p => p.valor || 0)); if (!tot) return 1;
+  return Math.min(1, sum(ps.map(p => p.forma === 'convenio' ? Math.min(1, (p.acertado || 0) / Math.max(totalConv(p), 1)) * (p.valor || 0) : (p.valor || 0))) / tot);
+}
+const liberarSessoesDaVenda = (S, atId) => { const f = fracaoPagaVenda(S, atId);
+  S.obrigacoes.filter(x => x.sessaoAgId && x.atendimentoId === atId && !x.cancelada).forEach(x => { x.liberado = Math.max(x.liberado || 0, f >= 1 ? x.comissao : Math.floor(x.comissao * f)); }); };
 function comissaoDaSessao(S, a, v, ag) {
   const credito = v.tipo === 'credito';
   const at = credito ? (v.atendimentoIds || []).map(id => S.atendimentos.find(x => x.id === id)).find(x => x && x.servicoId === ag.servicoId && x.status === 'concluido')
     : S.atendimentos.find(x => x.id === v.atendimentoId && x.status === 'concluido');
   const func = S.funcionarios.find(f => f.id === ag.funcId); if (!at || !func) return null;
   const base = credito ? Math.round(at.valorFinal / (at.creditoQtd || 1)) : baseSessaoPacote(S, v, ag.servicoId), com = Engine.comissao(base, func.pct || 0);
-  const pago = S.parcelas.filter(p => p.atendimentoId === at.id).every(p => p.status !== 'pendente');
-  const o = { id: uid('ob'), atendimentoId: at.id, parcelaId: null, sessaoAgId: ag.id, funcId: func.id, tipo: 'pix_cartao', comissao: com, liberado: pago ? com : 0, fechado: 0, cancelada: false,
+  const fr = fracaoPagaVenda(S, at.id), conv = S.parcelas.some(p => p.atendimentoId === at.id && p.forma === 'convenio');
+  const o = { id: uid('ob'), atendimentoId: at.id, parcelaId: null, sessaoAgId: ag.id, funcId: func.id, tipo: 'pix_cartao', comissao: com, liberado: fr >= 1 ? com : Math.floor(com * fr), fechado: 0, cancelada: false, ...(conv ? { pacoteConvenio: true } : {}),
     base, data: ag.data, hora: ag.inicio, codigo: `${v.codigo} · sessão`, clienteId: ag.clienteId, servicoId: ag.servicoId };
   S.obrigacoes.push(o); ag.comissaoSaldo = { obrigacaoId: o.id, base, comissao: com };
   return o;
@@ -6064,6 +6074,25 @@ function runTests() {
     const ok = semRuido && /Agendamento criado/.test(tit) && /Reagendado/.test(tit) && det.includes('10:00–11:00 → ') && det.includes('Situação: Aguardando confirmação → Confirmado')
       && /WhatsApp aberto/.test(tit) && tit.includes(`Serviço ${at.codigo} registrado`) && tit.includes(`fechamento ${f.codigo}`) && tit.includes(`Comissão paga · ${f.codigo}`) && H.resumo[0].paga === at.comissaoTotal;
     return ok || JSON.stringify({ semRuido, tit, r: H.resumo[0] && { c: H.resumo[0].comissao, p: H.resumo[0].paga } });
+  });
+  T('Pacote vendido no convênio: exige conveniada com CPF; comissão das sessões fica bloqueada e libera conforme o acerto do convênio', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0'), cv = S.convenios[0]; cv.taxa = 0; cv.ativo = true;
+    const s1 = S.servicos.find(x => x.id === 's1'), fA = S.funcionarios.find(f => s1.funcs.includes(f.id) && f.ativo);
+    const k = S.clientes.find(c => c.id === 'k1'); k.convenios = [cv.id]; k.cpf = '';
+    const pc = salvarPacote(S, d, { nome: 'Quatro conv', servicoId: 's1', sessoes: 4, preco: 20000 });
+    const fora = S.clientes.find(c => c.id === 'k2'); fora.convenios = [];
+    const naoConv = deveFalhar(() => venderPacote(S, d, { pacoteId: pc.id, clienteId: 'k2', valor: 20000, parcelas: [{ forma: 'convenio', valor: 20000, convenioId: cv.id }] }));
+    const semCpf = deveFalhar(() => venderPacote(S, d, { pacoteId: pc.id, clienteId: 'k1', valor: 20000, parcelas: [{ forma: 'convenio', valor: 20000, convenioId: cv.id }] }));
+    definirCpfCliente(S, d, 'k1', '529.982.247-25');
+    const v = venderPacote(S, d, { pacoteId: pc.id, clienteId: 'k1', valor: 20000, parcelas: [{ forma: 'convenio', valor: 20000, convenioId: cv.id, nParcelas: 1 }] });
+    const p = S.parcelas.find(x => x.atendimentoId === v.atendimentoId);
+    const id = agendarSessaoPacote(S, d, v.id, { data: TODAY, inicio: '09:00', funcId: fA.id }); const agId = typeof id === 'string' ? id : id.id;
+    concluirSessaoPacote(S, d, agId);
+    const o = S.obrigacoes.find(x => x.sessaoAgId === agId && !x.cancelada), lib0 = o.liberado;
+    registrarAcerto(S, d, p.id, { valor: 10000, data: TODAY }); const lib50 = o.liberado;
+    registrarAcerto(S, d, p.id, { valor: 10000, data: TODAY }); const lib100 = o.liberado;
+    return (/conveniad/i.test(naoConv) && /CPF/.test(semCpf) && p.forma === 'convenio' && o.comissao > 0 && lib0 === 0 && lib50 === Math.floor(o.comissao / 2) && lib100 === o.comissao)
+      || JSON.stringify({ naoConv, semCpf, forma: p && p.forma, com: o && o.comissao, lib0, lib50, lib100 });
   });
   T('Telefone de outro país (Argentina, Uruguai) é aceito, guardado com o código do país e abre o WhatsApp; brasileiro continua igual', () => {
     const S = seedBase(), d = S.users.find(u => u.id === 'u0');
@@ -10884,13 +10913,40 @@ function modalVenderPacote(pacoteId = '', clienteId = '', opts = {}) {
         <label class="pv-cmo"><input type="radio" name="pv-cm" value="sessao" checked><span><b>Depois, em cada serviço feito</b><small>A comissão vai para quem fizer cada sessão, proporcional ao preço do serviço.</small></span></label>
         <label class="pv-cmo"><input type="radio" name="pv-cm" value="venda"><span><b>Agora, para uma profissional</b><small>A comissão do pacote inteiro vai para a profissional escolhida, na venda.</small></span></label></div></div>
       <label class="f"><span id="pv-fl">Profissional das sessões (preferência)</span><select id="pv-f"></select></label>
-      <label class="f">Valor cobrado (R$)<input id="pv-v" inputmode="decimal"></label><label class="f">Forma de pagamento<select id="pv-fp">${opt([['pix', 'Pix'], ['debito', 'Cartão de débito'], ['credito', 'Cartão de crédito'], ['dinheiro', 'Dinheiro']], 'pix')}</select></label>
-      <label class="f">Recebimento<select id="pv-st">${opt([['registrado', 'Recebido agora'], ['pendente', 'Não recebido (pendente)']], 'registrado')}</select></label><label class="f">Data do pagamento<input type="date" id="pv-d" value="${TODAY}" max="${TODAY}"></label></div>
+      <label class="f">Valor cobrado (R$)<input id="pv-v" inputmode="decimal"></label><label class="f">Forma de pagamento<select id="pv-fp"></select></label>
+      <div class="f full" id="pv-cv" hidden></div>
+      <label class="f" id="pv-stw">Recebimento<select id="pv-st">${opt([['registrado', 'Recebido agora'], ['pendente', 'Não recebido (pendente)']], 'registrado')}</select></label><label class="f">Data do pagamento<input type="date" id="pv-d" value="${TODAY}" max="${TODAY}"></label></div>
     <div><div class="split"><div class="sec" style="margin:0">Datas das sessões</div><span class="muted small">Deixe em branco para marcar depois</span></div><div id="pv-ses" class="pv-ses"></div></div>
     <div class="note small" id="pv-res"></div></div>`,
     `<button class="btn" data-close>Cancelar</button><button class="btn pri" id="pv-ok">Confirmar venda</button>`, true);
-  montarClientePicker(ov, 'pv');
   const q = s => ov.querySelector(s);
+  /* pagamento no convênio: mesmas regras do registro de serviço. Só aparece para quem está na lista de conveniados;
+     sem CPF no cadastro, o CPF é pedido e fica salvo na cliente. */
+  const cv = { convenioId: '', autorizacao: '', nParcelas: 1, cpf: '' };
+  const cliPv = () => trAt ? trAt.clienteId : (q('#pv-cl')?.value || '');
+  const convsPv = () => { const id = cliPv(); return id && id !== '__novo' ? conveniosDaCliente(DB, id) : []; };
+  const ehConv = () => q('#pv-fp').value === 'convenio';
+  const precisaCpfPv = () => ehConv() && !!cliPv() && cliPv() !== '__novo' && !clienteTemCpf(CL(cliPv()));
+  const desenharPag = () => {
+    const fp = q('#pv-fp'), atual = fp.value || 'pix', cs = convsPv();
+    fp.innerHTML = opt([['pix', 'Pix'], ['debito', 'Cartão de débito'], ['credito', 'Cartão de crédito'], ['dinheiro', 'Dinheiro'], ...(cs.length ? [['convenio', 'Convênio']] : [])], atual === 'convenio' && !cs.length ? 'pix' : atual);
+    if (cv.convenioId && !cs.includes(cv.convenioId)) cv.convenioId = ''; if (!cv.convenioId && cs.length === 1) cv.convenioId = cs[0];
+    const box = q('#pv-cv'), conv = ehConv(); box.hidden = !conv; q('#pv-stw').hidden = conv;
+    if (!conv) { box.innerHTML = cs.length ? '' : ''; return; }
+    const v = toCents(q('#pv-v').value) || 0, c = DB.convenios.find(x => x.id === cv.convenioId), tot = v + Engine.acrescimo(v, Number(c?.taxa || 0)), mx = maxParcelas(tot);
+    if (cv.nParcelas > mx) cv.nParcelas = mx;
+    box.innerHTML = `<div class="form pv-cvf"><label class="f">Convênio<select id="pv-cvid">${opt([['', 'Selecione…'], ...DB.convenios.filter(x => x.ativo !== false && cs.includes(x.id)).map(x => [x.id, x.nome + (x.taxa ? ` (+${String(x.taxa).replace('.', ',')}%)` : '')])], cv.convenioId)}</select></label>
+      <label class="f">Nº de autorização ou referência<input id="pv-aut" value="${esc(cv.autorizacao)}"></label>
+      <label class="f">Parcelamento no convênio<select id="pv-np">${Array.from({ length: mx }, (_, k) => `<option value="${k + 1}" ${k + 1 === cv.nParcelas ? 'selected' : ''}>${k + 1}x de ${brl(Math.floor(tot / (k + 1)))}</option>`).join('')}</select></label></div>
+      ${c && c.taxa ? `<div class="muted small">${convInfo({ forma: 'convenio', convenioId: c.id, valor: v }).replace(/^<br>/, '')}</div>` : ''}
+      ${precisaCpfPv() ? `<div class="note warn cpf-box"><label class="f">CPF de ${esc(CL(cliPv())?.nome || 'cliente')} · obrigatório para pagar no convênio<input id="pv-cpf" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00" value="${esc(cv.cpf)}"></label><small class="muted">Fica salvo no cadastro da cliente.</small></div>` : ''}`;
+    q('#pv-cvid').onchange = () => { cv.convenioId = q('#pv-cvid').value; desenharPag(); };
+    q('#pv-aut').oninput = () => { cv.autorizacao = q('#pv-aut').value; };
+    q('#pv-np').onchange = () => { cv.nParcelas = +q('#pv-np').value || 1; };
+    const ci = q('#pv-cpf'); if (ci) { mascaraCpf(ci); ci.addEventListener('input', () => { cv.cpf = ci.value; }); }
+  };
+  montarClientePicker(ov, 'pv', () => desenharPag());
+  q('#pv-fp').onchange = () => desenharPag();
   const misto = () => !!(pc.itens && pc.itens.length);
   // ordem dos serviços nas sessões: 4x manicure, depois 1x pedicure... (tira o que o horário trocado já usa)
   const filaServicos = () => { const f = (misto() ? pc.itens : [{ servicoId: pc.servicoId, qtd: pc.sessoes }]).flatMap(i => Array(i.qtd).fill(i.servicoId));
@@ -10926,8 +10982,8 @@ function modalVenderPacote(pacoteId = '', clienteId = '', opts = {}) {
   q('#pv-f').onchange = () => { ses = ses.map(x => x.auto ? null : x); desenhar(); };
   ov.querySelectorAll('[name="pv-cm"]').forEach(r => r.onchange = () => { q('#pv-fl').textContent = modoCm() === 'venda' ? 'Profissional que recebe a comissão' : 'Profissional das sessões (preferência)';
     const o = q('#pv-f option[value=""]'); if (o) o.textContent = modoCm() === 'venda' ? 'Escolha a profissional…' : 'Sem preferência (escolher ao agendar)'; resumo(); });
-  q('#pv-v').oninput = resumo;
-  desenhar();
+  q('#pv-v').oninput = () => { resumo(); if (ehConv()) { const np = q('#pv-np'); if (np) { const keep = cv.nParcelas; desenharPag(); cv.nParcelas = keep; } } };
+  desenhar(); desenharPag();
   // etapa 1: confere e mostra o resumo; etapa 2 (após 5 s): vende
   q('#pv-ok').onclick = () => {
     let resumoHtml;
@@ -10937,8 +10993,17 @@ function modalVenderPacote(pacoteId = '', clienteId = '', opts = {}) {
       if (!fid && modoCm() === 'venda') throw new Error('Escolha a profissional que recebe a comissão do pacote.');
       if (!fid && marcadas.length) throw new Error('Escolha a profissional das sessões que já vão para a agenda, ou deixe as datas em branco para marcar depois.');
       if (ses.some(x => x.data && !x.inicio)) throw new Error('Escolha o horário de todas as sessões com data, ou apague a data.');
+      if (ehConv()) {
+        if (!cv.convenioId) throw new Error('Escolha o convênio.');
+        if (precisaCpfPv()) {
+          try { normalizarCpf(DB, cv.cpf, cliPv()); if (!String(cv.cpf).trim()) throw new Error(`Informe o CPF de ${CL(cliPv())?.nome}.`); }
+          catch (e) { if (e.cpfDe) { perguntarMoverCpf(e, cliPv(), () => desenharPag()); return; } throw e; }
+        }
+      }
+      const pagTxt = ehConv() ? `${(n => /^conv[eê]nio/i.test(n) ? '' : 'Convênio ')(CV(cv.convenioId)?.nome || '')}${esc(CV(cv.convenioId)?.nome || '')}${cv.nParcelas > 1 ? ` (${cv.nParcelas}x)` : ''} · aguarda acerto do convênio · ${dBR(q('#pv-d').value)}${precisaCpfPv() ? ` · CPF ${esc(cv.cpf)} será salvo no cadastro` : ''}`
+        : `${FORMAS[q('#pv-fp').value]} · ${q('#pv-st').value === 'pendente' ? 'pendente' : 'recebido'} · ${dBR(q('#pv-d').value)}`;
       resumoHtml = rvLinha('Cliente', nomeCli) + rvLinha('Pacote', `${esc(pc.nome)} · ${esc(composicaoTxt(pc))}`)
-        + rvLinha('Valor cobrado', `<b>${brl(v)}</b>`) + rvLinha('Pagamento', `${FORMAS[q('#pv-fp').value]} · ${q('#pv-st').value === 'pendente' ? 'pendente' : 'recebido'} · ${dBR(q('#pv-d').value)}`)
+        + rvLinha('Valor cobrado', `<b>${brl(v)}</b>`) + rvLinha('Pagamento', pagTxt)
         + rvLinha('Comissão', modoCm() === 'venda' ? `agora, para <b>${esc(fn(fid))}</b>` : 'depois, para quem fizer cada sessão')
         + rvLinha('Profissional das sessões', fid ? `<b>${esc(fn(fid))}</b>` : '<span class="muted">sem preferência (escolher ao agendar)</span>')
         + conv.map(x => `<div class="rv-s"><b>${dBR(x.data)} ${x.inicio} · ${esc(SV(x.servicoId)?.nome || '—')}</b><small>${trAt ? 'serviço já feito, vira a 1ª sessão' : 'horário já marcado, vira sessão do pacote'}</small></div>`).join('')
@@ -10948,7 +11013,9 @@ function modalVenderPacote(pacoteId = '', clienteId = '', opts = {}) {
     revisar({ titulo: trAt ? 'Revise a troca por pacote' : 'Revise a venda do pacote', html: resumoHtml, label: 'Confirmar venda', onOk: gravarVenda });
   };
   const gravarVenda = () => { const r = run(() => { const cid = lerCliente(ov, 'pv'), v = toCents(q('#pv-v').value) || 0;
-      const base = { pacoteId: pc.id, funcId: q('#pv-f').value, comissao: modoCm(), valor: v, data: q('#pv-d').value, parcelas: [{ forma: q('#pv-fp').value, valor: v, status: q('#pv-st').value }],
+      const parc = ehConv() ? { forma: 'convenio', valor: v, convenioId: cv.convenioId, autorizacao: cv.autorizacao, nParcelas: cv.nParcelas || 1, status: 'registrado' } : { forma: q('#pv-fp').value, valor: v, status: q('#pv-st').value };
+      if (ehConv() && precisaCpfPv()) definirCpfCliente(DB, ACTOR, cliPv(), cv.cpf);
+      const base = { pacoteId: pc.id, funcId: q('#pv-f').value, comissao: modoCm(), valor: v, data: q('#pv-d').value, parcelas: [parc],
         sessoes: ses.filter(x => x.data && x.inicio).map(x => ({ data: x.data, inicio: x.inicio, servicoId: x.servicoId })) };
       if (trAt) return trocarAtendimentoPorPacote(DB, ACTOR, trAt.id, base);
       return venderPacote(DB, ACTOR, { ...base, clienteId: cid, converter: conv.map(x => x.id), concluirConvertidos: !!opts.concluir }); },
