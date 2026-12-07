@@ -1059,6 +1059,11 @@ tr.pend-pg .cv-st,tr.pend-pg .cv-st.bad,tr.pend-pg .cv-st.ok,.tw.cards tr.pend-p
 .tw.cards tr.pend-pg td,.tw.cards tr.pend-pg td *:not(.btn):not(.pill):not(.cv-st):not(.cv-st *){color:#2B1E0E}
 .tw.cards tr.pend-pg td em,.tw.cards tr.pend-pg .muted{color:#6B5326!important}
 .tw.cards tr.pend-pg .pill{background:#FFFDF6;color:#2B1E0E;border:1px solid #E2C88A}
+/* registro: aviso dos serviços com pagamento pendente */
+.reg-pend ul{list-style:none;margin:8px 0 2px;padding:0;display:flex;flex-direction:column;gap:6px}
+.reg-pend li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:13.5px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--warn) 22%,transparent)}
+.reg-pend li button{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--warn) 55%,transparent);text-underline-offset:3px}
+.reg-pend li span{color:var(--muted)}
 /* registro: selo "Pendente" em tom âmbar (computador e celular) */
 .tw.reg-tab tr.pend-pg .pill.p-warn{background:#F6D98C;color:#6B4400;border-color:#D9A21E}
 /* espaço usado no banco */
@@ -9881,6 +9886,20 @@ function modalRegistro(pref = {}) {
   q('#r-pk')?.addEventListener('click', () => { closeModal(); modalVenderPacote('', ag.clienteId, { converter: doGrupo.map(x => x.id), concluir: true }); });
   q('#r-okv')?.addEventListener('click', () => revisarRegistro(true));
 }
+/* serviços com pagamento pendente (mesma regra do número no menu "Registro de Serviços"): id do atendimento → motivos */
+function pendenciasRegistro() {
+  return memoCalc(DB, 'pReg|' + ACTOR.id, () => {
+    const ok = new Set(); for (const a of ver(DB, ACTOR, 'atendimentos')) if (a.status === 'concluido') ok.add(a.id);
+    const vespera = addDays(TODAY, 1), cvP = new Map(pendCache().lista.filter(x => x.vencimento <= vespera).map(x => [x.parcela.id, x])), vf = veFaturamento(), m = new Map();
+    for (const p of DB.parcelas) {
+      if (!ok.has(p.atendimentoId) || !parcelaPendente(p)) continue;
+      let mot = '';
+      if (p.forma === 'convenio') { const x = cvP.get(p.id); if (x) mot = `${CV(p.convenioId)?.nome || 'Convênio'} ainda não pagou${vf ? ' ' + brl(x.aberto) : ''} (vencimento ${dBR(x.vencimento).slice(0, 5)})`; }
+      else mot = `${FORMAS[p.forma]}${vf ? ' de ' + brl(p.valor) : ''} ainda não recebido`;
+      if (mot) { let l = m.get(p.atendimentoId); if (!l) m.set(p.atendimentoId, l = []); if (!l.includes(mot)) l.push(mot); }
+    }
+    return m; });
+}
 function pgRegistro() {
   const own = !verServicosEquipe(DB, ACTOR), dono = isOwner(ACTOR);
   const vc = x => isOwner(ACTOR) || x.funcId === ACTOR.funcId;
@@ -9897,23 +9916,37 @@ function pgRegistro() {
   const porCod = qm ? (() => { const n = String(+qm[2]), t = (qm[1] || '').toLowerCase();
     const achou = base.filter(x => (t !== 'ag' && numDe(x.codigo) === n) || (t !== 'at' && x.agendamentoId && numDe((porId('agendamentos', x.agendamentoId) || {}).codigo) === n));
     const cmd = new Set(achou.map(comandaDe)); return base.filter(x => cmd.has(comandaDe(x))); })() : [];
-  const filtrados = (porCod.length ? porCod : L).filter(x => (!UI.regForma || parc(x.id).some(p => p.forma === UI.regForma)) && (!rb || porCod.length || (c => c && casaBusca(rb, c.nome || '', c.telefone || '', c.cpf || ''))(CL(x.clienteId))));
+  // pagamento pendente de outra data: entra no topo da lista mesmo fora do período (a busca por nome ou número mostra só o que foi pedido)
+  const pr = pendenciasRegistro(), dentroPer = x => x.data >= ini && x.data <= fim;
+  const cmdFora = new Set(!porCod.length && !rb ? base.filter(x => pr.has(x.id) && !dentroPer(x)).map(comandaDe) : []);
+  const foraPer = cmdFora.size ? base.filter(x => !dentroPer(x) && cmdFora.has(comandaDe(x))) : [];
+  const filtrados = (porCod.length ? porCod : foraPer.length ? [...L, ...foraPer] : L).filter(x => (!UI.regForma || parc(x.id).some(p => p.forma === UI.regForma)) && (!rb || porCod.length || (c => c && casaBusca(rb, c.nome || '', c.telefone || '', c.cpf || ''))(CL(x.clienteId))));
   // uma linha por comanda: tudo o que a cliente fez naquele atendimento (guardado enquanto nada muda)
-  const comandas = memoCalc(DB, `reg|${ACTOR.id}|${ini}|${fim}|${UI.regFunc || ''}|${UI.regForma || ''}|${rb}`, () => {
+  const comandas = memoCalc(DB, `reg|${ACTOR.id}|${ini}|${fim}|${UI.regFunc || ''}|${UI.regForma || ''}|${rb}|${foraPer.length}`, () => {
   const mc = new Map(); for (const x of filtrados) { const k = comandaDe(x); let g = mc.get(k); if (!g) mc.set(k, g = { k, ats: [] }); g.ats.push(x); }
   return [...mc.values()].map(g => { g.ats.sort((p, q) => cmpCod(p.codigo, q.codigo)); const ok = g.ats.filter(x => x.status === 'concluido');
     return { ...g, at: g.ats[0], pend: ok.some(pend), ok, est: g.ats.every(x => x.status === 'estornado'), total: sum(ok.map(x => x.valorFinal)), desc: sum(ok.map(x => x.desconto || 0)),
       com: sum(ok.filter(vc).map(x => x.comissaoTotal)), salao: sum(ok.map(x => x.parteSalao)), formas: [...new Set(g.ats.flatMap(x => x.semCobranca && !parc(x.id).length ? ['Sem cobrança'] : parc(x.id).map(p => FORMAS[p.forma].replace('Cartão de ', ''))))] }; })
     .sort((p, q) => (q.pend - p.pend) || q.at.data.localeCompare(p.at.data) || cmpCod(q.at.codigo, p.at.codigo)); });
-  const rows = filtrados.map(x => [pend(x), x]);
+  // os números do topo continuam sendo só do período escolhido (ou da busca por número)
+  const rows = filtrados.filter(x => porCod.length || dentroPer(x)).map(x => [pend(x), x]);
   const nPend = comandas.filter(c => c.pend).length;
   const ok = rows.map(r => r[1]).filter(x => x.status === 'concluido');
+  const cmdPer = comandas.filter(c => c.ok.length && (porCod.length || dentroPer(c.at)));
+  // aviso no topo: cada comanda pendente com o motivo
+  const avisoPend = (() => { const mc = new Map();
+    for (const x of base) { const mot = pr.get(x.id); if (!mot) continue; const k = comandaDe(x); let g = mc.get(k); if (!g) mc.set(k, g = { k, at: x, mot: [] }); if (cmpCod(x.codigo, g.at.codigo) < 0) g.at = x; mot.forEach(t => { if (!g.mot.includes(t)) g.mot.push(t); }); }
+    const L2 = [...mc.values()].sort((a, b) => b.at.data.localeCompare(a.at.data) || cmpCod(b.at.codigo, a.at.codigo)); if (!L2.length) return '';
+    return `<div class="note warn reg-pend"><b>${L2.length === 1 ? '1 serviço ainda não finalizado' : `${L2.length} serviços ainda não finalizados`} por pagamento pendente</b><span class="muted small"> · ${L2.length === 1 ? 'fica' : 'ficam'} no topo da lista, em amarelo, em qualquer período, até o pagamento ser registrado</span>
+      <ul>${L2.slice(0, 6).map(g => `<li><button type="button" data-comanda="${esc(g.k)}"><b>${esc(g.at.codigo)}</b> · ${esc(CL(g.at.clienteId)?.nome || '')} · ${dBR(g.at.data).slice(0, 5)}</button><span>Motivo: ${esc(g.mot.join('; '))}</span></li>`).join('')}</ul>
+      ${L2.length > 6 ? `<span class="muted small">e mais ${L2.length - 6}, todos na lista abaixo.</span>` : ''}</div>`; })();
   return `
   <div class="ph"><div><h1>${reg || isOwner(ACTOR) ? 'Registro de Serviços' : 'Meus serviços'}</h1><p>${isOwner(ACTOR) ? 'Cada registro concluído gera as parcelas de pagamento e as obrigações de comissão. O preço e o percentual ficam gravados no momento do lançamento.' : !own ? 'Todos os serviços registrados no salão, de toda a equipe. A comissão das outras profissionais não aparece aqui.' : reg ? 'Serviços que você registrou e os que você executou. A comissão de outras profissionais não aparece aqui.' : 'Serviços que você executou, registrados pela recepção, com a sua comissão.'}</p></div>
     <div class="act">${pode(DB, ACTOR, 'registrar') ? '<button class="btn pri" data-new-reg>Registrar serviço</button>' : ''}</div></div>
   <div class="stack">
     <div class="bar">${perBar()}<input id="rg-b" type="search" enterkeyhint="search" autocomplete="off" placeholder="Buscar: nome, telefone, CPF, nº do atendimento (AT) ou da agenda (AG)" aria-label="Pesquisar serviço" value="${esc(UI.regBusca || '')}" style="flex:1 1 260px;min-width:0">${own ? '' : `<select id="rg-f" aria-label="Funcionário">${funcOpts(UI.regFunc)}</select>`}<select id="rg-fp" aria-label="Forma de pagamento">${opt([['', 'Todas as formas'], ...Object.entries(FORMAS)], UI.regForma)}</select></div>${porCod.length ? `<div class="note small">Busca pelo número <b>${esc(rb.toUpperCase())}</b>: mostrando o serviço encontrado em qualquer data, com a comanda completa. Apague a busca para voltar ao período.</div>` : ''}
-    <div class="grid g4">${kpi('Comandas', comandas.filter(c => c.ok.length).length, `${ok.length} serviço(s)`)}${veFaturamento() ? kpi('Valor final cobrado', brl(sum(ok.map(x => x.valorFinal)))) : ''}${ok.some(vc) ? kpi(isOwner(ACTOR) ? 'Comissão calculada' : 'Minha comissão', brl(sum(ok.filter(vc).map(x => x.comissaoTotal))), '', 'accent') : ''}${isOwner(ACTOR) ? kpi('Parte do salão', brl(sum(ok.map(x => x.parteSalao)))) : ''}</div>
+    ${avisoPend}
+    <div class="grid g4">${kpi('Comandas', cmdPer.length, `${ok.length} serviço(s)`)}${veFaturamento() ? kpi('Valor final cobrado', brl(sum(ok.map(x => x.valorFinal)))) : ''}${ok.some(vc) ? kpi(isOwner(ACTOR) ? 'Comissão calculada' : 'Minha comissão', brl(sum(ok.filter(vc).map(x => x.comissaoTotal))), '', 'accent') : ''}${isOwner(ACTOR) ? kpi('Parte do salão', brl(sum(ok.map(x => x.parteSalao)))) : ''}</div>
     ${comandas.length ? `<div class="tw reg-tab"><table><thead><tr><th>Comanda</th><th>Data</th><th>Cliente</th><th>Serviços e profissionais</th><th>Pagamento</th>${veFaturamento() ? '<th class="r">Total</th>' : ''}<th class="r">Comissão</th>${dono ? '<th class="r">Salão</th>' : ''}<th>Situação</th></tr></thead><tbody>
     ${comandas.slice(0, LIM('regMax', 150)).map(c => `<tr class="click${c.pend ? ' pend-pg' : ''}" data-comanda="${esc(c.k)}"><td class="code">${c.at.codigo}${c.ats.length > 1 ? `<div class="muted small">${c.ats.length} serviços</div>` : ''}${dono ? `<button class="reg-aud" type="button" data-aud-cmd="${esc(c.k)}" title="Tudo o que aconteceu com este serviço">${icon('auditoria')}<span>Auditar</span></button>` : ''}</td><td class="nw">${dBR(c.at.data).slice(0, 6) + dBR(c.at.data).slice(8)}</td><td>${cliNome(c.at.clienteId)}</td>
       <td><div class="cmd-sv">${c.ats.map(x => `<span class="${x.status === 'estornado' ? 'est' : ''}">${esc(SV(x.servicoId)?.nome)} <em>${esc(first(x.funcId))}</em></span>`).join('')}</div></td>
