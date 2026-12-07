@@ -10933,10 +10933,10 @@ function pgPacotes() {
   const achaPk = v => { if (!pb) return true; const c = CL(v.clienteId) || {};
     return (pbn && /[a-z]/.test(pbn) && (nomeChave(c.nome).includes(pbn) || nomeChave(v.nome).includes(pbn) || nomeChave(v.codigo).includes(pbn))) || (pbd.length >= 3 && (digits(c.telefone).includes(pbd) || digits(c.cpf).includes(pbd))); };
   const doFiltro = vendas.map(v => ({ v, st: situacaoVenda(DB, v) })).filter(({ st }) => filtro === 'todos' || (filtro === 'ativos' ? !st.encerrado : st.encerrado));
-  // com sessão sem data: vencidos no topo, em vermelho (o que venceu por último primeiro); depois os que vencem em até 5 dias, em amarelo
+  // com sessão sem data: vencidos no topo, em vermelho (o que venceu há mais tempo primeiro); depois os que vencem em até 5 dias, em amarelo
   const ordem = x => x.venceu >= 0 ? 0 : x.vence >= 0 ? 1 : 2;
   const linhas = doFiltro.filter(({ v }) => achaPk(v)).map(x => ({ ...x, vence: diasParaVencer(DB, x.v, x.st), venceu: diasVencido(DB, x.v, x.st) }))
-    .sort((a, b) => ordem(a) - ordem(b) || (ordem(a) === 0 ? a.venceu - b.venceu : ordem(a) === 1 ? a.vence - b.vence : 0));
+    .sort((a, b) => ordem(a) - ordem(b) || (ordem(a) === 0 ? b.venceu - a.venceu : ordem(a) === 1 ? a.vence - b.vence : 0));
   const ativos = vendas.filter(v => !situacaoVenda(DB, v).encerrado);
   return `
   <div class="ph"><div><h1>Pacotes</h1><p>A cliente paga o pacote uma vez e usa as sessões nos dias e horários escolhidos. Cada sessão fica marcada na agenda; ao concluir, não cobra de novo.</p></div>
