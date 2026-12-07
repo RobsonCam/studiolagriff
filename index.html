@@ -699,8 +699,11 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .reg-tab .cmd-sv span{font-size:13px;white-space:normal}
 .reg-tab td.small{white-space:normal;min-width:62px}
 .reg-tab td.r{font-size:13px}
-.reg-tab .pill{max-width:84px;white-space:normal;text-align:center;line-height:1.2}
-.reg-tab .pill{font-size:11.5px;padding:2px 7px}
+/* selo de situação do registro: uma linha só, formato de etiqueta */
+.reg-tab .pill{max-width:none;white-space:nowrap;line-height:1;font-size:11px;font-weight:700;letter-spacing:.02em;padding:5px 9px 5px 8px;border-radius:6px;border:1px solid transparent}
+.reg-tab .pill::before{width:6px;height:6px;flex:none}
+.reg-tab .pill.p-ok{border-color:color-mix(in srgb,var(--ok) 28%,transparent)}
+.reg-tab .pill.p-bad{border-color:color-mix(in srgb,var(--bad) 28%,transparent)}
 .reg-tab .reg-aud{margin-top:3px;padding:1px 6px;font-size:11px;min-height:22px}.reg-tab .reg-aud svg{width:12px;height:12px}
 }
 .pg-ext{display:flex;align-items:center;gap:4px;margin-top:5px;width:max-content}.pg-ext svg{width:14px;height:14px}
@@ -713,6 +716,8 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .dg-compacta .dg-body .ev span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dg-compacta .dg-col{min-width:0;flex:1 1 auto}
 .pk-venda.pk-vence{background:var(--warn-soft);box-shadow:inset 0 0 0 1.5px var(--warn),var(--p-sh,none)}
+.pk-venda.pk-venceu{background:var(--bad-soft);box-shadow:inset 0 0 0 1.5px var(--bad),var(--p-sh,none)}
+.pk-venceu-t{color:var(--bad)}
 .pk-vence-t{display:flex;gap:8px;align-items:flex-start;color:var(--warn);font-size:13.5px;line-height:1.35}.pk-vence-t svg{flex:0 0 auto;width:18px;height:18px;margin-top:1px}.pk-vence-t span{color:var(--ink)}
 .cv-acha input{width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px}
 .cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
@@ -1054,6 +1059,8 @@ tr.pend-pg .cv-st,tr.pend-pg .cv-st.bad,tr.pend-pg .cv-st.ok,.tw.cards tr.pend-p
 .tw.cards tr.pend-pg td,.tw.cards tr.pend-pg td *:not(.btn):not(.pill):not(.cv-st):not(.cv-st *){color:#2B1E0E}
 .tw.cards tr.pend-pg td em,.tw.cards tr.pend-pg .muted{color:#6B5326!important}
 .tw.cards tr.pend-pg .pill{background:#FFFDF6;color:#2B1E0E;border:1px solid #E2C88A}
+/* registro: selo "Pendente" em tom âmbar (computador e celular) */
+.tw.reg-tab tr.pend-pg .pill.p-warn{background:#F6D98C;color:#6B4400;border-color:#D9A21E}
 /* espaço usado no banco */
 .esp{display:flex;flex-direction:column;gap:10px;margin:4px 0 12px}
 .esp-l{display:flex;flex-direction:column;gap:5px}
@@ -4024,6 +4031,12 @@ function diasParaVencer(S, v, st) {
   const dias = Math.round((fromIso(v.validoAte) - fromIso(TODAY)) / 864e5);
   return dias >= 0 && dias <= PK_AVISO_DIAS ? dias : -1;
 }
+/* pacote já vencido que ainda tem sessão sem data: dias desde o vencimento (1 = venceu ontem); -1 se não for o caso */
+function diasVencido(S, v, st) {
+  st = st || situacaoVenda(S, v);
+  if (!v.validoAte || v.cancelado || st.encerrado || !st.vencido || !(st.livres > 0)) return -1;
+  return Math.round((fromIso(TODAY) - fromIso(v.validoAte)) / 864e5);
+}
 /* saldo de serviços já pagos da cliente (pacotes e compras sem agendar), para agendar pelo saldo */
 const saldosDaCliente = (S, clienteId) => (S.pacoteVendas || []).filter(v => v.clienteId === clienteId && !v.cancelado).map(v => ({ v, st: situacaoVenda(S, v) })).filter(x => x.st.livres > 0 && !x.st.vencido);
 /* pagamento semanal da recepcionista (ela não tem comissão): vai para as saídas do financeiro como salário */
@@ -6132,6 +6145,15 @@ function runTests() {
     v.validoAte = addDays(TODAY, -1); const venc = diasParaVencer(S, v);
     return (em3 === 3 && hoje === 0 && longe === -1 && venc === -1) || JSON.stringify([em3, hoje, longe, venc]);
   });
+  T('Pacote vencido com sessão sem data é marcado (dias desde o vencimento); a vencer, estornado ou com tudo marcado não', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0');
+    const pc = salvarPacote(S, d, { nome: 'Dois', servicoId: 's1', sessoes: 2, preco: 10000, validadeDias: 30 });
+    const v = venderPacote(S, d, { pacoteId: pc.id, clienteId: 'k1', valor: 10000, parcelas: [{ forma: 'pix', valor: 10000 }] });
+    v.validoAte = addDays(TODAY, -3); const ha3 = diasVencido(S, v);
+    v.validoAte = addDays(TODAY, 2); const aVencer = diasVencido(S, v);
+    v.validoAte = addDays(TODAY, -3); v.cancelado = { por: 'x', em: 'x' }; const canc = diasVencido(S, v);
+    return (ha3 === 3 && aVencer === -1 && canc === -1) || JSON.stringify([ha3, aVencer, canc]);
+  });
   T('Telefone de outro país (Argentina, Uruguai) é aceito, guardado com o código do país e abre o WhatsApp; brasileiro continua igual', () => {
     const S = seedBase(), d = S.users.find(u => u.id === 'u0');
     const ar = salvarCliente(S, d, { nome: 'Lucia Fernandez', telefone: '+54 9 3772 52-6078' });
@@ -8217,6 +8239,7 @@ document.addEventListener('click', e => {
   if ('vpNova' in ds) return modalVendaProduto({ clienteId: ds.vpCli || '' });
   if ('vpVer' in ds) return modalVendaDetalhe(ds.vpVer);
   if ('confOk' in ds) { const noModal = !!t.closest('.md'); run(() => respostaConfirmacao(DB, ACTOR, ds.confOk, 'confirmar'), 'Horário confirmado'); if (noModal) modalAgDetalhe(ds.confOk); return; }
+  if ('remarcOk' in ds && t.closest('.alr-rem')) { run(() => respostaConfirmacao(DB, ACTOR, ds.remarcOk, 'remarcado'), 'Pedido de remarcar resolvido'); atualizarAlertas(false); return modalAlertas(); }
   if ('remarcOk' in ds) { const noModal = !!t.closest('.md'); run(() => respostaConfirmacao(DB, ACTOR, ds.remarcOk, 'remarcado'), 'Pedido de remarcar resolvido'); if (noModal) modalAgDetalhe(ds.remarcOk); return; }
   if ('agEdit' in ds) return modalAgendamento({ id: ds.agEdit });
   if ('sinalReg' in ds) return modalSinal(ds.sinalReg);
@@ -8822,7 +8845,7 @@ function navBadges(nav) {
   const tem = id => nav.some(n => n.id === id), b = {};
   if (tem('pedidos')) b.pedidos = pedidosPendentes().length;
   if (tem('avaliacoes')) b.avaliacoes = (DB.avaliacoes || []).filter(x => !x.lida).length;
-  if (tem('pacotes')) b.pacotes = (DB.pacoteVendas || []).filter(v => diasParaVencer(DB, v) >= 0).length;   // pacotes perto de vencer
+  if (tem('pacotes')) b.pacotes = (DB.pacoteVendas || []).filter(v => { const st = situacaoVenda(DB, v); return diasVencido(DB, v, st) >= 0 || diasParaVencer(DB, v, st) >= 0; }).length;   // pacotes vencidos ou perto de vencer, com sessão sem data
   if (tem('agenda')) b.agenda = ALERTAS.fechar.length;
   if (tem('financeiro') || tem('convenios') || tem('registro')) Object.assign(b, memoCalc(DB, 'nb|' + ACTOR.id + '|' + nav.map(n => n.id).join(), () => { const b = {};
     // pendência de pagamento = Pix/cartão ainda não pago, ou convênio que ainda não pagou tudo (mesma regra do amarelo nas listas)
@@ -8885,7 +8908,7 @@ function rotularTabelas(root, forcar) {
 if (CELULAR.addEventListener) CELULAR.addEventListener('change', e => { if (e.matches) { rotularTabelas(document.getElementById('app')); if (MODAL) rotularTabelas(MODAL); } });
 
 /* =================== ALERTAS DA AGENDA =================== */
-let ALERTAS = { proximos: [], fechar: [], total: 0 }, ALMAP = new Map(), ALERTA_SIG = '', AVISADOS = new Set(), AUDIO = null, SOM = true;
+let ALERTAS = { proximos: [], fechar: [], total: 0, remarcar: [] }, ALMAP = new Map(), ALERTA_SIG = '', AVISADOS = new Set(), AUDIO = null, SOM = true;
 try { SOM = localStorage.getItem('lagriff-som') !== 'off'; } catch (e) { }
 const tempoTxt = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
 const atrasoTxt = al => al.atraso == null ? (al.diasAtras === 1 ? 'desde ontem' : `há ${al.diasAtras} dias`) : al.atraso <= 0 ? 'agora' : `há ${tempoTxt(al.atraso)}`;
@@ -8901,24 +8924,30 @@ document.addEventListener('pointerdown', () => { if (!AUDIO) { try { AUDIO = new
 function atualizarAlertas(avisar = true) {
   if (!ACTOR) return;
   ALERTAS = alertasAgenda(DB, ACTOR); ALMAP = new Map([...ALERTAS.fechar, ...ALERTAS.proximos].map(x => [x.id, x]));
-  const { proximos, fechar, total } = ALERTAS;
+  // pedidos de remarcar (vindos da confirmação pelo WhatsApp): para quem pode mexer na agenda daquele profissional
+  ALERTAS.remarcar = pode(DB, ACTOR, 'agendar') ? pendenciasConfirmacao(DB).remarcar.filter(x => podeAgendarPara(DB, ACTOR, x.funcId)) : [];
+  const { proximos, fechar, remarcar } = ALERTAS, total = ALERTAS.total + remarcar.length;
+  const quandoR = x => x.data === TODAY ? 'hoje' : x.data === addDays(TODAY, 1) ? 'amanhã' : dBR(x.data).slice(0, 5);
   const st = document.getElementById('alert-strip');
   if (st) st.innerHTML = total ? `<div class="astrip">
+      ${remarcar.length ? `<button class="al al-r" data-alertas>${icon('agenda')}<span><b>${remarcar.length} ${remarcar.length > 1 ? 'pedidos para remarcar' : 'pedido para remarcar'}</b><span class="ell">${cliNome(remarcar[0].clienteId, 'mini')} · ${quandoR(remarcar[0])} ${remarcar[0].inicio} · ${esc(SV(remarcar[0].servicoId)?.nome || '')}</span></span><em>Reagendar</em></button>` : ''}
       ${fechar.length ? `<button class="al al-r" data-alertas><span class="pulse"></span>${icon('relogio')}<span><b>${fechar.length} ${fechar.length > 1 ? 'serviços aguardando fechamento' : 'serviço aguardando fechamento'}</b><span class="ell">${cliNome(fechar[0].ag.clienteId, 'mini')} · ${fechar[0].ag.data === TODAY ? fechar[0].ag.inicio : dBR(fechar[0].ag.data).slice(0, 5) + ' ' + fechar[0].ag.inicio} · ${motivoTxt(fechar[0]).toLowerCase()}</span></span><em>Fechar</em></button>` : ''}
       ${proximos.length ? `<button class="al al-a" data-alertas>${icon('sino')}<span><b>Em ${tempoTxt(proximos[0].falta)}: ${proximos[0].ag.inicio} · ${cliNome(proximos[0].ag.clienteId, 'mini')}</b><span class="ell">${esc(SV(proximos[0].ag.servicoId)?.nome)} com ${esc(first(proximos[0].ag.funcId))}${proximos.length > 1 ? ` · mais ${proximos.length - 1} na próxima hora` : ''}</span></span><em>Ver</em></button>` : ''}
     </div>` : '';
-  const bn = document.getElementById('bell-n'); if (bn) { bn.hidden = !total; bn.textContent = total; bn.className = fechar.length ? 'r' : 'a'; }
+  const bn = document.getElementById('bell-n'); if (bn) { bn.hidden = !total; bn.textContent = total; bn.className = fechar.length || remarcar.length ? 'r' : 'a'; }
   try { document.title = (total ? `(${total}) ` : '') + 'Studio La Griff Gestão'; } catch (e) { }
   // avisos novos: uma vez por agendamento e tipo
   const novos = [...fechar, ...proximos].filter(al => !AVISADOS.has(al.tipo + al.id));
   novos.forEach(al => AVISADOS.add(al.tipo + al.id));
+  const remNovos = remarcar.filter(x => !AVISADOS.has('rem' + x.id)); remNovos.forEach(x => AVISADOS.add('rem' + x.id));
+  if (avisar && remNovos.length) { const x = remNovos[0]; toast(`${CL(x.clienteId)?.nome || 'Cliente'} pediu para remarcar o horário de ${quandoR(x)} às ${x.inicio}.`, 'alerta'); if (!novos.length) chime(true); }
   if (avisar && novos.length) {
     const f = novos.find(x => x.tipo === 'fechar'), pr = novos.find(x => x.tipo === 'proximo');
     if (f) toast(`${motivoTxt(f)}: ${f.ag.inicio} · ${CL(f.ag.clienteId)?.nome}. Feche o serviço para encerrar o alerta.`, 'alerta');
     if (pr) toast(`Em ${tempoTxt(pr.falta)}: ${pr.ag.inicio} · ${CL(pr.ag.clienteId)?.nome} com ${first(pr.ag.funcId)}`, 'aviso');
     chime(!!f);
   }
-  const sig = [...fechar.map(x => 'f' + x.id), ...proximos.map(x => 'p' + x.id + ':' + Math.ceil(x.falta / 5))].join('|');
+  const sig = [...remarcar.map(x => 'r' + x.id), ...fechar.map(x => 'f' + x.id), ...proximos.map(x => 'p' + x.id + ':' + Math.ceil(x.falta / 5))].join('|');
   const mudou = ALERTA_SIG && sig !== ALERTA_SIG; ALERTA_SIG = sig;
   return mudou;
 }
@@ -8938,15 +8967,25 @@ function linhaAlerta(al) {
     <div class="alr-act">${fechar ? `${reg ? `<button class="btn sm pri" data-fechar="${x.id}">Fechar serviço</button>` : ''}${ag && ['aguardando', 'confirmado'].includes(x.status) ? `<button class="btn sm" data-faltou="${x.id}">Não compareceu</button>` : ''}`
       : `${ag ? `<button class="btn sm" data-chegou="${x.id}">Cliente chegou</button>` : ''}${waBtn(`data-wa-ag="${x.id}" data-wa-m="lembrete"`, '', 'lembrete')}`}<button class="btn sm ghost" data-ag="${x.id}">Abrir</button></div></div>`;
 }
+function linhaRemarcar(x) {
+  const svs = grupoDe(DB, x).filter(y => !INATIVOS.includes(y.status)).map(y => SV(y.servicoId)?.nome).filter(Boolean).join(' + ');
+  return `<div class="alr r alr-rem"><div class="when"><b>${x.inicio}</b><span>${x.data === TODAY ? 'hoje' : x.data === addDays(TODAY, 1) ? 'amanhã' : dBR(x.data).slice(0, 5)}</span></div>
+    <div style="min-width:0;flex:1"><div class="b ell">${cliNome(x.clienteId, 'nome')}</div><div class="muted small ell">${esc(svs)} com ${esc(first(x.funcId))}</div>
+      <div class="small" style="margin-top:3px">${pill('Pediu para remarcar', 'bad')}</div></div>
+    <div class="alr-act"><button class="btn sm pri" data-ag-edit="${x.id}">Reagendar</button><button class="btn sm" data-remarc-ok="${x.id}">Resolvido</button><button class="btn sm ghost" data-ag="${x.id}">Abrir</button></div></div>`;
+}
 function modalAlertas() {
   atualizarAlertas(false);
-  const { proximos, fechar } = ALERTAS;
+  const { proximos, fechar, remarcar } = ALERTAS;
   openModal('Alertas da agenda', `
-    ${fechar.length ? `<section><div class="sec" style="margin:0 0 4px">Aguardando fechamento · ${fechar.length}</div>
+    ${remarcar.length ? `<section><div class="sec" style="margin:0 0 4px">Pediu para remarcar · ${remarcar.length}</div>
+      <div class="muted small" style="margin-bottom:8px">A cliente respondeu que precisa trocar o horário. Reagende ou marque como resolvido.</div>
+      ${remarcar.map(linhaRemarcar).join('')}</section>` : ''}
+    ${fechar.length ? `<section><div class="sec" style="margin:${remarcar.length ? '14px' : '0'} 0 4px">Aguardando fechamento · ${fechar.length}</div>
       <div class="muted small" style="margin-bottom:8px">O alerta só sai quando a recepção fecha o serviço registrando o valor, recebido ou pendente, ou marca que a cliente não compareceu.</div>
       ${fechar.map(linhaAlerta).join('')}</section>` : ''}
-    ${proximos.length ? `<section><div class="sec" style="margin:${fechar.length ? '14px' : '0'} 0 8px">Começa em até 1 hora · ${proximos.length}</div>${proximos.map(linhaAlerta).join('')}</section>` : ''}
-    ${!fechar.length && !proximos.length ? empty('Agenda em dia', 'Nenhum serviço aguardando fechamento e nenhum atendimento na próxima hora.') : ''}
+    ${proximos.length ? `<section><div class="sec" style="margin:${fechar.length || remarcar.length ? '14px' : '0'} 0 8px">Começa em até 1 hora · ${proximos.length}</div>${proximos.map(linhaAlerta).join('')}</section>` : ''}
+    ${!fechar.length && !proximos.length && !remarcar.length ? empty('Agenda em dia', 'Nenhum serviço aguardando fechamento e nenhum atendimento na próxima hora.') : ''}
     <label class="switch sm" style="margin-top:6px"><input type="checkbox" id="al-som" ${SOM ? 'checked' : ''}><span></span>Som nos novos alertas</label>`);
   document.getElementById('al-som').onchange = e => { SOM = e.target.checked; try { localStorage.setItem('lagriff-som', SOM ? 'on' : 'off'); } catch (er) { } if (SOM) chime(false); };
 }
@@ -9879,7 +9918,7 @@ function pgRegistro() {
     ${comandas.slice(0, LIM('regMax', 150)).map(c => `<tr class="click${c.pend ? ' pend-pg' : ''}" data-comanda="${esc(c.k)}"><td class="code">${c.at.codigo}${c.ats.length > 1 ? `<div class="muted small">${c.ats.length} serviços</div>` : ''}${dono ? `<button class="reg-aud" type="button" data-aud-cmd="${esc(c.k)}" title="Tudo o que aconteceu com este serviço">${icon('auditoria')}<span>Auditar</span></button>` : ''}</td><td class="nw">${dBR(c.at.data).slice(0, 6) + dBR(c.at.data).slice(8)}</td><td>${cliNome(c.at.clienteId)}</td>
       <td><div class="cmd-sv">${c.ats.map(x => `<span class="${x.status === 'estornado' ? 'est' : ''}">${esc(SV(x.servicoId)?.nome)} <em>${esc(first(x.funcId))}</em></span>`).join('')}</div></td>
       <td class="small">${esc(c.formas.join(' + '))}</td>${veFaturamento() ? `<td class="r b"><div class="vcol">${brl(c.total)}${c.desc ? `<span class="muted small" style="font-weight:500">desc. ${brl(c.desc)}</span>` : ''}</div></td>` : ''}<td class="r">${c.ok.some(vc) ? brl(c.com) : '—'}</td>${dono ? `<td class="r">${brl(c.salao)}</td>` : ''}
-      <td>${c.est ? pill('Estornado', 'bad') : c.pend ? pill('Pagamento pendente', 'warn') : pill('Concluída', 'ok')}</td></tr>`).join('')}
+      <td>${c.est ? pill('Estornado', 'bad') : c.pend ? `<span class="pill p-warn" title="Pagamento pendente">Pendente</span>` : pill('Concluída', 'ok')}</td></tr>`).join('')}
     </tbody></table></div>${comandas.length > (LIM('regMax', 150)) ? `<div class="mais-linhas"><span class="muted small">Mostrando ${LIM('regMax', 150)} de ${comandas.length} comandas. Os totais acima consideram todos.</span><button class="btn" data-mais="regMax">Mostrar mais</button></div>` : ''}` : `<div class="panel">${rb ? empty('Nenhuma cliente encontrada', 'Nenhum serviço no período para esse nome, telefone ou CPF.') : empty('Nenhum serviço no período', reg ? 'Use "Registrar serviço" ou conclua um agendamento na Agenda.' : 'Seus atendimentos aparecem aqui depois que a recepção registra.')}</div>`}
   </div>`;
 }
@@ -10861,9 +10900,10 @@ function pgPacotes() {
   const achaPk = v => { if (!pb) return true; const c = CL(v.clienteId) || {};
     return (pbn && /[a-z]/.test(pbn) && (nomeChave(c.nome).includes(pbn) || nomeChave(v.nome).includes(pbn) || nomeChave(v.codigo).includes(pbn))) || (pbd.length >= 3 && (digits(c.telefone).includes(pbd) || digits(c.cpf).includes(pbd))); };
   const doFiltro = vendas.map(v => ({ v, st: situacaoVenda(DB, v) })).filter(({ st }) => filtro === 'todos' || (filtro === 'ativos' ? !st.encerrado : st.encerrado));
-  // pacote perto de vencer (até 5 dias) com sessão sem data: vai para o topo, em amarelo
-  const linhas = doFiltro.filter(({ v }) => achaPk(v)).map(x => ({ ...x, vence: diasParaVencer(DB, x.v, x.st) }))
-    .sort((a, b) => (a.vence >= 0 ? 0 : 1) - (b.vence >= 0 ? 0 : 1) || (a.vence >= 0 ? a.vence - b.vence : 0));
+  // com sessão sem data: vencidos no topo, em vermelho (o que venceu por último primeiro); depois os que vencem em até 5 dias, em amarelo
+  const ordem = x => x.venceu >= 0 ? 0 : x.vence >= 0 ? 1 : 2;
+  const linhas = doFiltro.filter(({ v }) => achaPk(v)).map(x => ({ ...x, vence: diasParaVencer(DB, x.v, x.st), venceu: diasVencido(DB, x.v, x.st) }))
+    .sort((a, b) => ordem(a) - ordem(b) || (ordem(a) === 0 ? a.venceu - b.venceu : ordem(a) === 1 ? a.vence - b.vence : 0));
   const ativos = vendas.filter(v => !situacaoVenda(DB, v).encerrado);
   return `
   <div class="ph"><div><h1>Pacotes</h1><p>A cliente paga o pacote uma vez e usa as sessões nos dias e horários escolhidos. Cada sessão fica marcada na agenda; ao concluir, não cobra de novo.</p></div>
@@ -10882,7 +10922,8 @@ function pgPacotes() {
       ${vendas.length ? `<div class="po-busca-c pk-tb">${icon('lupa')}<input id="pk-b" type="text" enterkeyhint="search" autocomplete="off" placeholder="Cliente, telefone, CPF ou pacote" aria-label="Pesquisar pacotes das clientes" value="${esc(pb)}">${pb ? '<button type="button" class="btn sm ghost" data-pk-limpa aria-label="Limpar pesquisa">Limpar</button>' : ''}</div>` : ''}
       <div class="seg">${[['ativos', 'Em uso'], ['encerrados', 'Encerrados'], ['todos', 'Todos']].map(([k, t]) => `<button data-pk-filtro="${k}" class="${filtro === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     ${vendas.length ? `<span class="muted small">${pb ? `${linhas.length} de ${doFiltro.length} pacote(s)` : `${doFiltro.length} pacote(s) ${filtro === 'ativos' ? 'em uso' : filtro === 'encerrados' ? 'encerrado(s)' : 'no total'}`}</span>` : ''}
-    ${linhas.length ? `<div class="pk-lista">${linhas.map(({ v, st, vence }) => `<article class="pk-venda ${v.cancelado ? 'pk-canc' : ''}${vence >= 0 ? ' pk-vence' : ''}">
+    ${linhas.length ? `<div class="pk-lista">${linhas.map(({ v, st, vence, venceu }) => `<article class="pk-venda ${v.cancelado ? 'pk-canc' : ''}${vence >= 0 ? ' pk-vence' : ''}${venceu >= 0 ? ' pk-venceu' : ''}">
+      ${venceu >= 0 ? `<div class="pk-vence-t pk-venceu-t">${icon('relogio')}<span><b>Vencido ${venceu === 0 ? 'hoje' : venceu === 1 ? 'ontem' : `há ${venceu} dias`} (${dBR(v.validoAte)})</b> · ${st.livres} sessão(ões) sem uso. Chame a cliente ou ajuste a validade em "Editar pacote".</span></div>` : ''}
       ${vence >= 0 ? `<div class="pk-vence-t">${icon('relogio')}<span><b>${vence === 0 ? 'Vence hoje' : `Vence em ${vence} dia${vence > 1 ? 's' : ''}`} (${dBR(v.validoAte)})</b> · ${st.livres} sessão(ões) sem data. Chame a cliente para agendar o quanto antes.</span></div>` : ''}
       <div class="pk-vh"><div style="min-width:0"><b>${cliNome(v.clienteId)}</b><div class="muted small">${v.tipo === 'credito' ? `<b style="color:var(--accent)">Comprado sem agendar${v.origem ? ' · ' + esc(v.origem) : ''}</b> · ` : ''}${esc(v.nome)} · ${esc(v.codigo)} · ${brl(v.valor)}${v.tipo === 'credito' ? '' : ` · com ${esc(first(v.funcId))}`}${v.validoAte ? ` · vale até ${dBR(v.validoAte)}` : ''}</div>
         ${v.itens && v.itens.length ? `<div class="pk-its">${st.itens.map(i => `<span>${esc(SV(i.servicoId)?.nome || '')} <b>${i.usadas}/${i.qtd}</b></span>`).join('')}</div>` : ''}</div>
@@ -10891,7 +10932,7 @@ function pgPacotes() {
       <div class="pk-ses">${Array.from({ length: v.sessoes }, (_, i) => { const ags = st.ags.filter(x => !['cancelado'].includes(x.status)), x = ags[i];
         return x ? `<button class="pk-s s-${x.status}" data-ag="${x.id}"><b>${i + 1}${v.itens && v.itens.length ? ` · ${esc(svCurto(x.servicoId))}` : ''}</b><span>${dataCurta(x.data)} · ${x.inicio}</span><em>${x.status === 'concluido' ? 'Feita' : x.status === 'faltou' ? 'Faltou' : 'Marcada'}</em></button>`
           : `<button class="pk-s livre" ${!st.encerrado && pode(DB, ACTOR, 'agendar') ? `data-pk-sessao="${v.id}"` : 'disabled'}><b>${i + 1}</b><span>Sem data</span><em>${pode(DB, ACTOR, 'agendar') ? '+ Marcar' : 'A marcar'}</em></button>`; }).join('')}</div>
-      ${st.vencido ? '<div class="note warn small">Pacote vencido com sessões ainda sem uso.</div>' : ''}
+      ${st.vencido && !(venceu >= 0) ? '<div class="note warn small">Pacote vencido com sessões ainda sem uso.</div>' : ''}
       ${v.cancelado ? '' : pkAvisoHTML(v, st)}${dono && !v.cancelado ? `<div class="bar"><button class="btn sm" data-pk-corrigir="${v.id}">Editar pacote</button></div>` : ''}</article>`).join('')}</div>`
       : `<div class="panel">${empty(pb ? 'Nenhum pacote encontrado' : filtro === 'encerrados' ? 'Nenhum pacote encerrado' : 'Nenhum pacote em uso', pb ? 'Confira o nome, telefone ou CPF, ou troque o filtro (Em uso, Encerrados, Todos).' : 'Os pacotes vendidos aparecem aqui com as sessões.')}</div>`}
   </div>`;
