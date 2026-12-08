@@ -463,6 +463,11 @@ tfoot td{font-weight:700;background:var(--sunk)}
 .md:focus{outline:none}
 .toast{animation:toastIn .3s var(--ease) both}
 .grab{display:none}
+/* aviso curto: card no meio da tela (também no celular, em vez de subir de baixo) */
+.ov.ov-centro{align-items:center!important;padding:16px!important}
+.ov.ov-centro .md{max-width:420px!important;border-radius:22px!important;max-height:none;animation:pop .18s var(--ease) both}
+.ov.ov-centro .grab{display:none!important}
+.ov.ov-centro .md-f{position:static;padding-bottom:14px}
 @media (max-width:560px){
   .ov{align-items:flex-end;padding:0}
   .md,.md.wide{max-width:none;border-radius:22px 22px 0 0;max-height:92vh;overflow:auto;animation:sheet .24s var(--ease) both}
@@ -2418,8 +2423,19 @@ function salvarConfigWhatsApp(S, a, d) {
   S.config.whatsapp = { ...S.config.whatsapp, ...d };
   audit(S, a, 'Configuração do WhatsApp', `${d.modelos.length} mensagens · equipe ${d.funcionarios ? 'pode' : 'não pode'} usar`);
 }
+/* última vez que esta mensagem foi enviada para o atendimento (todos os serviços do grupo), contando só depois do último reagendamento:
+   horário novo pede mensagem nova. Devolve o contato ou null. */
+function envioAnterior(S, agId, modeloId) {
+  const ag = S.agendamentos.find(x => x.id === agId); if (!ag || !modeloId) return null;
+  const g = grupoDe(S, ag), ids = new Set(g.map(y => y.id)), nome = (S.config.whatsapp.modelos.find(m => m.id === modeloId) || {}).nome;
+  const reag = Math.max(0, ...g.flatMap(y => y.historico || []).filter(h => /^Reagendado/.test(h.texto || '')).map(h => parseStamp(h.quando)));
+  return (S.contatos || []).filter(c => !c.dispensado && c.agendamentoId && ids.has(c.agendamentoId) && (c.modeloId === modeloId || (nome && c.modelo === nome)) && parseStamp(c.quando) >= reag)
+    .sort((p, q) => parseStamp(q.quando) - parseStamp(p.quando))[0] || null;
+}
 function registrarContatoWhatsApp(S, a, { clienteId, modeloId, agendamentoId, pacoteVendaId, atendimentoId, dispensar }) {
   exigirAcesso(S, a);
+  // mesmo toque registrado duas vezes (copiar e abrir, ou dois toques seguidos): conta uma vez só
+  if (!dispensar && agendamentoId) { const ult = envioAnterior(S, agendamentoId, modeloId); if (ult && ult.usuario === a.nome && Date.now() - parseStamp(ult.quando) < 3 * 60000) return; }
   if (!podeWhatsApp(S, a, modeloId)) throw new Error('Seu usuário não tem permissão para usar esta mensagem.');
   const cl = S.clientes.find(c => c.id === clienteId);
   const m = S.config.whatsapp.modelos.find(x => x.id === modeloId);
@@ -4563,7 +4579,11 @@ function confirmarPeloLink(S, tk, resposta) {
   if (ags[0].data < TODAY) throw new Error('Este horário já passou. Fale com o estúdio pelo WhatsApp.');
   const quando = stamp();
   ags.forEach(x => {
-    if (resposta === 'confirmar') { if (x.status === 'aguardando') x.status = 'confirmado'; delete x.remarcar; x.confirmadoPor = 'cliente'; x.historico.push({ quando, usuario: 'Cliente (link)', texto: 'Presença confirmada pela cliente' }); }
+    if (resposta === 'confirmar') {
+      // a cliente tocou no link de novo: já estava confirmado por ela, não repete a linha no histórico
+      const jaConfirmou = x.status !== 'aguardando' && x.confirmadoPor === 'cliente' && !x.remarcar;
+      if (x.status === 'aguardando') x.status = 'confirmado'; delete x.remarcar; x.confirmadoPor = 'cliente';
+      if (!jaConfirmou) x.historico.push({ quando, usuario: 'Cliente (link)', texto: 'Presença confirmada pela cliente' }); }
     else { x.remarcar = { quando }; x.historico.push({ quando, usuario: 'Cliente (link)', texto: 'Cliente pediu para remarcar' }); }
   });
   return { ags, cliente: S.clientes.find(k => k.id === ags[0].clienteId) };
@@ -6149,6 +6169,22 @@ function runTests() {
     v.validoAte = addDays(TODAY, 6); const longe = diasParaVencer(S, v);
     v.validoAte = addDays(TODAY, -1); const venc = diasParaVencer(S, v);
     return (em3 === 3 && hoje === 0 && longe === -1 && venc === -1) || JSON.stringify([em3, hoje, longe, venc]);
+  });
+  T('WhatsApp: mesma mensagem do mesmo atendimento registrada duas vezes seguidas conta uma; depois de reagendar, conta de novo do zero', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0'), x = { id: 'agw1', clienteId: 'k1', funcId: S.funcionarios[0].id, servicoId: 's1', data: addDays(TODAY, 1), inicio: '10:00', fim: '11:00', status: 'aguardando', historico: [] }; S.agendamentos.push(x);
+    S.config.whatsapp.ativo = true;
+    registrarContatoWhatsApp(S, d, { clienteId: 'k1', modeloId: 'confirmacao', agendamentoId: 'agw1' }); registrarContatoWhatsApp(S, d, { clienteId: 'k1', modeloId: 'confirmacao', agendamentoId: 'agw1' });
+    const n = (S.contatos || []).filter(c => c.agendamentoId === 'agw1').length, antes = !!envioAnterior(S, 'agw1', 'confirmacao');
+    x.historico.push({ quando: (() => { const t = new Date(Date.now() + 120000); return t.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }); })(), usuario: 'x', texto: 'Reagendado de A para B' });
+    const depois = !!envioAnterior(S, 'agw1', 'confirmacao');
+    return (n === 1 && antes && !depois) || JSON.stringify({ n, antes, depois });
+  });
+  T('Cliente que confirma pelo link duas vezes não repete a confirmação no histórico; depois de pedir para remarcar, confirma de novo', () => {
+    const S = seedBase(), x = { id: 'agx1', clienteId: 'k1', funcId: S.funcionarios[0].id, servicoId: 's1', data: addDays(TODAY, 1), inicio: '10:00', fim: '11:00', status: 'aguardando', historico: [] }; S.agendamentos.push(x);
+    const tk = garantirTokenAg(S, x), n = () => x.historico.filter(h => h.texto === 'Presença confirmada pela cliente').length;
+    confirmarPeloLink(S, tk, 'confirmar'); confirmarPeloLink(S, tk, 'confirmar'); const dup = n();
+    confirmarPeloLink(S, tk, 'remarcar'); confirmarPeloLink(S, tk, 'confirmar'); const depois = n();
+    return (dup === 1 && depois === 2 && x.status === 'confirmado') || JSON.stringify({ dup, depois, st: x.status });
   });
   T('Pacote vencido com sessão sem data é marcado (dias desde o vencimento); a vencer, estornado ou com tudo marcado não', () => {
     const S = seedBase(), d = S.users.find(u => u.id === 'u0');
@@ -7804,7 +7840,8 @@ function contatosGestao(ags, item) {
     `<div class="ct-bts"><button class="btn sm pri" data-ag-edit="${x.id}">Reagendar</button><button class="btn sm ghost" data-remarc-ok="${x.id}">Resolvido</button></div>`)));
   const dispensou = (x, mids) => { const ids = grupoDe(DB, x).map(y => y.id); return (DB.contatos || []).some(c => c.dispensado && c.agendamentoId && ids.includes(c.agendamentoId) && mids.includes(c.modeloId)); };
   // mensagem de confirmação já enviada pelo WhatsApp: o aviso sai da lista (a cliente responde e a recepção confirma na agenda)
-  const conf = DB.config.whatsapp.modelos.find(m => m.id === 'confirmacao'), enviou = x => { const ids = grupoDe(DB, x).map(y => y.id); return (DB.contatos || []).some(c => c.agendamentoId && ids.includes(c.agendamentoId) && (c.modeloId === 'confirmacao' || (conf && c.modelo === conf.nome))); };
+  // (depois de um reagendamento o horário é novo: a confirmação volta a aparecer uma vez)
+  const enviou = x => !!envioAnterior(DB, x.id, 'confirmacao');
   P.confirmar.filter(x => vis.has(x.id) && !dispensou(x, ['confirmacao', 'sinal']) && !(enviou(x) && !(exigeSinal(DB, x.clienteId) && !sinalDoAtendimento(DB, x)))).forEach(x => { const sn = exigeSinal(DB, x.clienteId), pago = sinalDoAtendimento(DB, x);
     out.push(item(cliNome(x.clienteId, 'nome'), `Confirmar · ${quando(x)} ${x.inicio} · ${esc(svs(x))}${sn && !pago ? ' · <b class="warn-t">pedir sinal</b>' : pago ? ' · sinal pago' : ''}`,
       `<div class="ct-bts">${sn && !pago ? `${waBtn(`data-wa-ag="${x.id}" data-wa-m="sinal"`, 'Pedir sinal', 'sinal')}<button class="btn sm" data-sinal-reg="${x.id}">Sinal pago</button>` : waBtn(`data-wa-ag="${x.id}" data-wa-m="confirmacao"`, 'Confirmar', 'confirmacao')}<button class="btn sm" data-conf-ok="${x.id}" title="A cliente respondeu que vem">Confirmou</button></div>`)); });
@@ -9083,6 +9120,14 @@ function waContexto({ clienteId, agendamentoId, atendimentoId, parcelaId, pacote
     data: base ? dBR(base.data) : '', hora: ag ? ag.inicio : '', profissional: base ? first(base.funcId) : '',
     valor: valor ? brl(valor) : '', pix: c.pix, endereco: c.endereco, salao: DB.config.nome, telefone_salao: c.numeroSalao, link_avaliacao: typeof linkAvaliacao === 'function' ? linkAvaliacao() : '', ...waExtras(ag, cid), ...(pv ? waPacoteCtx(DB, pv) : {}) } };
 }
+/* o agendamento (ou o grupo) já está confirmado? devolve a frase para o aviso; '' se ainda aguarda confirmação */
+function confirmacaoFeita(agId) {
+  const x = DB.agendamentos.find(a => a.id === agId); if (!x) return '';
+  const g = grupoDe(DB, x).filter(y => ABERTOS.includes(y.status)); if (!g.length || g.some(y => y.status === 'aguardando' || y.remarcar)) return '';
+  const h = g.flatMap(y => y.historico || []).filter(y => y.texto === 'Presença confirmada pela cliente' || /→ Confirmado$/.test(y.texto || '')).pop();
+  const m = h && String(h.quando || '').match(/^(\d{2}\/\d{2})\/\d{4}, (\d{2}:\d{2})/);
+  return h ? `${h.usuario === 'Cliente (link)' ? 'A cliente já confirmou' : `${h.usuario || 'A equipe'} já marcou como confirmado`}${m ? ` em ${m[1]} às ${m[2]}` : ''}.` : 'Este agendamento já está confirmado.';
+}
 function modalWhatsApp(ref = {}, modeloId) {
   const c = DB.config.whatsapp;
   if (!c.ativo) return toast('O WhatsApp está desligado nas configurações.', 'bad');
@@ -9114,7 +9159,17 @@ function modalWhatsApp(ref = {}, modeloId) {
   q('#wa-chips').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; mid = b.dataset.m; q('#wa-chips').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); fill(); };
   q('#wa-txt').oninput = upd; q('#wa-tel').oninput = upd;
   q('#wa-cl')?.addEventListener('change', e => { W = waContexto({ clienteId: e.target.value }); q('#wa-nome').textContent = W.ctx.cliente || 'Escolha o cliente'; q('.wa-av').textContent = (W.ctx.cliente || '?').slice(0, 1); q('#wa-tel').value = W.telefone; fill(); });
-  q('#wa-go').onclick = e => { if (!q('#wa-go').href) { e.preventDefault(); return; } registrado = false; if (!registrar()) { e.preventDefault(); return; } setTimeout(() => { closeModal(); render(); toast('Conversa aberta no WhatsApp'); }, 300); };
+  q('#wa-go').onclick = e => { if (!q('#wa-go').href) { e.preventDefault(); return; }
+    // pedir confirmação de um horário que já está confirmado: avisa antes (a tela pode estar com dados antigos)
+    const jaConf = !registrado && mid === 'confirmacao' && W.agendamentoId && confirmacaoFeita(W.agendamentoId);
+    const ant = !registrado && !jaConf && W.agendamentoId && envioAnterior(DB, W.agendamentoId, mid), nomeM = (c.modelos.find(m => m.id === mid) || {}).nome || 'mensagem';
+    const quandoAnt = ant && (m => m ? ` em ${m[1]} às ${m[2]}` : '')(String(ant.quando || '').match(/^(\d{2}\/\d{2})\/\d{4}, (\d{2}:\d{2})/));
+    if (jaConf || ant) { e.preventDefault(); const href = q('#wa-go').href;
+      const ov2 = openModal(jaConf ? 'Este horário já está confirmado' : 'Mensagem já enviada', `<p style="margin:0">${jaConf ? `${esc(jaConf)} Enviar a mensagem de confirmação de novo mesmo assim?` : `"${esc(nomeM)}" já foi enviada para este horário${esc(quandoAnt)}${ant.usuario ? `, por ${esc(ant.usuario)}` : ''}. Enviar de novo mesmo assim?`}</p>`,
+        `<button class="btn" data-close>Não enviar</button><button class="btn pri" id="wa-re">Enviar mesmo assim</button>`); ov2.classList.add('ov-centro');
+      ov2.querySelector('#wa-re').onclick = () => { if (!registrar()) return; window.open(href, '_blank', 'noopener'); closeModal(); render(); toast('Conversa aberta no WhatsApp'); };
+      return; }
+    if (!registrar()) { e.preventDefault(); return; } setTimeout(() => { closeModal(); render(); toast('Conversa aberta no WhatsApp'); }, 300); };
   ov.addEventListener('click', e => { if (registrado && e.target.closest('[data-close]')) setTimeout(render, 50); });
   // copiar o texto também conta como feito (a pessoa vai colar no WhatsApp): o botão sai da lista
   let registrado = false;
@@ -9151,7 +9206,9 @@ function painelContatos(ags) {
   if (!DB.config.whatsapp.ativo || !(isOwner(ACTOR) || cargoDe(F(ACTOR.funcId)) === 'recepcao')) return '';
   const am = addDays(TODAY, 1), hojeDM = dBR(TODAY).slice(0, 5);
   const contou = (ids, mid) => (DB.contatos || []).some(c => c.agendamentoId && ids.includes(c.agendamentoId) && (c.modeloId === mid || c.modelo === (DB.config.whatsapp.modelos.find(m => m.id === mid) || {}).nome));
-  const lembrar = ags.filter(x => x.data === am && x.status === 'confirmado' && !contou(grupoDe(DB, x).map(y => y.id), 'lembrete')).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  // lembrete: uma vez por horário; não aparece no mesmo dia em que a confirmação foi enviada ou a cliente confirmou (ela acabou de falar com o salão)
+  const hojeTxt = dBR(TODAY), falouHoje = x => { const c = envioAnterior(DB, x.id, 'confirmacao'); return (c && String(c.quando || '').startsWith(hojeTxt)) || grupoDe(DB, x).some(y => (y.historico || []).some(h => h.texto === 'Presença confirmada pela cliente' && String(h.quando || '').startsWith(hojeTxt))); };
+  const lembrar = ags.filter(x => x.data === am && x.status === 'confirmado' && !envioAnterior(DB, x.id, 'lembrete') && !falouHoje(x)).sort((a, b) => a.inicio.localeCompare(b.inicio));
   const hojeBR = dBR(TODAY), aniv = DB.clientes.filter(c => (c.aniversario || '').slice(0, 5) === hojeDM && !(DB.contatos || []).some(k => k.clienteId === c.id && k.modeloId === 'aniversario' && String(k.quando || '').startsWith(hojeBR)));
   // depois do atendimento (hoje e ontem): pedir a avaliação (a mensagem já agradece), uma vez por comanda
   const ontem = addDays(TODAY, -1), feitos = (DB.contatos || []);
@@ -12750,7 +12807,22 @@ function criarBanco(sb) {
   assinar();
   // conferência de segurança: a cada 8 s com o canal com problema, a cada 20 s com ele funcionando (só busca o que mudou)
   setInterval(() => { if (!PROD.canalOk || Date.now() - (PROD.ultConf || 0) > 20000) { PROD.ultConf = Date.now(); conferir(); } }, 8000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { conferir(); if (!PROD.canalOk) assinar(); } });
+  // voltando ao app depois de mais de 1 minuto fora: mostra "Atualizando…" até os dados novos chegarem (para ninguém agir em cima de informação velha)
+  let escondidoEm = 0;
+  const avisoAtualizando = on => { let el = document.getElementById('sync-at');
+    if (on && !el) { el = document.createElement('div'); el.id = 'sync-at'; el.setAttribute('role', 'status');
+      el.style.cssText = 'position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:9999;background:#2B1E14;color:#F3D58A;font:600 13px/1 system-ui,sans-serif;padding:9px 16px;border-radius:999px;box-shadow:0 4px 16px rgba(0,0,0,.25);pointer-events:none';
+      el.textContent = 'Atualizando…'; document.body.appendChild(el); }
+    else if (!on && el) el.remove(); };
+  const voltarAoApp = async () => {
+    const longe = escondidoEm && Date.now() - escondidoEm > 60000; escondidoEm = 0;
+    if (!PROD.canalOk) assinar();
+    if (!longe) return conferir();
+    avisoAtualizando(true);
+    try { await Promise.race([(async () => { while (buscando) await new Promise(r => setTimeout(r, 150)); await conferir(true); })(), new Promise(r => setTimeout(r, 15000))]); }
+    finally { avisoAtualizando(false); }
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) escondidoEm = Date.now(); else voltarAoApp(); });
   window.addEventListener('focus', conferir);
   window.addEventListener('pageshow', conferir);
   window.addEventListener('online', () => { conferir(true); assinar(); });
