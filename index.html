@@ -907,6 +907,15 @@ tr.click:active td,.row-ag:active,.cpk-opt:active,.navi:active,.po-pac:active,.c
 .dg-body .ev .gtag{font-size:12px}
 .dg-body .ev.ev-cresce,.dg-body .blk.ev-cresce{height:auto !important;min-height:var(--h,0);z-index:3;box-shadow:0 6px 16px rgba(0,0,0,.18)}
 .dg-body .blk{font-size:14px;padding:6px 9px;white-space:normal;line-height:1.3}
+/* bloco da agenda: as linhas nunca se sobrepõem (nome, horário e serviço um embaixo do outro; o que não couber fica escondido) */
+.dg-body .ev>b,.dg-body .ev>span,.dg-body .ev>i{flex-shrink:0}
+.dg-body .ev b span{display:inline}          /* nome com nível da cliente fica na mesma linha do 1/3 */
+/* bloco baixo (serviço curto): tudo numa linha só — nome · horário · serviço */
+.dg-body .ev.ev-curto{flex-direction:row;align-items:center;gap:6px;padding-top:0;padding-bottom:0}
+.dg-body .ev.ev-curto>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+.dg-body .ev.ev-curto>b{flex:0 1 auto;min-width:0}
+.dg-body .ev.ev-curto>.ev-h{flex:0 0 auto}
+.dg-body .ev.ev-curto>.ev-s{flex:1 1 auto;min-width:0}
 @media (max-width:560px){
   /* no celular: uma profissional por tela, deslizando para o lado (encaixa certinho, sem coluna pela metade) */
   .dg-wrap{scroll-snap-type:x mandatory;scroll-padding-left:56px;-webkit-overflow-scrolling:touch}
@@ -9393,7 +9402,7 @@ function ajustarCardsAgenda() {
   // celular: duas profissionais por tela (colunas mais estreitas, sem sobra para o lado)
   if (w && t && CELULAR.matches) w.style.setProperty('--colw', Math.max(150, Math.floor((w.clientWidth - t.offsetWidth) / 2)) + 'px');
   if (w && CELULAR.matches) w.classList.add('cel');
-  document.querySelectorAll('.dg-body .ev, .dg-body .blk').forEach(el => { if (el.scrollHeight > el.clientHeight + 1) el.classList.add('ev-cresce'); });
+  document.querySelectorAll('.dg-body .ev:not(.ev-curto), .dg-body .blk').forEach(el => { if (el.scrollHeight > el.clientHeight + 1) el.classList.add('ev-cresce'); });
 }
 /* altura de cada meia hora na agenda do dia: grande o bastante para nome, horário e serviço sem cortar */
 const AG_RH = 78, AG_RH_CEL = 54;
@@ -9412,7 +9421,7 @@ function agDia() {
   const cols = funcs.map(f => {
     const lanes = faixasAgenda(ags.filter(x => x.funcId === f.id));
     const evs = ags.filter(x => x.funcId === f.id).map(x => { const top = y(toMin(x.inicio)), h = Math.max(RH - 2, y(toMin(x.fim)) - top - 2); const [ac, ab] = evAl(x); const g = x.grupo ? grupoDe(DB, x).filter(y => !INATIVOS.includes(y.status)) : []; const [ln, nl] = lanes.get(x.id) || [0, 1];
-      return `<button class="ev s-${x.status}${ac}${nl > 1 ? ' ev-lado' : ''}" data-ag="${x.id}" style="top:${top + 1}px;height:${h}px${nl > 1 ? `;left:calc(4px + (100% - 8px) * ${ln} / ${nl});right:auto;width:calc((100% - 8px) / ${nl} - 2px)` : ''}">${ab}<b>${g.length > 1 ? `<i class="gtag" title="Atendimento com ${g.length} serviços">${g.findIndex(y => y.id === x.id) + 1}/${g.length}</i>` : ''}${cliNome(x.clienteId, 'mini')}</b><span class="ev-h">${x.inicio}–${x.fim}</span><span class="ev-s">${esc(SV(x.servicoId)?.nome)}</span></button>`; }).join('');
+      return `<button class="ev s-${x.status}${ac}${nl > 1 ? ' ev-lado' : ''}${h < 46 ? ' ev-curto' : ''}" data-ag="${x.id}" style="top:${top + 1}px;height:${h}px${nl > 1 ? `;left:calc(4px + (100% - 8px) * ${ln} / ${nl});right:auto;width:calc((100% - 8px) / ${nl} - 2px)` : ''}">${ab}<b>${g.length > 1 ? `<i class="gtag" title="Atendimento com ${g.length} serviços">${g.findIndex(y => y.id === x.id) + 1}/${g.length}</i>` : ''}${cliNome(x.clienteId, 'mini')}</b><span class="ev-h">${x.inicio}–${x.fim}</span><span class="ev-s">${esc(SV(x.servicoId)?.nome)}</span></button>`; }).join('');
     const bls = ver(DB, ACTOR, 'bloqueios').concat(own ? [] : []).filter(b => b.funcId === f.id && b.data === D).map(b => { const top = y(toMin(b.inicio)), h = y(toMin(b.fim)) - top - 2; return `<button class="blk" data-bl="${b.id}" style="top:${top + 1}px;height:${h}px">${esc(b.motivo)} · ${b.inicio}–${b.fim}</button>`; }).join('');
     const now = D === TODAY && nm >= H0 && nm <= H1 ? `<div class="now" style="top:${y(nm)}px"></div>` : '';
     const maxL = Math.max(1, ...[...lanes.values()].map(v => v[1]));
