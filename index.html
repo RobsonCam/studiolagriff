@@ -727,6 +727,8 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .cv-acha input{width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px}
 .cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
 .cv-card{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--surface);min-width:0}
+/* convênio com valor a pagar no vencimento do mês: no topo e com card amarelo */
+.cv-card.cv-devendo{background:var(--warn-soft);border-color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
 .cv-card.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .cv-card.off{opacity:.65}
 .cv-nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
@@ -1073,11 +1075,29 @@ tr.pend-pg .cv-st,tr.pend-pg .cv-st.bad,tr.pend-pg .cv-st.ok,.tw.cards tr.pend-p
 .tw.cards tr.pend-pg td,.tw.cards tr.pend-pg td *:not(.btn):not(.pill):not(.cv-st):not(.cv-st *){color:#2B1E0E}
 .tw.cards tr.pend-pg td em,.tw.cards tr.pend-pg .muted{color:#6B5326!important}
 .tw.cards tr.pend-pg .pill{background:#FFFDF6;color:#2B1E0E;border:1px solid #E2C88A}
-/* registro: aviso dos serviços com pagamento pendente */
-.reg-pend ul{list-style:none;margin:8px 0 2px;padding:0;display:flex;flex-direction:column;gap:6px}
-.reg-pend li{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:13.5px;padding-top:6px;border-top:1px solid color-mix(in srgb,var(--warn) 22%,transparent)}
-.reg-pend li button{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--warn) 55%,transparent);text-underline-offset:3px}
-.reg-pend li span{color:var(--muted)}
+/* registro: quadro dos serviços aguardando pagamento */
+.rp{border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-soft);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.rp-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.rp-h b{display:block;font-size:15.5px}.rp-h small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.rp-tot{text-align:right;white-space:nowrap}.rp-tot b{font-size:18px;color:var(--bad);font-variant-numeric:tabular-nums}
+.rp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.rp-chip{font-size:12px;padding:4px 10px;border-radius:10px;background:var(--surface);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);color:var(--muted)}.rp-chip b{color:var(--ink);font-weight:700}
+.rp-list{background:var(--surface);border-radius:12px;border:1px solid var(--line);overflow:hidden}
+.rp-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:74px minmax(110px,1fr) 46px minmax(220px,1.9fr) 88px 92px;gap:10px;align-items:center;width:100%;padding:9px 14px;font-size:13.5px;border-top:1px solid var(--line);cursor:pointer}
+.rp-sv .rp-row{grid-template-columns:74px minmax(110px,1fr) 46px minmax(220px,1.9fr) 88px}
+.rp-row:hover{background:color-mix(in srgb,var(--warn-soft) 55%,transparent)}
+.rp-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-cab{cursor:default;border-top:0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding-top:8px;padding-bottom:8px}.rp-cab:hover{background:none}
+.rp-cod{font-weight:800}.rp-dt,.rp-vc{color:var(--muted);font-variant-numeric:tabular-nums}.rp-mot{color:var(--muted)}.rp-mot b{color:var(--ink);font-weight:600}
+.rp-v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}.rp-cab span:last-child{text-align:right}.rp-sv .rp-cab span:last-child{text-align:left}
+.rp-mais{align-self:flex-start}
+@media (max-width:760px){
+  .rp{padding:12px}.rp-cab{display:none}
+  .rp-row,.rp-sv .rp-row{grid-template-columns:auto 1fr auto;grid-template-areas:"cod dt v" "cli cli vc" "mot mot mot";gap:1px 8px;padding:9px 12px}
+  .rp-cod{grid-area:cod}.rp-dt{grid-area:dt;font-size:12.5px;align-self:center}.rp-cli{grid-area:cli;font-weight:600}.rp-mot{grid-area:mot;white-space:normal!important;font-size:12.5px}.rp-vc{grid-area:vc;text-align:right;font-size:12px}.rp-v{grid-area:v}
+  .rp-h b{font-size:15px}.rp-tot b{font-size:16px}.rp-chip{font-size:11.5px}
+  .rp-h{flex-direction:column}.rp-tot{text-align:left}
+}
 /* registro: selo "Pendente" em tom âmbar (computador e celular) */
 .tw.reg-tab tr.pend-pg .pill.p-warn{background:#F6D98C;color:#6B4400;border-color:#D9A21E}
 /* espaço usado no banco */
@@ -8290,6 +8310,7 @@ document.addEventListener('click', e => {
   if ('vpNova' in ds) return modalVendaProduto({ clienteId: ds.vpCli || '' });
   if ('vpVer' in ds) return modalVendaDetalhe(ds.vpVer);
   if ('confOk' in ds) { const noModal = !!t.closest('.md'); run(() => respostaConfirmacao(DB, ACTOR, ds.confOk, 'confirmar'), 'Horário confirmado'); if (noModal) modalAgDetalhe(ds.confOk); return; }
+  if ('regPendTodos' in ds) { UI.regPendTodos = !UI.regPendTodos; return render(); }
   if ('remarcOk' in ds && t.closest('.alr-rem')) { run(() => respostaConfirmacao(DB, ACTOR, ds.remarcOk, 'remarcado'), 'Pedido de remarcar resolvido'); atualizarAlertas(false); return modalAlertas(); }
   if ('remarcOk' in ds) { const noModal = !!t.closest('.md'); run(() => respostaConfirmacao(DB, ACTOR, ds.remarcOk, 'remarcado'), 'Pedido de remarcar resolvido'); if (noModal) modalAgDetalhe(ds.remarcOk); return; }
   if ('agEdit' in ds) return modalAgendamento({ id: ds.agEdit });
@@ -9953,16 +9974,17 @@ function modalRegistro(pref = {}) {
   q('#r-okv')?.addEventListener('click', () => revisarRegistro(true));
 }
 /* serviços com pagamento pendente (mesma regra do número no menu "Registro de Serviços"): id do atendimento → motivos */
+/* serviços com pagamento pendente (mesma regra do número no menu "Registro de Serviços"): id do atendimento → itens {tipo, rot, valor, venc} */
 function pendenciasRegistro() {
   return memoCalc(DB, 'pReg|' + ACTOR.id, () => {
     const ok = new Set(); for (const a of ver(DB, ACTOR, 'atendimentos')) if (a.status === 'concluido') ok.add(a.id);
-    const vespera = addDays(TODAY, 1), cvP = new Map(pendCache().lista.filter(x => x.vencimento <= vespera).map(x => [x.parcela.id, x])), vf = veFaturamento(), m = new Map();
+    const vespera = addDays(TODAY, 1), cvP = new Map(pendCache().lista.filter(x => x.vencimento <= vespera).map(x => [x.parcela.id, x])), m = new Map();
     for (const p of DB.parcelas) {
       if (!ok.has(p.atendimentoId) || !parcelaPendente(p)) continue;
-      let mot = '';
-      if (p.forma === 'convenio') { const x = cvP.get(p.id); if (x) mot = `${CV(p.convenioId)?.nome || 'Convênio'} ainda não pagou${vf ? ' ' + brl(x.aberto) : ''} (vencimento ${dBR(x.vencimento).slice(0, 5)})`; }
-      else mot = `${FORMAS[p.forma]}${vf ? ' de ' + brl(p.valor) : ''} ainda não recebido`;
-      if (mot) { let l = m.get(p.atendimentoId); if (!l) m.set(p.atendimentoId, l = []); if (!l.includes(mot)) l.push(mot); }
+      let it = null;
+      if (p.forma === 'convenio') { const x = cvP.get(p.id); if (x) it = { tipo: 'convenio', rot: CV(p.convenioId)?.nome || 'Convênio', valor: x.aberto, venc: x.vencimento }; }
+      else it = { tipo: 'forma', rot: FORMAS[p.forma] || 'Pagamento', valor: p.valor, venc: '' };
+      if (it) { let l = m.get(p.atendimentoId); if (!l) m.set(p.atendimentoId, l = []); l.push(it); }
     }
     return m; });
 }
@@ -10000,12 +10022,24 @@ function pgRegistro() {
   const ok = rows.map(r => r[1]).filter(x => x.status === 'concluido');
   const cmdPer = comandas.filter(c => c.ok.length && (porCod.length || dentroPer(c.at)));
   // aviso no topo: cada comanda pendente com o motivo
-  const avisoPend = (() => { const mc = new Map();
-    for (const x of base) { const mot = pr.get(x.id); if (!mot) continue; const k = comandaDe(x); let g = mc.get(k); if (!g) mc.set(k, g = { k, at: x, mot: [] }); if (cmpCod(x.codigo, g.at.codigo) < 0) g.at = x; mot.forEach(t => { if (!g.mot.includes(t)) g.mot.push(t); }); }
+  // quadro no topo: serviços aguardando pagamento, um por comanda, em colunas
+  const avisoPend = (() => { const mc = new Map(), vf = veFaturamento();
+    for (const x of base) { const its = pr.get(x.id); if (!its) continue; const k = comandaDe(x); let g = mc.get(k); if (!g) mc.set(k, g = { k, at: x, its: [] }); if (cmpCod(x.codigo, g.at.codigo) < 0) g.at = x; g.its.push(...its); }
     const L2 = [...mc.values()].sort((a, b) => b.at.data.localeCompare(a.at.data) || cmpCod(b.at.codigo, a.at.codigo)); if (!L2.length) return '';
-    return `<div class="note warn reg-pend"><b>${L2.length === 1 ? '1 serviço ainda não finalizado' : `${L2.length} serviços ainda não finalizados`} por pagamento pendente</b><span class="muted small"> · ${L2.length === 1 ? 'fica' : 'ficam'} no topo da lista, em amarelo, em qualquer período, até o pagamento ser registrado</span>
-      <ul>${L2.slice(0, 6).map(g => `<li><button type="button" data-comanda="${esc(g.k)}"><b>${esc(g.at.codigo)}</b> · ${esc(CL(g.at.clienteId)?.nome || '')} · ${dBR(g.at.data).slice(0, 5)}</button><span>Motivo: ${esc(g.mot.join('; '))}</span></li>`).join('')}</ul>
-      ${L2.length > 6 ? `<span class="muted small">e mais ${L2.length - 6}, todos na lista abaixo.</span>` : ''}</div>`; })();
+    const tot = L2.reduce((t, g) => t + sum(g.its.map(i => i.valor)), 0);
+    // resumo por motivo: cada convênio / forma de pagamento
+    const grupos = new Map(); for (const g of L2) for (const i of g.its) { const kk = i.tipo + '|' + i.rot; let r = grupos.get(kk); if (!r) grupos.set(kk, r = { ...i, valor: 0, cmd: new Set() }); r.valor += i.valor; r.cmd.add(g.k); if (i.venc && (!r.venc || i.venc < r.venc)) r.venc = i.venc; }
+    const chips = [...grupos.values()].sort((a, b) => b.valor - a.valor).map(r => `<span class="rp-chip"><b>${esc(r.rot)}</b>${r.tipo === 'forma' ? ' não recebido' : ''} · ${r.cmd.size} ${r.cmd.size > 1 ? 'serviços' : 'serviço'}${vf ? ` · ${brl(r.valor)}` : ''}</span>`).join('');
+    const linha = g => { const por = new Map(); for (const i of g.its) { const r = por.get(i.rot) || { ...i, valor: 0 }; r.valor += i.valor; if (i.venc && (!r.venc || i.venc < r.venc)) r.venc = i.venc; por.set(i.rot, r); }
+      const rs = [...por.values()], venc = rs.map(r => r.venc).filter(Boolean).sort()[0];
+      return `<button type="button" class="rp-row" data-comanda="${esc(g.k)}"><span class="rp-cod">${esc(g.at.codigo)}</span><span class="rp-cli">${esc(CL(g.at.clienteId)?.nome || '')}</span><span class="rp-dt">${dBR(g.at.data).slice(0, 5)}</span>
+        <span class="rp-mot">${rs.map(r => r.tipo === 'convenio' ? `<b>${esc(r.rot)}</b>` : `<b>${esc(r.rot)}</b> não recebido`).join(' · ')}</span>
+        <span class="rp-vc">${venc ? `vence ${dBR(venc).slice(0, 5)}` : 'em aberto'}</span>${vf ? `<span class="rp-v">${brl(sum(rs.map(r => r.valor)))}</span>` : ''}</button>`; };
+    const todos = !!UI.regPendTodos, mostra = todos ? L2 : L2.slice(0, 5);
+    return `<section class="rp${vf ? '' : ' rp-sv'}"><div class="rp-h"><div><b>${L2.length} ${L2.length > 1 ? 'serviços aguardando pagamento' : 'serviço aguardando pagamento'}</b><small>Ficam no topo da lista, em amarelo, em qualquer período, até o pagamento ser registrado.</small></div>${vf ? `<div class="rp-tot"><small>Total em aberto</small><b>${brl(tot)}</b></div>` : ''}</div>
+      <div class="rp-chips">${chips}</div>
+      <div class="rp-list"><div class="rp-row rp-cab"><span>Comanda</span><span>Cliente</span><span>Data</span><span>Aguardando</span><span>Vencimento</span>${vf ? '<span>Valor</span>' : ''}</div>${mostra.map(linha).join('')}</div>
+      ${L2.length > 5 ? `<button type="button" class="btn sm ghost rp-mais" data-reg-pend-todos>${todos ? 'Mostrar menos' : `Ver todos os ${L2.length}`}</button>` : ''}</section>`; })();
   return `
   <div class="ph"><div><h1>${reg || isOwner(ACTOR) ? 'Registro de Serviços' : 'Meus serviços'}</h1><p>${isOwner(ACTOR) ? 'Cada registro concluído gera as parcelas de pagamento e as obrigações de comissão. O preço e o percentual ficam gravados no momento do lançamento.' : !own ? 'Todos os serviços registrados no salão, de toda a equipe. A comissão das outras profissionais não aparece aqui.' : reg ? 'Serviços que você registrou e os que você executou. A comissão de outras profissionais não aparece aqui.' : 'Serviços que você executou, registrados pela recepção, com a sua comissão.'}</p></div>
     <div class="act">${pode(DB, ACTOR, 'registrar') ? '<button class="btn pri" data-new-reg>Registrar serviço</button>' : ''}</div></div>
@@ -10285,8 +10319,11 @@ function pgConvenios() {
     <div class="cv-acha"><input id="cv-acha" type="search" placeholder="Pesquisar convênio por nome, responsável ou telefone" value="${esc(UI.cvAcha || '')}" autocomplete="off"></div>
     <div class="bar" style="justify-content:space-between">${perBar()}${dono ? `<button class="btn sm" data-pdf="convres">${icon('pdf')}<span>Resumo em PDF</span></button>` : ''}</div>
     <div class="cv-grid">${(() => { const qa = semAcento(UI.cvAcha || '').trim(), qd = digits(UI.cvAcha || ''); const R = resumoConvenios(DB, ini, fim).filter(r => !qa || semAcento(`${r.cv.nome} ${r.cv.responsavel || ''}`).includes(qa) || (qd.length >= 3 && digits(r.cv.telefone || '').includes(qd)));
-      return R.length ? '' : `<div class="muted">Nenhum convênio encontrado para "${esc(UI.cvAcha)}".</div>`; })()}${resumoConvenios(DB, ini, fim).filter(r => { const qa = semAcento(UI.cvAcha || '').trim(), qd = digits(UI.cvAcha || ''); return !qa || semAcento(`${r.cv.nome} ${r.cv.responsavel || ''}`).includes(qa) || (qd.length >= 3 && digits(r.cv.telefone || '').includes(qd)); }).map(r => { const pct = r.gerado ? Math.round(r.pago / r.gerado * 100) : 0;
-      return `<div class="cv-card ${r.cv.ativo === false ? 'off' : ''} ${UI.cvConv === r.cv.id ? 'sel' : ''}">
+      return R.length ? '' : `<div class="muted">Nenhum convênio encontrado para "${esc(UI.cvAcha)}".</div>`; })()}${resumoConvenios(DB, ini, fim).filter(r => { const qa = semAcento(UI.cvAcha || '').trim(), qd = digits(UI.cvAcha || ''); return !qa || semAcento(`${r.cv.nome} ${r.cv.responsavel || ''}`).includes(qa) || (qd.length >= 3 && digits(r.cv.telefone || '').includes(qd)); })
+      // convênios com valor a pagar no vencimento do dia 10 deste mês (inclui vencidas) vão para o topo, do maior valor para o menor
+      .map(r => ({ r, aPagar: sum(aPagarConvenioMes(DB, r.cv.id).map(x => x.devido)) })).map((x, i) => ({ ...x, i })).sort((a, b) => (b.aPagar > 0) - (a.aPagar > 0) || b.aPagar - a.aPagar || a.i - b.i).map(x => x.r).map(r => { const pct = r.gerado ? Math.round(r.pago / r.gerado * 100) : 0;
+      const devendo = sum(aPagarConvenioMes(DB, r.cv.id).map(x => x.devido)) > 0;
+      return `<div class="cv-card ${r.cv.ativo === false ? 'off' : ''} ${UI.cvConv === r.cv.id ? 'sel' : ''}${devendo ? ' cv-devendo' : ''}">
         <div class="bar" style="justify-content:space-between;align-items:flex-start"><div style="min-width:0"><b>${esc(r.cv.nome)}</b><div class="muted small ell">${esc(r.cv.responsavel || 'Responsável não informado')}${r.cv.telefone ? ' · ' + esc(r.cv.telefone) : ''}</div></div><div class="bar" style="flex-wrap:nowrap">${r.cv.taxa ? `<span class="taxa">+${String(r.cv.taxa).replace('.', ',')}%</span>` : ''}${r.cv.ativo === false ? pill('Inativo') : ''}</div></div>
         <div class="cv-nums"><div><span>Serviços</span><b>${r.servicos}</b>${r.anteriores.n ? `<small>${r.anteriores.n} de meses anteriores em aberto</small>` : ''}</div><div><span>Total cobrado</span><b>${brl(r.gerado)}</b>${r.acrescimo ? `<small>${brl(r.servico)} + ${brl(r.acrescimo)} acréscimo</small>` : ''}</div><div><span>Pago</span><b class="ok">${brl(r.pago)}</b></div><div><span>A receber</span><b class="${r.pendente ? 'bad' : ''}">${brl(r.pendente)}</b>${r.anteriores.valor ? `<small>inclui ${brl(r.anteriores.valor)} de antes</small>` : ''}</div></div>
         <div class="meter" title="${pct}% pago"><i style="width:${pct}%"></i></div><div class="muted small">${pct}% pago pelo convênio</div>
