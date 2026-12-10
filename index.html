@@ -1081,7 +1081,9 @@ tr.pend-pg .cv-st,tr.pend-pg .cv-st.bad,tr.pend-pg .cv-st.ok,.tw.cards tr.pend-p
 .rp-h b{display:block;font-size:15.5px}.rp-h small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .rp-tot{text-align:right;white-space:nowrap}.rp-tot b{font-size:18px;color:var(--bad);font-variant-numeric:tabular-nums}
 .rp-chips{display:flex;flex-wrap:wrap;gap:6px}
-.rp-chip{font-size:12px;padding:4px 10px;border-radius:10px;background:var(--surface);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);color:var(--muted)}.rp-chip b{color:var(--ink);font-weight:700}
+.rp-chip{all:unset;box-sizing:border-box;cursor:pointer;font-size:12px;padding:4px 8px 4px 10px;border-radius:10px;background:var(--surface);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);color:var(--muted);display:inline-flex;align-items:center;gap:4px;transition:border-color .15s,background .15s}.rp-chip b{color:var(--ink);font-weight:700}
+.rp-chip i{font-style:normal;font-weight:800;color:var(--warn);margin-left:2px}.rp-chip:hover,.rp-chip:focus-visible{border-color:var(--warn);background:color-mix(in srgb,var(--surface) 70%,var(--warn-soft))}
+.rp-lk{color:var(--ink);font-weight:600;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--warn) 60%,transparent);text-underline-offset:3px;cursor:pointer}.rp-lk:hover{text-decoration-color:var(--warn)}
 .rp-list{background:var(--surface);border-radius:12px;border:1px solid var(--line);overflow:hidden}
 .rp-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:74px minmax(110px,1fr) 46px minmax(220px,1.9fr) 88px 92px;gap:10px;align-items:center;width:100%;padding:9px 14px;font-size:13.5px;border-top:1px solid var(--line);cursor:pointer}
 .rp-sv .rp-row{grid-template-columns:74px minmax(110px,1fr) 46px minmax(220px,1.9fr) 88px}
@@ -8289,7 +8291,7 @@ function afterEstoque() {
 
 /* ---------- cliques das telas novas ---------- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-est-aba],[data-est-f],[data-est-limpa],[data-est-ed],[data-est-ent],[data-est-aj],[data-est-del],[data-est-cons],[data-est-desf],[data-vp-nova],[data-vp-ver],[data-conf-ok],[data-remarc-ok],[data-ag-edit],[data-sinal-reg],[data-sinal-rm],[data-nivel-ok],[data-est-aba-go],[data-aud-at],[data-aud-ag],[data-aud-cmd],[data-aud-antiga]');
+  const t = e.target.closest('[data-reg-pend-todos],[data-rp-conv],[data-rp-pix],[data-est-aba],[data-est-f],[data-est-limpa],[data-est-ed],[data-est-ent],[data-est-aj],[data-est-del],[data-est-cons],[data-est-desf],[data-vp-nova],[data-vp-ver],[data-conf-ok],[data-remarc-ok],[data-ag-edit],[data-sinal-reg],[data-sinal-rm],[data-nivel-ok],[data-est-aba-go],[data-aud-at],[data-aud-ag],[data-aud-cmd],[data-aud-antiga]');
   if (!t || typeof DB === 'undefined' || !DB) return;
   const ds = t.dataset;
   if ('estAbaGo' in ds && 'go' in ds) { const [a, f] = ds.estAbaGo.split('|'); UI.estAba = a; UI.estFiltro = f || ''; return; }   // o data-go faz a navegação
@@ -8311,6 +8313,9 @@ document.addEventListener('click', e => {
   if ('vpVer' in ds) return modalVendaDetalhe(ds.vpVer);
   if ('confOk' in ds) { const noModal = !!t.closest('.md'); run(() => respostaConfirmacao(DB, ACTOR, ds.confOk, 'confirmar'), 'Horário confirmado'); if (noModal) modalAgDetalhe(ds.confOk); return; }
   if ('regPendTodos' in ds) { UI.regPendTodos = !UI.regPendTodos; return render(); }
+  if ('rpConv' in ds) { UI.route = 'convenios'; UI.cvConv = ds.rpConv; UI.cvAcha = ''; UI.cvBusca = ''; UI.cvSit = ''; UI.cvFunc = ''; render(); window.scrollTo(0, 0);
+    setTimeout(() => document.querySelector('.cv-card.sel')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); return; }
+  if ('rpPix' in ds) { UI.route = 'financeiro'; render(); window.scrollTo(0, 0); return; }
   if ('remarcOk' in ds && t.closest('.alr-rem')) { run(() => respostaConfirmacao(DB, ACTOR, ds.remarcOk, 'remarcado'), 'Pedido de remarcar resolvido'); atualizarAlertas(false); return modalAlertas(); }
   if ('remarcOk' in ds) { const noModal = !!t.closest('.md'); run(() => respostaConfirmacao(DB, ACTOR, ds.remarcOk, 'remarcado'), 'Pedido de remarcar resolvido'); if (noModal) modalAgDetalhe(ds.remarcOk); return; }
   if ('agEdit' in ds) return modalAgendamento({ id: ds.agEdit });
@@ -9982,7 +9987,7 @@ function pendenciasRegistro() {
     for (const p of DB.parcelas) {
       if (!ok.has(p.atendimentoId) || !parcelaPendente(p)) continue;
       let it = null;
-      if (p.forma === 'convenio') { const x = cvP.get(p.id); if (x) it = { tipo: 'convenio', rot: CV(p.convenioId)?.nome || 'Convênio', valor: x.aberto, venc: x.vencimento }; }
+      if (p.forma === 'convenio') { const x = cvP.get(p.id); if (x) it = { tipo: 'convenio', rot: CV(p.convenioId)?.nome || 'Convênio', cvId: p.convenioId, valor: x.aberto, venc: x.vencimento }; }
       else it = { tipo: 'forma', rot: FORMAS[p.forma] || 'Pagamento', valor: p.valor, venc: '' };
       if (it) { let l = m.get(p.atendimentoId); if (!l) m.set(p.atendimentoId, l = []); l.push(it); }
     }
@@ -10029,11 +10034,12 @@ function pgRegistro() {
     const tot = L2.reduce((t, g) => t + sum(g.its.map(i => i.valor)), 0);
     // resumo por motivo: cada convênio / forma de pagamento
     const grupos = new Map(); for (const g of L2) for (const i of g.its) { const kk = i.tipo + '|' + i.rot; let r = grupos.get(kk); if (!r) grupos.set(kk, r = { ...i, valor: 0, cmd: new Set() }); r.valor += i.valor; r.cmd.add(g.k); if (i.venc && (!r.venc || i.venc < r.venc)) r.venc = i.venc; }
-    const chips = [...grupos.values()].sort((a, b) => b.valor - a.valor).map(r => `<span class="rp-chip"><b>${esc(r.rot)}</b>${r.tipo === 'forma' ? ' não recebido' : ''} · ${r.cmd.size} ${r.cmd.size > 1 ? 'serviços' : 'serviço'}${vf ? ` · ${brl(r.valor)}` : ''}</span>`).join('');
+    // cada etiqueta leva para onde se resolve: convênio → aba Convênios já filtrada nele; Pix/cartão/dinheiro → Pix e Cartão
+    const chips = [...grupos.values()].sort((a, b) => b.valor - a.valor).map(r => `<button type="button" class="rp-chip" ${r.tipo === 'convenio' ? `data-rp-conv="${esc(r.cvId)}" title="Ver os serviços em aberto deste convênio"` : 'data-rp-pix title="Ver em Pix e Cartão"'}><b>${esc(r.rot)}</b>${r.tipo === 'forma' ? ' não recebido' : ''} · ${r.cmd.size} ${r.cmd.size > 1 ? 'serviços' : 'serviço'}${vf ? ` · ${brl(r.valor)}` : ''}<i aria-hidden="true">›</i></button>`).join('');
     const linha = g => { const por = new Map(); for (const i of g.its) { const r = por.get(i.rot) || { ...i, valor: 0 }; r.valor += i.valor; if (i.venc && (!r.venc || i.venc < r.venc)) r.venc = i.venc; por.set(i.rot, r); }
       const rs = [...por.values()], venc = rs.map(r => r.venc).filter(Boolean).sort()[0];
       return `<button type="button" class="rp-row" data-comanda="${esc(g.k)}"><span class="rp-cod">${esc(g.at.codigo)}</span><span class="rp-cli">${esc(CL(g.at.clienteId)?.nome || '')}</span><span class="rp-dt">${dBR(g.at.data).slice(0, 5)}</span>
-        <span class="rp-mot">${rs.map(r => r.tipo === 'convenio' ? `<b>${esc(r.rot)}</b>` : `<b>${esc(r.rot)}</b> não recebido`).join(' · ')}</span>
+        <span class="rp-mot">${rs.map(r => r.tipo === 'convenio' ? `<span class="rp-lk" data-rp-conv="${esc(r.cvId)}" title="Ver na aba Convênios">${esc(r.rot)}</span>` : `<b>${esc(r.rot)}</b> não recebido`).join(' · ')}</span>
         <span class="rp-vc">${venc ? `vence ${dBR(venc).slice(0, 5)}` : 'em aberto'}</span>${vf ? `<span class="rp-v">${brl(sum(rs.map(r => r.valor)))}</span>` : ''}</button>`; };
     const todos = !!UI.regPendTodos, mostra = todos ? L2 : L2.slice(0, 5);
     return `<section class="rp${vf ? '' : ' rp-sv'}"><div class="rp-h"><div><b>${L2.length} ${L2.length > 1 ? 'serviços aguardando pagamento' : 'serviço aguardando pagamento'}</b><small>Ficam no topo da lista, em amarelo, em qualquer período, até o pagamento ser registrado.</small></div>${vf ? `<div class="rp-tot"><small>Total em aberto</small><b>${brl(tot)}</b></div>` : ''}</div>
