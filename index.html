@@ -463,6 +463,12 @@ tfoot td{font-weight:700;background:var(--sunk)}
 .md:focus{outline:none}
 .toast{animation:toastIn .3s var(--ease) both}
 .grab{display:none}
+/* aviso em destaque: alterações que ainda não chegaram ao banco */
+#nao-salvo{position:fixed;left:0;right:0;top:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;background:#B3261E;color:#fff;font-size:14px;line-height:1.35;box-shadow:0 4px 18px rgba(0,0,0,.3);text-align:center}
+#nao-salvo b{font-weight:800}
+#nao-salvo button{all:unset;cursor:pointer;background:#fff;color:#B3261E;font-weight:800;font-size:13px;padding:7px 14px;border-radius:999px;white-space:nowrap}
+body.com-nao-salvo{padding-top:62px}
+@media (max-width:560px){#nao-salvo{flex-wrap:nowrap;justify-content:space-between;text-align:left;font-size:12.5px;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 12px 8px}#nao-salvo button{font-size:12px;padding:7px 11px}body.com-nao-salvo{padding-top:calc(env(safe-area-inset-top,0px) + 92px)}}
 /* aviso curto: card no meio da tela (também no celular, em vez de subir de baixo) */
 .ov.ov-centro{align-items:center!important;padding:16px!important}
 .ov.ov-centro .md{max-width:420px!important;border-radius:22px!important;max-height:none;animation:pop .18s var(--ease) both}
@@ -6578,11 +6584,12 @@ function syncBadge() {
     aguardando: ['Aguardando a proprietária', 'O banco compartilhado ainda não foi iniciado. Por enquanto os dados ficam só neste aparelho.'],
     leitura: ['Somente leitura', 'Seu acesso a este link não permite gravar. Peça para ser convidado como editor.'],
     erro: ['Sem conexão', 'Não foi possível falar com o banco compartilhado. Tentando de novo…'],
+    sessao: ['Não está salvando', 'Seu acesso ao banco caiu. Entre de novo para salvar o que foi feito.'],
     local: ['Só neste aparelho', 'Os dados não são compartilhados com a equipe nesta visualização'] }[SYNC.estado];
   return `<span class="sync-b ${SYNC.estado}" title="${t[1]}"><i aria-hidden="true"></i>${t[0]}</span>`;
 }
 function syncAtualizarBadge() { document.querySelectorAll('.sync-b').forEach(el => { el.outerHTML = syncBadge(); }); }
-function syncEstado(e) { if (SYNC.estado !== e) { SYNC.estado = e; syncAtualizarBadge(); if (document.querySelector('.lg') && typeof renderLogin === 'function') renderLogin(); } }
+function syncEstado(e) { if (SYNC.estado !== e) { SYNC.estado = e; syncAtualizarBadge(); if (document.querySelector('.lg') && typeof renderLogin === 'function') renderLogin(); try { avisoNaoSalvo(); } catch (x) { } } }
 
 /* ---------- escrita ---------- */
 function escolherPacote(col, rec) {
@@ -6594,7 +6601,7 @@ function escolherPacote(col, rec) {
 }
 /* o que ainda não chegou ao banco fica guardado neste aparelho: se o app for fechado no meio do envio
    (ex.: o celular fecha o sistema ao abrir o WhatsApp), é enviado de novo quando o sistema abrir */
-const PEND_K = 'lagriff.pendentes', PEND_VALIDADE = 24 * 36e5;
+const PEND_K = 'lagriff.pendentes', PEND_VALIDADE = 30 * 864e5;   // guardado até ser enviado (30 dias de folga)
 SYNC.voo = new Map();
 let PEND_T = 0;
 function gravarPendentes() {
@@ -6604,7 +6611,9 @@ function gravarPendentes() {
     for (const [k, v] of SYNC.voo) if (!k.startsWith('meta/')) o[k] = { ...v };
     for (const [k, v] of SYNC.fila) if (!k.startsWith('meta/')) o[k] = { ...(o[k] || {}), ...v };
     if (!Object.keys(o).length) { localStorage.removeItem(PEND_K); return; }
-    const sv = JSON.stringify({ t: Date.now(), p: o }); if (sv.length < 1500000) localStorage.setItem(PEND_K, sv);
+    const sv = JSON.stringify({ t: Date.now(), p: o });
+    // sem espaço no aparelho: o que não foi salvo vale mais que a cópia para abrir rápido (ela é baixada de novo do banco)
+    try { localStorage.setItem(PEND_K, sv); } catch (e) { try { localStorage.removeItem(KEY); LOCAL_CHEIO = true; localStorage.setItem(PEND_K, sv); } catch (e2) { } }
   } catch (e) { }
 }
 const marcarPendentes = () => { if (!PEND_T) PEND_T = setTimeout(gravarPendentes, 250); };
@@ -6645,6 +6654,11 @@ async function descarregar(k) {
     const c = e && e.code;
     if (c === 'invalid_argument') { syncEstado('leitura'); toast('Seu acesso a este link é só de leitura: a alteração ficou apenas neste aparelho.', 'bad'); }
     else if (c === 'quota_exceeded') { toast('O banco compartilhado está cheio. Fale com o suporte do sistema.', 'bad'); }
+    else if (c === 'not_granted' && typeof reconectarBanco === 'function') {
+      // sistema publicado: o acesso ao banco caiu (login vencido). Nada é descartado: volta para a fila, avisa em destaque e tenta reconectar
+      const f = SYNC.fila.get(k) || {}; SYNC.fila.set(k, { ...campos, ...f }); SYNC.voo.delete(k); marcarPendentes();
+      tentarDepois = true; syncEstado('sessao'); tentarReconectar();
+    }
     else if (c === 'revoked' || c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') { syncEstado('local'); SYNC.db = null; }
     else {   // falha passageira: devolve para a fila e tenta de novo
       const f = SYNC.fila.get(k) || {}; SYNC.fila.set(k, { ...campos, ...f }); SYNC.voo.delete(k);
@@ -6655,6 +6669,50 @@ async function descarregar(k) {
     if (SYNC.fila.has(k) && SYNC.db && !tentarDepois) descarregar(k);   // falha passageira: espera o tempo acima (sem repetir sem parar)
   }
 }
+/* ---------- aviso em destaque quando algo não está sendo salvo no banco (sistema publicado) ---------- */
+SYNC.pendDesde = 0; let RECON = 0;
+const sistemaPublicado = () => typeof PROD !== 'undefined' && PROD && PROD.modo === 'equipe';
+function contarPendentes() { let n = 0; for (const m of [SYNC.fila, SYNC.voo]) for (const [k, v] of m) if (!k.startsWith('meta/') && !k.startsWith('auditoria/')) n += Object.keys(v || {}).length; return n; }
+const enviarFila = () => [...SYNC.fila.keys()].forEach(k => descarregar(k));
+function tentarReconectar() {
+  if (RECON && Date.now() - RECON < 30000) return; RECON = Date.now();
+  reconectarBanco().then(ok => { if (ok) { RECON = 0; syncEstado('aovivo'); enviarFila(); } else avisoNaoSalvo(); }).catch(() => { });
+}
+function avisoNaoSalvo() {
+  if (!sistemaPublicado()) return;
+  const n = contarPendentes(), agora = Date.now();
+  if (n && !SYNC.pendDesde) SYNC.pendDesde = agora; if (!n) SYNC.pendDesde = 0;
+  const caiu = SYNC.estado === 'sessao' || SYNC.estado === 'local';
+  if (caiu && typeof reconectarBanco === 'function') tentarReconectar();
+  const mostra = caiu || (n > 0 && (SYNC.estado === 'erro' || agora - SYNC.pendDesde > 20000));
+  let el = document.getElementById('nao-salvo');
+  if (!mostra) { if (el) el.remove(); document.body.classList.remove('com-nao-salvo'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'nao-salvo'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+  document.body.classList.add('com-nao-salvo');
+  const qt = n ? `${n} ${n > 1 ? 'alterações ainda não foram salvas' : 'alteração ainda não foi salva'}.` : 'O que for feito agora não será salvo.';
+  const html = caiu
+    ? `<span><b>Seu acesso ao banco caiu.</b> ${qt} Entre de novo para salvar. Não feche nem recarregue o app.</span><button type="button" data-ns-entrar>Entrar de novo</button>`
+    : `<span><b>Sem conexão com o banco.</b> ${qt} Não feche nem recarregue o app: o sistema está tentando de novo.</span><button type="button" data-ns-tentar>Tentar agora</button>`;
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+}
+setInterval(() => { try { avisoNaoSalvo(); } catch (e) { } }, 2000);
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-ns-tentar],[data-ns-entrar]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation();
+  if ('nsTentar' in t.dataset) { enviarFila(); if (typeof conferir === 'function') try { conferir(true); } catch (x) { } toast('Tentando salvar de novo…'); return; }
+  const em = (typeof PROD !== 'undefined' && PROD.email) || (typeof ACTOR !== 'undefined' && ACTOR && ACTOR.email) || '';
+  const ov = openModal('Entrar de novo para salvar', `<p style="margin:0 0 10px">Nada do que foi feito foi perdido: está guardado neste aparelho e vai para o banco assim que você entrar.</p>
+    <div class="form"><label class="f full">E-mail<input id="ns-em" type="email" value="${esc(em)}" ${em ? 'readonly' : ''} autocomplete="username"></label><label class="f full">Senha<input id="ns-se" type="password" autocomplete="current-password"></label></div>`,
+    `<button class="btn" data-close>Agora não</button><button class="btn pri" id="ns-ok">Entrar e salvar</button>`);
+  ov.classList.add('ov-centro'); setTimeout(() => ov.querySelector(em ? '#ns-se' : '#ns-em')?.focus(), 50);
+  ov.querySelector('#ns-ok').onclick = async () => {
+    const b = ov.querySelector('#ns-ok'); b.disabled = true;
+    const er = await entrarBancoDeNovo(ov.querySelector('#ns-em').value.trim(), ov.querySelector('#ns-se').value);
+    b.disabled = false; if (er) return toast(er, 'bad');
+    closeModal(); RECON = 0; syncEstado('aovivo'); enviarFila(); toast('Conectado de novo. Salvando o que ficou pendente…');
+  };
+}, true);
+// fechar ou recarregar com alteração ainda não salva: o navegador pergunta antes
+window.addEventListener('beforeunload', e => { if (sistemaPublicado() && contarPendentes() > 0) { gravarPendentes(); e.preventDefault(); e.returnValue = ''; } });
 /* chamado em toda gravação: envia só o que mudou desde a última sincronização.
    A conferência é feita em partes pequenas (alguns milhares de registros por vez),
    devolvendo a tela ao usuário entre uma parte e outra: com um ano de dados o
@@ -12538,6 +12596,19 @@ async function entrarNoBanco(email, senha) {
   try { const { error } = await PROD.sb.auth.signInWithPassword({ email, password: senha }); return error || null; }
   catch (e) { return e; }
 }
+/* acesso ao banco caiu (login vencido): renova sem perder nada; se não der, a pessoa entra de novo pelo aviso em destaque */
+window.reconectarBanco = async () => {
+  try { const { data, error } = await PROD.sb.auth.refreshSession(); if (error || !data || !data.session) return false; }
+  catch (e) { return false; }
+  const r = await rpcProd('eh_estudio');
+  return r.erro ? true : r.data === true;
+};
+window.entrarBancoDeNovo = async (email, senha) => {
+  if (!email || !senha) return 'Informe o e-mail e a senha.';
+  const er = await entrarNoBanco(email, senha);
+  if (!er) { PROD.email = String(email).toLowerCase(); const r = await rpcProd('eh_estudio'); return r.erro || r.data === true ? '' : 'Esta conta não tem acesso ao sistema do salão.'; }
+  return semRede(er) ? 'Sem internet no momento. Tente de novo em instantes.' : 'E-mail ou senha incorretos.';
+};
 async function rpcProd(nome, args) {
   try { const { data, error } = await PROD.sb.rpc(nome, args); return error ? { erro: error } : { data }; } catch (e) { return { erro: e }; }
 }
