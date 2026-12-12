@@ -8911,14 +8911,17 @@ function rebind(ov) { const fnb = rebindFns.get(ov); if (fnb) fnb(); }
 
 /* ---------- período ---------- */
 function periodo() {
+  if (UI.per === 'mesant' && UI.route !== 'comissoes') UI.per = 'mes';   // "Mês anterior" só existe em Minhas comissões
   if (UI.per === 'dia') return [TODAY, TODAY];
   if (UI.per === 'semana') { const w = UI.route === 'comissoes' ? semanaTrabalho(TODAY) : weekStart(TODAY); return [w, addDays(w, 6)]; }   // em Minhas comissões a semana é a do fechamento: sábado a sexta
   if (UI.per === 'mes') { const d = fromIso(TODAY); return [iso(new Date(d.getFullYear(), d.getMonth(), 1)), iso(new Date(d.getFullYear(), d.getMonth() + 1, 0))]; }
+  if (UI.per === 'mesant') { const d = fromIso(TODAY); return [iso(new Date(d.getFullYear(), d.getMonth() - 1, 1)), iso(new Date(d.getFullYear(), d.getMonth(), 0))]; }
   return [UI.perIni, UI.perFim < UI.perIni ? UI.perIni : UI.perFim];
 }
 function perBar() {
   const [i, f] = periodo();
-  return `<div class="bar"><div class="seg">${[['dia', 'Hoje'], ['semana', 'Semana'], ['mes', 'Mês'], ['custom', 'Período']].map(([k, t]) => `<button data-per="${k}" class="${UI.per === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+  // em Minhas comissões também há "Mês anterior" (o mês do convênio que o salão recebe no dia 10)
+  return `<div class="bar"><div class="seg">${[['dia', 'Hoje'], ['semana', 'Semana'], ['mes', 'Mês'], ...(UI.route === 'comissoes' ? [['mesant', 'Mês anterior']] : []), ['custom', 'Período']].map(([k, t]) => `<button data-per="${k}" class="${UI.per === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   ${UI.per === 'custom' ? `<input type="date" id="per-i" value="${UI.perIni}" aria-label="Data inicial"><input type="date" id="per-f" value="${UI.perFim}" aria-label="Data final">` : `<span class="muted small">${dBR(i)}${i !== f ? ' a ' + dBR(f) : ''}</span>`}</div>`;
 }
 const funcOpts = (v, todos = 'Todos os funcionários') => opt([['', todos], ...DB.funcionarios.filter(f => !f.excluido).slice().sort((a, b) => abc(a.nome, b.nome)).map(f => [f.id, f.nome + (f.ativo ? '' : ' (inativo)')])], v);
@@ -11700,11 +11703,10 @@ function pdfCaixa() {
 
 /* Minhas comissões · Mês: o mês do convênio (vira no 28, vence no 10) e quanto o convênio paga de comissão nas parcelas desse mês */
 function convMesHTML() {
-  const off = UI.cvmOff || 0, base = competenciaConv(TODAY), comp = somaMeses(base + '-01', off).slice(0, 7), c = comissaoConvenioDoMes(DB, ACTOR, comp, ACTOR.funcId);
+  const off = UI.per === 'mesant' ? -1 : 0, base = competenciaConv(TODAY), comp = somaMeses(base + '-01', off).slice(0, 7), c = comissaoConvenioDoMes(DB, ACTOR, comp, ACTOR.funcId);
   const nomeMes = MESES[+comp.slice(5, 7) - 1], d5 = x => dBR(x).slice(0, 5);
   return `<section class="panel cvm"><div class="cvm-h"><div><div class="sec" style="margin:0">Convênio de ${nomeMes}${comp.slice(0, 4) !== TODAY.slice(0, 4) ? ' de ' + comp.slice(0, 4) : ''}</div>
-      <div class="muted small">Serviços de ${d5(c.ini)} a ${d5(c.fim)} (o mês do convênio vira no dia ${CONV_VIRA}) · o convênio paga em <b>${dBR(c.venc)}</b></div></div>
-      <div class="seg"><button type="button" data-cvm="-1" class="${off === -1 ? 'on' : ''}">Mês anterior</button><button type="button" data-cvm="0" class="${off === 0 ? 'on' : ''}">Mês atual</button></div></div>
+      <div class="muted small">Serviços de ${d5(c.ini)} a ${d5(c.fim)} (o mês do convênio vira no dia ${CONV_VIRA}) · o convênio paga em <b>${dBR(c.venc)}</b></div></div></div>
     <div class="grid g4">${kpi(`Comissão das parcelas de ${d5(c.venc)}`, brl(c.total), c.itens.length ? `${c.itens.length} parcela(s) de convênio` : 'nenhuma parcela neste mês', 'info')}${kpi('A liberar', brl(c.aLiberar), 'quando o convênio pagar', 'warn')}${kpi('Já liberada', brl(c.liberado), 'parcelas já pagas pelo convênio', 'ok')}${kpi('Dos serviços deste mês', brl(c.desteMes), c.anteriores ? `+${brl(c.anteriores)} de parcelas de meses anteriores` : 'primeira parcela ou à vista')}</div>
     ${c.itens.length ? `<div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Serviço</th><th>Parcela</th><th class="r">Comissão da parcela</th><th>Situação</th></tr></thead><tbody>
       ${c.itens.map(i => `<tr ${i.r.at.saldo ? '' : `class="click" data-at-open="${i.r.at.id}"`}><td class="code">${i.r.at.codigo}</td><td>${dBR(i.r.p.data)}</td><td>${esc(SV(i.r.at.servicoId)?.nome)}</td><td>${i.q.de > 1 ? `${i.q.n}ª de ${i.q.de}` : 'à vista'}</td><td class="r b">${brl(i.comissao)}</td><td>${i.aLiberar <= 0 ? pill('Liberada', 'ok') : i.liberado > 0 ? pill('Parte liberada', 'info') : (c.venc < TODAY ? pill('Convênio ainda não pagou', 'bad') : pill(`A liberar em ${d5(c.venc)}`, 'warn'))}</td></tr>`).join('')}</tbody></table></div>` : ''}
@@ -11718,11 +11720,11 @@ function pgComissoes() {
   return `
   <div class="ph"><div><h1>Minhas comissões</h1><p>Só os seus dados. A comissão de convênio é liberada parcela por parcela, conforme o convênio paga (todo dia 10).</p></div><div class="act">${perBar()}</div></div>
   <div class="stack">
+    ${UI.per === 'mes' || UI.per === 'mesant' ? convMesHTML() : ''}
     ${painelMetas('prof')}
     ${saldoDevedor(DB, ACTOR.funcId) > 0 ? `<div class="note warn">Você tem <b>${brl(saldoDevedor(DB, ACTOR.funcId))}</b> de adiantamento em aberto. Esse valor é descontado das próximas comissões fechadas. <a href="#" data-extrato="${ACTOR.funcId}">Ver extrato</a></div>` : ''}
     <div class="grid g4">${kpi('Calculada', brl(sum(L.map(r => r.comissao))))}${kpi('Pix e cartão a receber', brl(sum(pc.map(r => r.aPagar))), '', 'warn')}${kpi('Paga', brl(sum(L.map(r => r.pago))), '', 'ok')}${(() => { const bq = cv.map(r => bloqueioConvenio(r)), fut = sum(bq.map(b => b.futuro));
       return kpi(`Convênio a liberar em ${dBR(proximoPagamentoConv()).slice(0, 5)}`, brl(sum(bq.map(b => b.agora))), fut > 0 ? `só a parcela deste mês · +${brl(fut)} nos próximos meses` : 'quando o convênio pagar', 'warn'); })()}${kpi('Convênio liberada', brl(sum(cv.map(r => r.liberado))), '', 'info')}</div>
-    ${UI.per === 'mes' ? convMesHTML() : ''}
     ${L.length ? `<div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Serviço</th><th>Forma</th>${veFaturamento() ? '<th class="r">Valor</th>' : ''}<th class="r">Comissão</th><th class="r">Liberada</th><th class="r">A liberar</th><th class="r">Paga</th><th>Situação</th></tr></thead><tbody>
     ${L.sort((a, b) => b.p.data.localeCompare(a.p.data)).map(r => { const bq = r.o.tipo === 'convenio' ? bloqueioConvenio(r) : null; return `<tr ${r.at.saldo ? '' : `class="click" data-at-open="${r.at.id}"`}><td class="code">${r.at.codigo}</td><td>${dBR(r.p.data)}</td><td>${esc(SV(r.at.servicoId)?.nome)}</td><td>${FORMAS[r.p.forma] || (r.p.saldo ? 'Saldo (pago antes)' : '')}${r.p.forma === 'convenio' && (r.p.nParcelas || 1) > 1 ? ` ${r.p.nParcelas}x` : ''}</td>${veFaturamento() ? `<td class="r">${brl(r.p.valor)}</td>` : ''}<td class="r b">${brl(r.comissao)}</td><td class="r">${brl(r.liberado)}</td><td class="r">${bq && r.bloqueado > 0 ? `${brl(bq.agora)}${bq.futuro > 0 ? `<div class="muted small">+${brl(bq.futuro)} nos próximos meses</div>` : ''}${bq.venc ? `<div class="muted small">${bq.parcela ? bq.parcela + ' · ' : ''}vence ${dBR(bq.venc).slice(0, 5)}</div>` : ''}` : brl(r.bloqueado)}</td><td class="r">${brl(r.pago)}</td><td>${pill(...situacaoComissao(r))}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="panel">${empty('Nenhuma comissão no período', 'Troque o período acima.')}</div>`}
   </div>`;
