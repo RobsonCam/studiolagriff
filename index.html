@@ -1938,6 +1938,22 @@ function parcelasConvenio(p, hoje = TODAY) {
     return { n: i + 1, de: n, vencimento, valor, pago, aberto: valor - pago, situacao: pago >= valor ? 'paga' : vencimento < hoje ? 'vencida' : 'aberta' };
   });
 }
+/* próximo dia de pagamento dos convênios (dia 10): até o dia 10 é o deste mês; depois, o do mês seguinte */
+const proximoPagamentoConv = (hoje = TODAY) => { const d = fromIso(hoje); return d.getDate() <= CONV_VENCE ? iso(new Date(d.getFullYear(), d.getMonth(), CONV_VENCE)) : iso(new Date(d.getFullYear(), d.getMonth() + 1, CONV_VENCE)); };
+/* comissão de convênio ainda bloqueada, separada por parcela do convênio:
+   agora  = parte das parcelas que vencem até o próximo dia de pagamento (inclui as atrasadas) — é o que pode ser liberado agora
+   futuro = parte das parcelas dos meses seguintes (só libera quando cada uma for paga) */
+function bloqueioConvenio(r, hoje = TODAY) {
+  const bloq = Math.max(0, r.bloqueado || 0), p = r.p;
+  if (!bloq || !p || p.forma !== 'convenio') return { agora: bloq, futuro: 0, venc: '', parcela: '' };
+  const tot = totalConv(p), prox = proximoPagamentoConv(hoje), qs = parcelasConvenio(p, hoje);
+  if (!tot || qs.length <= 1) return { agora: qs[0] && qs[0].vencimento > prox ? 0 : bloq, futuro: qs[0] && qs[0].vencimento > prox ? bloq : 0, venc: qs[0]?.vencimento || '', parcela: '' };
+  let ag = 0, ab = 0; const abertas = qs.filter(q => q.aberto > 0);
+  for (const q of qs) { const c = r.comissao * q.aberto / tot; ab += c; if (q.vencimento <= prox) ag += c; }
+  const agora = ab > 0 ? Math.min(bloq, Math.round(bloq * ag / ab)) : 0;
+  const prim = abertas[0];
+  return { agora, futuro: bloq - agora, venc: prim ? prim.vencimento : '', parcela: prim ? `${prim.n}ª de ${prim.de}` : '' };
+}
 /* tudo o que a cliente deve no convênio: parcelas vencidas (bloqueiam novo convênio) e a vencer */
 function pendenciasCliente(S, clienteId, hoje = TODAY) {
   const ats = new Map(S.atendimentos.filter(x => x.clienteId === clienteId && x.status === 'concluido').map(x => [x.id, x]));
@@ -6216,6 +6232,16 @@ function runTests() {
     const depois = !!envioAnterior(S, 'agw1', 'confirmacao');
     return (n === 1 && antes && !depois) || JSON.stringify({ n, antes, depois });
   });
+  T('Comissão de convênio parcelado: bloqueada "agora" é só a parcela do próximo dia 10; o resto fica para os meses seguintes', () => {
+    const p = { forma: 'convenio', valor: 30000, acrescimo: 0, acertado: 0, nParcelas: 3, data: '2026-12-05' };
+    const r = { p, comissao: 15000, bloqueado: 15000 };
+    const b1 = bloqueioConvenio(r, '2026-12-12');                 // 1ª vence 10/01: 1/3 agora
+    const b0 = bloqueioConvenio(r, '2026-12-01');                 // antes do dia 10 de dezembro: nada vence até 10/12
+    const p2 = { ...p, acertado: 10000 }, b2 = bloqueioConvenio({ p: p2, comissao: 15000, bloqueado: 10000 }, '2027-01-12');   // 1ª paga: a 2ª (10/02) é a de agora
+    const um = bloqueioConvenio({ p: { ...p, nParcelas: 1 }, comissao: 15000, bloqueado: 15000 }, '2026-12-12');
+    return (b1.agora === 5000 && b1.futuro === 10000 && b0.agora === 0 && b2.agora === 5000 && b2.futuro === 5000 && um.agora === 15000)
+      || JSON.stringify({ b1, b0, b2, um });
+  });
   T('Cliente que confirma pelo link duas vezes não repete a confirmação no histórico; depois de pedir para remarcar, confirma de novo', () => {
     const S = seedBase(), x = { id: 'agx1', clienteId: 'k1', funcId: S.funcionarios[0].id, servicoId: 's1', data: addDays(TODAY, 1), inicio: '10:00', fim: '11:00', status: 'aguardando', historico: [] }; S.agendamentos.push(x);
     const tk = garantirTokenAg(S, x), n = () => x.historico.filter(h => h.texto === 'Presença confirmada pela cliente').length;
@@ -9422,7 +9448,8 @@ function pgPainelFunc() {
     <div class="grid g4">
       ${kpi('Pix e cartão a receber', brl(sum(pc.map(r => r.aPagar))), 'comissão liberada, ainda não paga', 'warn')}
       ${kpi('Comissões já pagas', brl(sum(L.map(r => r.pago))), `${pgs.length} pagamento(s)`, 'ok')}
-      ${kpi('Convênio bloqueada', brl(sum(cv.map(r => r.bloqueado))), 'aguardando acerto do convênio', 'warn')}
+      ${(() => { const bq = cv.map(r => bloqueioConvenio(r)), fut = sum(bq.map(b => b.futuro));
+        return kpi(`Convênio a liberar em ${dBR(proximoPagamentoConv()).slice(0, 5)}`, brl(sum(bq.map(b => b.agora))), fut > 0 ? `parcela do convênio deste mês · +${brl(fut)} nas parcelas dos próximos meses` : 'quando o convênio pagar', 'warn'); })()}
       ${kpi('Convênio liberada', brl(sum(cv.map(r => r.liberado))), 'após acerto confirmado', 'info')}
     </div>
     <div class="grid g2">
@@ -11646,13 +11673,14 @@ function pgComissoes() {
   const L = linhasObrig(DB, ACTOR, { ini, fim });
   const pc = L.filter(r => r.o.tipo === 'pix_cartao'), cv = L.filter(r => r.o.tipo === 'convenio');
   return `
-  <div class="ph"><div><h1>Minhas comissões</h1><p>Só os seus dados. Convênio fica bloqueado até o salão receber o acerto.</p></div><div class="act">${perBar()}</div></div>
+  <div class="ph"><div><h1>Minhas comissões</h1><p>Só os seus dados. A comissão de convênio é liberada parcela por parcela, conforme o convênio paga (todo dia 10).</p></div><div class="act">${perBar()}</div></div>
   <div class="stack">
     ${painelMetas('prof')}
     ${saldoDevedor(DB, ACTOR.funcId) > 0 ? `<div class="note warn">Você tem <b>${brl(saldoDevedor(DB, ACTOR.funcId))}</b> de adiantamento em aberto. Esse valor é descontado das próximas comissões fechadas. <a href="#" data-extrato="${ACTOR.funcId}">Ver extrato</a></div>` : ''}
-    <div class="grid g4">${kpi('Calculada', brl(sum(L.map(r => r.comissao))))}${kpi('Pix e cartão a receber', brl(sum(pc.map(r => r.aPagar))), '', 'warn')}${kpi('Paga', brl(sum(L.map(r => r.pago))), '', 'ok')}${kpi('Convênio bloqueada', brl(sum(cv.map(r => r.bloqueado))), '', 'warn')}${kpi('Convênio liberada', brl(sum(cv.map(r => r.liberado))), '', 'info')}</div>
-    ${L.length ? `<div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Serviço</th><th>Forma</th>${veFaturamento() ? '<th class="r">Valor</th>' : ''}<th class="r">Comissão</th><th class="r">Liberada</th><th class="r">Bloqueada</th><th class="r">Paga</th><th>Situação</th></tr></thead><tbody>
-    ${L.sort((a, b) => b.p.data.localeCompare(a.p.data)).map(r => `<tr ${r.at.saldo ? '' : `class="click" data-at-open="${r.at.id}"`}><td class="code">${r.at.codigo}</td><td>${dBR(r.p.data)}</td><td>${esc(SV(r.at.servicoId)?.nome)}</td><td>${FORMAS[r.p.forma] || (r.p.saldo ? 'Saldo (pago antes)' : '')}</td>${veFaturamento() ? `<td class="r">${brl(r.p.valor)}</td>` : ''}<td class="r b">${brl(r.comissao)}</td><td class="r">${brl(r.liberado)}</td><td class="r">${brl(r.bloqueado)}</td><td class="r">${brl(r.pago)}</td><td>${pill(...situacaoComissao(r))}</td></tr>`).join('')}</tbody></table></div>` : `<div class="panel">${empty('Nenhuma comissão no período', 'Troque o período acima.')}</div>`}
+    <div class="grid g4">${kpi('Calculada', brl(sum(L.map(r => r.comissao))))}${kpi('Pix e cartão a receber', brl(sum(pc.map(r => r.aPagar))), '', 'warn')}${kpi('Paga', brl(sum(L.map(r => r.pago))), '', 'ok')}${(() => { const bq = cv.map(r => bloqueioConvenio(r)), fut = sum(bq.map(b => b.futuro));
+      return kpi(`Convênio a liberar em ${dBR(proximoPagamentoConv()).slice(0, 5)}`, brl(sum(bq.map(b => b.agora))), fut > 0 ? `só a parcela deste mês · +${brl(fut)} nos próximos meses` : 'quando o convênio pagar', 'warn'); })()}${kpi('Convênio liberada', brl(sum(cv.map(r => r.liberado))), '', 'info')}</div>
+    ${L.length ? `<div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Serviço</th><th>Forma</th>${veFaturamento() ? '<th class="r">Valor</th>' : ''}<th class="r">Comissão</th><th class="r">Liberada</th><th class="r">A liberar</th><th class="r">Paga</th><th>Situação</th></tr></thead><tbody>
+    ${L.sort((a, b) => b.p.data.localeCompare(a.p.data)).map(r => { const bq = r.o.tipo === 'convenio' ? bloqueioConvenio(r) : null; return `<tr ${r.at.saldo ? '' : `class="click" data-at-open="${r.at.id}"`}><td class="code">${r.at.codigo}</td><td>${dBR(r.p.data)}</td><td>${esc(SV(r.at.servicoId)?.nome)}</td><td>${FORMAS[r.p.forma] || (r.p.saldo ? 'Saldo (pago antes)' : '')}${r.p.forma === 'convenio' && (r.p.nParcelas || 1) > 1 ? ` ${r.p.nParcelas}x` : ''}</td>${veFaturamento() ? `<td class="r">${brl(r.p.valor)}</td>` : ''}<td class="r b">${brl(r.comissao)}</td><td class="r">${brl(r.liberado)}</td><td class="r">${bq && r.bloqueado > 0 ? `${brl(bq.agora)}${bq.futuro > 0 ? `<div class="muted small">+${brl(bq.futuro)} nos próximos meses</div>` : ''}${bq.venc ? `<div class="muted small">${bq.parcela ? bq.parcela + ' · ' : ''}vence ${dBR(bq.venc).slice(0, 5)}</div>` : ''}` : brl(r.bloqueado)}</td><td class="r">${brl(r.pago)}</td><td>${pill(...situacaoComissao(r))}</td></tr>`; }).join('')}</tbody></table></div>` : `<div class="panel">${empty('Nenhuma comissão no período', 'Troque o período acima.')}</div>`}
   </div>`;
 }
 
