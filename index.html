@@ -57,6 +57,18 @@
 .fa-it-h{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:900;font-size:19px}
 .fa-btn{font:inherit;font-size:18px;font-weight:700;border:2px solid var(--fa-brown);background:#FFFFFF;color:var(--fa-brown);border-radius:14px;padding:14px 18px;min-height:56px;cursor:pointer;width:100%}
 .fa-btn.fa-leve{width:auto;min-height:44px;padding:8px 14px;font-size:16px;border-color:var(--fa-line);color:var(--fa-txt)}
+/* página de confirmação: lista dos horários e botões, sem nada encostado ou cortado */
+.cf-lista{list-style:none;margin:0;padding:18px 0 0;border-top:2px solid #E2D9CB;display:flex;flex-direction:column;gap:10px}
+.cf-item{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:#FFF8EA;border:1.5px solid #EFD08C;min-width:0}
+.cf-h{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:64px;padding:8px 10px;border-radius:12px;background:var(--fa-brown,#2B1E14);color:#F3D58A;line-height:1.1}
+.cf-h b{font-size:18px;font-variant-numeric:tabular-nums}.cf-h small{font-size:12px;opacity:.85;margin-top:3px;white-space:nowrap}
+.cf-s{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cf-s b{font-size:17px;line-height:1.25;color:var(--fa-ink,#2B1E14);overflow-wrap:anywhere}.cf-s small{font-size:15px;color:var(--fa-txt,#5b4a3a)}
+.cf-ja{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:#EAF4EC;color:#1E5B33;font-size:15px;line-height:1.4;text-align:center}
+.cf-acoes{display:flex;flex-direction:column;gap:12px;margin-top:24px}
+.cf-acoes .fa-enviar,.cf-acoes .fa-btn{margin:0;text-align:center;line-height:1.25;white-space:normal}
+.cf-nota{margin-top:16px!important;font-size:15px}
+@media (max-width:380px){.cf-item{gap:10px;padding:12px}.cf-h{min-width:56px;padding:6px 8px}.cf-h b{font-size:16px}.cf-s b{font-size:16px}}
 .fa-tot{display:flex;flex-direction:column;gap:2px;padding:16px 18px;border-radius:16px;background:#FFF1D2;border:2px solid #EFD08C;font-size:18px;color:var(--fa-ink)}
 .fa-tot b{font-size:22px}
 .fa-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -2500,7 +2512,7 @@ function salvarConfigWhatsApp(S, a, d) {
    horário novo pede mensagem nova. Devolve o contato ou null. */
 function envioAnterior(S, agId, modeloId) {
   const ag = S.agendamentos.find(x => x.id === agId); if (!ag || !modeloId) return null;
-  const g = grupoDe(S, ag), ids = new Set(g.map(y => y.id)), nome = (S.config.whatsapp.modelos.find(m => m.id === modeloId) || {}).nome;
+  const g = diaDe(S, ag), ids = new Set(g.map(y => y.id)), nome = (S.config.whatsapp.modelos.find(m => m.id === modeloId) || {}).nome;
   const reag = Math.max(0, ...g.flatMap(y => y.historico || []).filter(h => /^Reagendado/.test(h.texto || '')).map(h => parseStamp(h.quando)));
   return (S.contatos || []).filter(c => !c.dispensado && c.agendamentoId && ids.has(c.agendamentoId) && (c.modeloId === modeloId || (nome && c.modelo === nome)) && parseStamp(c.quando) >= reag)
     .sort((p, q) => parseStamp(q.quando) - parseStamp(p.quando))[0] || null;
@@ -2971,6 +2983,8 @@ function waRodape(nome, numero) {
   const n = nomeCurto(nome); if (!n && !numero) return '';
   return `${n}${numero ? `${n ? ' · ' : ''}Atendimento nº ${numero}` : ''}`;
 }
+/* todos os horários em aberto da mesma cliente no mesmo dia (marcados juntos ou separados): uma confirmação e um lembrete só */
+const diaDe = (S, ag) => !ag ? [] : !ag.clienteId ? grupoDe(S, ag) : S.agendamentos.filter(x => x.clienteId === ag.clienteId && x.data === ag.data && (x.id === ag.id || ABERTOS.includes(x.status))).sort((p, q) => (p.inicio + p.id).localeCompare(q.inicio + q.id));
 const grupoDe = (S, ag) => ag && ag.grupo ? S.agendamentos.filter(x => x.grupo === ag.grupo).sort((p, q) => (p.inicio + p.id).localeCompare(q.inicio + q.id)) : (ag ? [ag] : []);
 function salvarAgendamentoGrupo(S, a, d) {
   if (!d.clienteId) throw new Error('Escolha o cliente.');
@@ -4643,8 +4657,10 @@ function salvarRegras(S, a, d) {
 
 /* ---------- confirmação de horário ---------- */
 const tokenAg = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
-function garantirTokenAg(S, ag) { const g = grupoDe(S, ag); const tk = g.find(x => x.tk)?.tk || ag.tk || tokenAg(); g.forEach(x => { x.tk = tk; }); return tk; }
-const agsPorToken = (S, tk) => tk ? S.agendamentos.filter(x => x.tk === tk) : [];
+function garantirTokenAg(S, ag) { const g = diaDe(S, ag); const tk = g.find(x => x.tk)?.tk || ag.tk || tokenAg(); g.forEach(x => { x.tk = tk; }); return tk; }
+// o link vale para o dia inteiro da cliente: mesmo os serviços marcados separados (com outro link) entram
+const agsPorToken = (S, tk) => { const b = tk ? S.agendamentos.filter(x => x.tk === tk) : []; if (!b.length) return []; const ids = new Set(); const out = [];
+  for (const x of b) for (const y of diaDe(S, x)) if (!ids.has(y.id)) { ids.add(y.id); out.push(y); } for (const x of b) if (!ids.has(x.id)) { ids.add(x.id); out.push(x); } return out; };
 /* a cliente confirma pelo link (sem login): confirma todos os serviços do atendimento */
 function confirmarPeloLink(S, tk, resposta) {
   const ags = agsPorToken(S, String(tk || '').trim()).filter(x => ABERTOS.includes(x.status));
@@ -4665,7 +4681,7 @@ function confirmarPeloLink(S, tk, resposta) {
 function respostaConfirmacao(S, a, agId, resposta) {
   const ag = S.agendamentos.find(x => x.id === agId); if (!ag) throw new Error('Agendamento não encontrado.');
   if (!podeAgendarPara(S, a, ag.funcId)) throw new Error('Sem permissão para alterar este horário.');
-  const g = grupoDe(S, ag).filter(x => ABERTOS.includes(x.status));
+  const g = diaDe(S, ag).filter(x => ABERTOS.includes(x.status));
   return (g.length > 1 ? fn => transacao(S, fn) : fn => fn())(() => g.map(x => {
     if (resposta === 'confirmar') { delete x.remarcar; return mudarStatusAgendamento(S, a, x.id, x.status === 'aguardando' ? 'confirmado' : x.status); }
     if (resposta === 'remarcado') { delete x.remarcar; x.historico.push({ quando: stamp(), usuario: a.nome, texto: 'Pedido de remarcar resolvido' }); return x.id; }
@@ -4677,8 +4693,10 @@ function pendenciasConfirmacao(S, hoje = TODAY) {
   const R = S.config.regras || REGRAS_PADRAO(), lim = addDays(hoje, Math.max(R.confirmacao.diasAntes, 0));
   const vistos = new Set(), confirmar = [], remarcar = [];
   S.agendamentos.filter(x => ABERTOS.includes(x.status) && x.data >= hoje).sort((p, q) => (p.data + p.inicio).localeCompare(q.data + q.inicio)).forEach(x => {
-    const k = x.grupo || x.id; if (vistos.has(k)) return; vistos.add(k);
-    if (x.remarcar || grupoDe(S, x).some(y => y.remarcar)) remarcar.push(x);
+    const k = x.clienteId ? x.clienteId + '|' + x.data : (x.grupo || x.id); if (vistos.has(k)) return; vistos.add(k);
+    const dia = diaDe(S, x);
+    if (dia.some(y => y.remarcar)) remarcar.push(x);
+    else if (dia.some(y => y.status === 'aguardando') && x.status !== 'aguardando') { const y = dia.find(z => z.status === 'aguardando'); if (R.confirmacao.ativo ? (y.data <= lim && !y.pacoteVendaId) : true) confirmar.push(y); }
     else if (x.status === 'aguardando' && R.confirmacao.ativo && x.data <= lim && !x.pacoteVendaId) confirmar.push(x);
     else if (x.status === 'aguardando' && !R.confirmacao.ativo) confirmar.push(x);
   });
@@ -5094,7 +5112,8 @@ function confirmacoesPublicas(S, hoje = TODAY) {
   for (const x of S.agendamentos) {
     if (!x.tk || x.data < hoje || x.data > addDays(hoje, 45)) continue;
     const o = out[x.tk] || (out[x.tk] = { agendamentos: [], clientes: [] });
-    o.agendamentos.push(agPublico(x));
+    // o link mostra todos os horários da cliente naquele dia (com o mesmo link, para a página achar)
+    for (const y of diaDe(S, x)) if (!o.agendamentos.some(z => z.id === y.id)) o.agendamentos.push({ ...agPublico(y), tk: x.tk });
     if (!o.clientes.some(c => c.id === x.clienteId)) { const c = S.clientes.find(k => k.id === x.clienteId); if (c) o.clientes.push({ id: c.id, nome: c.nome.split(' ')[0], telefone: '' }); }
   }
   return out;
@@ -6271,6 +6290,20 @@ function runTests() {
     const com = S.obrigacoes.find(o => o.atendimentoId === at.id).comissao;
     return (a1.itens.length === 1 && a1.itens[0].q.n === 1 && a1.total === Math.round(com / 3) && a1.desteMes === a1.total && a2.itens[0]?.q.n === 2 && a2.anteriores === a2.total)
       || JSON.stringify({ n1: a1.itens.length, t1: a1.total, com, n2: a2.itens[0]?.q.n });
+  });
+  T('Vários serviços da cliente no mesmo dia (marcados separados): uma confirmação, um link e um envio valem para todos', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0'), f = S.funcionarios[0].id, dia = addDays(TODAY, 1);
+    const mk = (id, ini, fim) => { const x = { id, clienteId: 'k1', funcId: f, servicoId: 's1', data: dia, inicio: ini, fim, status: 'aguardando', historico: [] }; S.agendamentos.push(x); return x; };
+    const a = mk('agd1', '14:00', '14:40'), b = mk('agd2', '15:00', '15:30'), c = mk('agd3', '16:00', '16:30'); c.tk = 'tkantigo1';   // c já tinha link próprio
+    const outro = { id: 'agd9', clienteId: 'k2', funcId: f, servicoId: 's1', data: dia, inicio: '14:00', fim: '15:00', status: 'aguardando', historico: [] }; S.agendamentos.push(outro);
+    S.config.regras = { ...(S.config.regras || REGRAS_PADRAO()), confirmacao: { ...((S.config.regras || REGRAS_PADRAO()).confirmacao), ativo: true, diasAntes: 2 } };
+    const pend = pendenciasConfirmacao(S).confirmar.filter(x => x.clienteId === 'k1').length;
+    const tk = garantirTokenAg(S, a), pub = confirmacoesPublicas(S)[tk].agendamentos.map(x => x.id).sort().join(',');
+    S.config.whatsapp.ativo = true; registrarContatoWhatsApp(S, d, { clienteId: 'k1', modeloId: 'confirmacao', agendamentoId: 'agd1' });
+    const envB = !!envioAnterior(S, 'agd2', 'confirmacao');
+    confirmarPeloLink(S, 'tkantigo1', 'confirmar');                       // o link antigo de um deles confirma o dia todo
+    return (pend === 1 && pub === 'agd1,agd2,agd3' && envB && [a, b, c].every(x => x.status === 'confirmado') && outro.status === 'aguardando')
+      || JSON.stringify({ pend, pub, envB, st: [a, b, c, outro].map(x => x.status) });
   });
   T('Cliente que confirma pelo link duas vezes não repete a confirmação no histórico; depois de pedir para remarcar, confirma de novo', () => {
     const S = seedBase(), x = { id: 'agx1', clienteId: 'k1', funcId: S.funcionarios[0].id, servicoId: 's1', data: addDays(TODAY, 1), inicio: '10:00', fim: '11:00', status: 'aguardando', historico: [] }; S.agendamentos.push(x);
@@ -7523,7 +7556,7 @@ function renderPublico() {
 function corpoConfirmacao(cat) {
   const ags = agsPorToken(DB, UI.cfTk).filter(x => !INATIVOS.includes(x.status)).sort((p, q) => p.inicio.localeCompare(q.inicio));
   const c = ags[0] ? DB.clientes.find(k => k.id === ags[0].clienteId) : null, wa = waTelefone(DB.config.whatsapp.numeroSalao || '');
-  const linhas = ags.map(x => `<div class="fa-tot" style="margin:0"><b>${esc(DB.servicos.find(s => s.id === x.servicoId)?.nome || '')}</b><span>${x.inicio} às ${x.fim} · com ${esc((DB.funcionarios.find(f => f.id === x.funcId)?.nome || '').split(' ')[0])}</span></div>`).join('');
+  const linhas = ags.map(x => `<li class="cf-item"><div class="cf-h"><b>${x.inicio}</b><small>até ${x.fim}</small></div><div class="cf-s"><b>${esc(DB.servicos.find(s => s.id === x.servicoId)?.nome || '')}</b><small>com ${esc((DB.funcionarios.find(f => f.id === x.funcId)?.nome || '').split(' ')[0])}</small></div></li>`).join('');
   if (UI.cfOk) { const conf = UI.cfOk.resposta === 'confirmar', msg = conf ? '' : `Olá! Sou ${c?.nome || ''} e preciso remarcar meu horário de ${dBR(ags[0]?.data || TODAY)} às ${ags[0]?.inicio || ''}.`;
     return `<div class="fa-ok"><div class="fa-check" aria-hidden="true">✓</div><h2>${conf ? 'Presença confirmada!' : 'Pedido para remarcar enviado'}</h2>
       <p>${conf ? `Te esperamos <b>${ags[0] ? dataCurta(ags[0].data) + ' às ' + ags[0].inicio : ''}</b>.` : 'O estúdio vai falar com você pelo WhatsApp para escolher outro dia e horário.'}</p>
@@ -7531,12 +7564,12 @@ function corpoConfirmacao(cat) {
   if (!ags.length || UI.cfErro) return `<div class="fa-ok"><h2>Não encontramos este horário</h2><p>${esc(UI.cfErro || 'O link pode ter mudado porque o horário foi alterado ou cancelado.')}</p>${wa ? `<a class="fa-enviar" href="${esc(waLink(wa, 'Olá! Quero confirmar meu horário.'))}" target="_blank" rel="noopener">${icon('wa')}<span>Falar com o estúdio</span></a>` : ''}</div>`;
   const ja = ags.every(x => x.status !== 'aguardando');
   return `<h1 class="fa-titulo">Olá, ${esc((c?.nome || '').split(' ')[0])}!</h1>
-    <p class="fa-sub">Seu horário está marcado para <b>${dataCurta(ags[0].data)}</b>.</p>
-    <section class="fa-bloco" style="gap:10px">${linhas}</section>
-    ${ja ? '<p class="fa-nota" style="margin-bottom:10px">Este horário já está confirmado. Se precisar mudar, toque em "Preciso remarcar".</p>' : ''}
-    <button class="fa-enviar" type="button" data-cf="confirmar">Confirmar presença</button>
-    <button class="fa-btn" type="button" data-cf="remarcar" style="margin-top:10px">Preciso remarcar</button>
-    <p class="fa-nota">Não precisa de senha nem cadastro.</p>`;
+    <p class="fa-sub">${ags.length > 1 ? `Seus ${ags.length} horários estão marcados para` : 'Seu horário está marcado para'} <b>${dataCurta(ags[0].data)}</b>.</p>
+    <ul class="cf-lista">${linhas}</ul>
+    ${ja ? `<p class="cf-ja">${ags.length > 1 ? 'Estes horários já estão confirmados' : 'Este horário já está confirmado'}. Se precisar mudar, toque em "Preciso remarcar".</p>` : ''}
+    <div class="cf-acoes"><button class="fa-enviar" type="button" data-cf="confirmar">${ags.length > 1 ? `Confirmar os ${ags.length} horários` : 'Confirmar presença'}</button>
+    <button class="fa-btn" type="button" data-cf="remarcar">Preciso remarcar</button></div>
+    <p class="fa-nota cf-nota">Não precisa de senha nem cadastro.</p>`;
 }
 function lerPublico() {
   UI.pubErro = '';
@@ -7980,7 +8013,7 @@ function avisosClienteHTML(cliId, ctx = '') {
 function contatosGestao(ags, item) {
   const vis = new Set(ags.map(x => x.id)), P = pendenciasConfirmacao(DB), am = addDays(TODAY, 1), out = [];
   const quando = x => x.data === TODAY ? 'hoje' : x.data === am ? 'amanhã' : dBR(x.data).slice(0, 5);
-  const svs = x => grupoDe(DB, x).filter(y => !INATIVOS.includes(y.status)).map(y => SV(y.servicoId)?.nome).filter(Boolean).join(' + ');
+  const svs = x => diaDe(DB, x).filter(y => !INATIVOS.includes(y.status)).map(y => SV(y.servicoId)?.nome).filter(Boolean).join(' + ');
   P.remarcar.filter(x => vis.has(x.id)).forEach(x => out.push(item(cliNome(x.clienteId, 'nome'), `<b class="bad-t">Pediu para remarcar</b> · ${quando(x)} ${x.inicio} · ${esc(svs(x))}`,
     `<div class="ct-bts"><button class="btn sm pri" data-ag-edit="${x.id}">Reagendar</button><button class="btn sm ghost" data-remarc-ok="${x.id}">Resolvido</button></div>`)));
   const dispensou = (x, mids) => { const ids = grupoDe(DB, x).map(y => y.id); return (DB.contatos || []).some(c => c.dispensado && c.agendamentoId && ids.includes(c.agendamentoId) && mids.includes(c.modeloId)); };
@@ -9160,7 +9193,7 @@ function linhaAlerta(al) {
       : `${ag ? `<button class="btn sm" data-chegou="${x.id}">Cliente chegou</button>` : ''}${waBtn(`data-wa-ag="${x.id}" data-wa-m="lembrete"`, '', 'lembrete')}`}<button class="btn sm ghost" data-ag="${x.id}">Abrir</button></div></div>`;
 }
 function linhaRemarcar(x) {
-  const svs = grupoDe(DB, x).filter(y => !INATIVOS.includes(y.status)).map(y => SV(y.servicoId)?.nome).filter(Boolean).join(' + ');
+  const svs = diaDe(DB, x).filter(y => !INATIVOS.includes(y.status)).map(y => SV(y.servicoId)?.nome).filter(Boolean).join(' + ');
   return `<div class="alr r alr-rem"><div class="when"><b>${x.inicio}</b><span>${x.data === TODAY ? 'hoje' : x.data === addDays(TODAY, 1) ? 'amanhã' : dBR(x.data).slice(0, 5)}</span></div>
     <div style="min-width:0;flex:1"><div class="b ell">${cliNome(x.clienteId, 'nome')}</div><div class="muted small ell">${esc(svs)} com ${esc(first(x.funcId))}</div>
       <div class="small" style="margin-top:3px">${pill('Pediu para remarcar', 'bad')}</div></div>
@@ -9253,6 +9286,15 @@ function csvBaixar(titulo, csv, nome) { if (DL) return baixar(nome, '﻿' + csv,
 /* =================== WHATSAPP (interface) =================== */
 const waModeloPadrao = ag => ag.status === 'aguardando' ? 'confirmacao' : ag.status === 'faltou' ? 'falta' : ag.status === 'cancelado' ? 'reagendar' : ag.status === 'concluido' ? 'agradecimento' : 'lembrete';
 const waBtn = (attrs, label = '', modelo) => podeWhatsApp(DB, ACTOR, modelo) ? `<button class="btn wa ${label ? 'sm' : 'icon'}" ${attrs} aria-label="${esc(label || 'Abrir WhatsApp')}" title="${esc(label || 'WhatsApp')}">${icon('wa')}${label ? `<span>${esc(label)}</span>` : ''}</button>` : '';
+/* confirmação e lembrete com vários serviços no dia: a lista com o horário de cada um entra antes da última linha (link ou endereço) */
+function comListaDoDia(texto, mid, ctx) {
+  const msg = waMensagem(texto, ctx);
+  if (!ctx.servicos_do_dia || !['confirmacao', 'lembrete'].includes(mid) || /\{servicos_do_dia\}/.test(texto || '')) return msg;
+  const plural = msg.replace(/\bSeu horário de\b/g, 'Seus horários de').replace(/\bseu horário de\b/g, 'seus horários de').replace(/\bestá marcado para\b/g, 'estão marcados para');
+  const ls = plural.split('\n'), bloco = `\nSeus horários:\n${ctx.servicos_do_dia}\n`;
+  const ult = ls.length - 1, temFim = ult > 0 && /https?:\/\/|·/.test(ls[ult]);
+  return (temFim ? [...ls.slice(0, ult), bloco, ls[ult]] : [...ls, bloco]).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
 function waContexto({ clienteId, agendamentoId, atendimentoId, parcelaId, pacoteVendaId }) {
   const pv = pacoteVendaId ? (DB.pacoteVendas || []).find(x => x.id === pacoteVendaId) : null;
   const ag = agendamentoId ? DB.agendamentos.find(x => x.id === agendamentoId) : null;
@@ -9265,15 +9307,20 @@ function waContexto({ clienteId, agendamentoId, atendimentoId, parcelaId, pacote
   const semNumero = ag && !ag.codigo, numero = at ? at.codigo : atDoAg ? atDoAg.codigo : ag ? codigoAgendamento(DB, ag) : '';
   if (semNumero && ag.codigo) save();   // número novo de agendamento antigo: grava na hora (os outros aparelhos recebem o mesmo número)
   const valor = pc ? pc.valor : at ? sum(DB.parcelas.filter(p => p.atendimentoId === at.id && p.status === 'pendente').map(p => p.valor)) || at.valorFinal : ag?.preco;
+  // vários serviços da cliente no mesmo dia: a mensagem fala de todos (nomes, primeiro horário, profissionais e a lista com horário de cada um)
+  const dia = ag && !at ? diaDe(DB, ag).filter(y => !INATIVOS.includes(y.status)) : [], varios = dia.length > 1;
+  const juntar = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0] || '';
+  const extraDia = varios ? { servico: juntar(dia.map(y => SV(y.servicoId)?.nome).filter(Boolean)), hora: dia[0].inicio, profissional: juntar([...new Set(dia.map(y => first(y.funcId)))]),
+    servicos_do_dia: dia.map(y => `• ${y.inicio} ${SV(y.servicoId)?.nome || ''} com ${first(y.funcId)}`).join('\n') } : { servicos_do_dia: '' };
   return { clienteId: cid, agendamentoId: ag?.id, atendimentoId: at?.id, pacoteVendaId: pv?.id, telefone: cl?.telefone || '', ctx: {
     cliente: cl?.nome || '', primeiro_nome: (cl?.nome || '').split(' ')[0], nome_sobrenome: nomeCurto(cl?.nome), numero_atendimento: numero, servico: base ? SV(base.servicoId)?.nome : '',
     data: base ? dBR(base.data) : '', hora: ag ? ag.inicio : '', profissional: base ? first(base.funcId) : '',
-    valor: valor ? brl(valor) : '', pix: c.pix, endereco: c.endereco, salao: DB.config.nome, telefone_salao: c.numeroSalao, link_avaliacao: typeof linkAvaliacao === 'function' ? linkAvaliacao() : '', ...waExtras(ag, cid), ...(pv ? waPacoteCtx(DB, pv) : {}) } };
+    valor: valor ? brl(valor) : '', pix: c.pix, endereco: c.endereco, salao: DB.config.nome, telefone_salao: c.numeroSalao, link_avaliacao: typeof linkAvaliacao === 'function' ? linkAvaliacao() : '', ...waExtras(ag, cid), ...(pv ? waPacoteCtx(DB, pv) : {}), ...extraDia } };
 }
 /* o agendamento (ou o grupo) já está confirmado? devolve a frase para o aviso; '' se ainda aguarda confirmação */
 function confirmacaoFeita(agId) {
   const x = DB.agendamentos.find(a => a.id === agId); if (!x) return '';
-  const g = grupoDe(DB, x).filter(y => ABERTOS.includes(y.status)); if (!g.length || g.some(y => y.status === 'aguardando' || y.remarcar)) return '';
+  const g = diaDe(DB, x).filter(y => ABERTOS.includes(y.status)); if (!g.length || g.some(y => y.status === 'aguardando' || y.remarcar)) return '';
   const h = g.flatMap(y => y.historico || []).filter(y => y.texto === 'Presença confirmada pela cliente' || /→ Confirmado$/.test(y.texto || '')).pop();
   const m = h && String(h.quando || '').match(/^(\d{2}\/\d{2})\/\d{4}, (\d{2}:\d{2})/);
   return h ? `${h.usuario === 'Cliente (link)' ? 'A cliente já confirmou' : `${h.usuario || 'A equipe'} já marcou como confirmado`}${m ? ` em ${m[1]} às ${m[2]}` : ''}.` : 'Este agendamento já está confirmado.';
@@ -9296,7 +9343,7 @@ function modalWhatsApp(ref = {}, modeloId) {
     `${midAviso ? '<button class="btn bad-b" id="wa-nao" title="Tira este aviso da lista sem mandar mensagem">Não enviar mensagem</button><div class="grow"></div>' : ''}<button class="btn" id="wa-copy">Copiar texto</button><a class="btn wa" id="wa-go" target="_blank" rel="noopener">${icon('wa')}<span>Abrir no WhatsApp</span></a>`);
   const q = s => ov.querySelector(s);
   // no fim de toda mensagem: nome e sobrenome da cliente + número do atendimento (para identificar a conversa)
-  const fill = () => { const corpo = waMensagem(c.modelos.find(m => m.id === mid).texto, W.ctx), rod = waRodape(W.ctx.cliente, W.ctx.numero_atendimento);
+  const fill = () => { const corpo = comListaDoDia(c.modelos.find(m => m.id === mid).texto, mid, W.ctx), rod = waRodape(W.ctx.cliente, W.ctx.numero_atendimento);
     q('#wa-txt').value = rod && !corpo.includes(rod) ? `${corpo}\n\n${rod}` : corpo; upd(); };
   const semAgenda = () => WA_EXIGE_AGENDAMENTO.has(mid) && !(W.agendamentoId && (() => { const g = DB.agendamentos.find(x => x.id === W.agendamentoId); return g && !INATIVOS.includes(g.status) && g.status !== 'concluido'; })());
   const upd = () => { const tel = waTelefone(q('#wa-tel').value), a = q('#wa-go');
@@ -9357,8 +9404,9 @@ function painelContatos(ags) {
   const am = addDays(TODAY, 1), hojeDM = dBR(TODAY).slice(0, 5);
   const contou = (ids, mid) => (DB.contatos || []).some(c => c.agendamentoId && ids.includes(c.agendamentoId) && (c.modeloId === mid || c.modelo === (DB.config.whatsapp.modelos.find(m => m.id === mid) || {}).nome));
   // lembrete: uma vez por horário; não aparece no mesmo dia em que a confirmação foi enviada ou a cliente confirmou (ela acabou de falar com o salão)
-  const hojeTxt = dBR(TODAY), falouHoje = x => { const c = envioAnterior(DB, x.id, 'confirmacao'); return (c && String(c.quando || '').startsWith(hojeTxt)) || grupoDe(DB, x).some(y => (y.historico || []).some(h => h.texto === 'Presença confirmada pela cliente' && String(h.quando || '').startsWith(hojeTxt))); };
-  const lembrar = ags.filter(x => x.data === am && x.status === 'confirmado' && !envioAnterior(DB, x.id, 'lembrete') && !falouHoje(x)).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const hojeTxt = dBR(TODAY), falouHoje = x => { const c = envioAnterior(DB, x.id, 'confirmacao'); return (c && String(c.quando || '').startsWith(hojeTxt)) || diaDe(DB, x).some(y => (y.historico || []).some(h => h.texto === 'Presença confirmada pela cliente' && String(h.quando || '').startsWith(hojeTxt))); };
+  const vistoL = new Set(), lembrar = ags.filter(x => x.data === am && x.status === 'confirmado' && !envioAnterior(DB, x.id, 'lembrete') && !falouHoje(x)).sort((a, b) => a.inicio.localeCompare(b.inicio))
+    .filter(x => { const k = (x.clienteId || x.id) + '|' + x.data; if (vistoL.has(k)) return false; vistoL.add(k); return !diaDe(DB, x).some(y => y.status === 'aguardando'); });   // uma linha por cliente no dia
   const hojeBR = dBR(TODAY), aniv = DB.clientes.filter(c => (c.aniversario || '').slice(0, 5) === hojeDM && !(DB.contatos || []).some(k => k.clienteId === c.id && k.modeloId === 'aniversario' && String(k.quando || '').startsWith(hojeBR)));
   // depois do atendimento (hoje e ontem): pedir a avaliação (a mensagem já agradece), uma vez por comanda
   const ontem = addDays(TODAY, -1), feitos = (DB.contatos || []);
@@ -9369,7 +9417,7 @@ function painelContatos(ags) {
   const item = (t, s, btn) => btn ? `<div class="ct"><div style="min-width:0;flex:1"><div class="b ell">${t}</div><div class="muted small ct-s">${s}</div></div>${btn}</div>` : '';
   const html = [
     ...contatosGestao(ags, item),
-    ...lembrar.map(x => item(cliNome(x.clienteId, 'nome'), `Lembrete · amanhã ${x.inicio} · ${esc(SV(x.servicoId)?.nome)}`, waBtn(`data-wa-ag="${x.id}" data-wa-m="lembrete"`, 'Lembrar', 'lembrete'))),
+    ...lembrar.map(x => item(cliNome(x.clienteId, 'nome'), `Lembrete · amanhã ${x.inicio} · ${esc(diaDe(DB, x).filter(y => !INATIVOS.includes(y.status)).map(y => SV(y.servicoId)?.nome).filter(Boolean).join(' + '))}`, waBtn(`data-wa-ag="${x.id}" data-wa-m="lembrete"`, 'Lembrar', 'lembrete'))),
     ...aniv.map(c => item(cliNome(c.id, 'nome'), 'Aniversário hoje', waBtn(`data-wa-cli="${c.id}" data-wa-m="aniversario"`, 'Parabenizar', 'aniversario'))),
     // um botão só: a mensagem de "Pedir avaliação" já agradece a visita e leva o link da avaliação
     ...posAt.filter(at => avaliar.includes(at)).map(at => item(cliNome(at.clienteId, 'nome'), `Pós-atendimento · ${at.data === TODAY ? 'hoje' : 'ontem'} · ${esc(SV(at.servicoId)?.nome)}`,
