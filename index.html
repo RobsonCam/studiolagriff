@@ -903,6 +903,7 @@ button.tr-s{cursor:pointer}.tr-s b{font-size:12.5px}.tr-s span{font-size:13px;fo
 .pk-s.pk-s-fin{opacity:.55;border-style:dashed}
 .ped-abas{margin-bottom:14px;display:inline-grid;grid-template-columns:1fr 1fr;max-width:100%}.ped-abas button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:normal;text-align:center;line-height:1.2}.ped-abas .navc{position:static;margin:0}
 .av-ok{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--ok-soft)}.av-ok>svg{color:var(--ok);flex:none;width:22px;height:22px}
+.ac-busca{flex:1 1 260px;min-width:220px}
 .acomp-novas-b{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .acomp-card.t-ok{border-left:4px solid var(--ok)}.acomp-card.t-bad{border-left:4px solid var(--bad)}.acomp-card.t-warn{border-left:4px solid var(--warn)}.acomp-card.t-info{border-left:4px solid var(--info,var(--accent))}.acomp-card.t-accent{border-left:4px solid var(--accent)}
 .acomp-novas{border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-soft)}
@@ -7677,7 +7678,11 @@ function acompanhamentoHTML() {
   const ok = e => e.tipo === 'pedido' ? pv : isOwner(ACTOR) || podeAgendarPara(DB, ACTOR, e.funcId);
   const todos = acompanhamentoConfirmacoes(DB, addDays(TODAY, -dias)).filter(e => ok(e) && e.ms >= Date.UTC(...addDays(TODAY, -dias).split('-').map((v, i) => i === 1 ? v - 1 : +v)));
   const grupo = { conf: ['conf_link', 'conf_equipe'], rem: ['rem_link', 'rem_equipe', 'reagendado', 'resolvido'], ped: ['pedido'] };
-  const L = f ? todos.filter(e => grupo[f].includes(e.tipo)) : todos;
+  const qb = (UI.acBusca || '').trim();
+  const bate = e => { if (!qb) return true; const ag = e.agId ? DB.agendamentos.find(x => x.id === e.agId) : null, ped = e.pedidoId ? (DB.pedidos || []).find(x => x.id === e.pedidoId) : null;
+    const svs = ped ? ped.itens.map(i => SV(i.servicoId)?.nome || '') : ag ? diaDe(DB, ag).map(x => SV(x.servicoId)?.nome || '') : [];
+    return bateBusca(qb, { clienteId: e.clienteId, nome: e.nome || ped?.nome, textos: svs, datas: [e.data], codigos: [ag?.codigo, ped?.codigo], tels: [ped?.telefone] }); };
+  const L = (f ? todos.filter(e => grupo[f].includes(e.tipo)) : todos).filter(bate);
   const novas = respostasVisiveis();
   const tom = { conf_link: 'ok', conf_equipe: 'info', rem_link: 'bad', rem_equipe: 'warn', reagendado: 'accent', resolvido: 'ok', pedido: 'accent' };
   const quem = e => e.tipo === 'pedido' ? 'Cliente pelo formulário' : e.cliente ? 'Cliente pelo link' : `Equipe · ${esc(e.por)}`;
@@ -7691,10 +7696,11 @@ function acompanhamentoHTML() {
     ${novas.length ? `<div class="note warn acomp-novas-b"><span><b>${novas.length === 1 ? '1 resposta nova pelo link' : `${novas.length} respostas novas pelo link`}.</b> A cliente respondeu sozinha. Toque em <b>Ciente</b> no card para registrar que a equipe viu.</span><button class="btn sm" data-resp-todos>Marcar todas como vistas</button></div>` : ''}
     <div class="grid g4">${kpi('Confirmaram pelo link', todos.filter(e => e.tipo === 'conf_link').length, `últimos ${dias} dias`, 'ok')}${kpi('Confirmados pela equipe', todos.filter(e => e.tipo === 'conf_equipe').length, `últimos ${dias} dias`, 'info')}${kpi('Pediram reagendamento', todos.filter(e => e.tipo === 'rem_link' || e.tipo === 'rem_equipe').length, `${(ALERTAS.remarcar || []).length} ainda em aberto`, (ALERTAS.remarcar || []).length ? 'bad' : '')}${kpi('Pedidos de agendamento', todos.filter(e => e.tipo === 'pedido').length, `${pedidosPendentes().length} aguardando resposta`, pedidosPendentes().length ? 'accent' : '')}</div>
     <div class="bar"><div class="seg">${[['', 'Tudo'], ['conf', 'Confirmações'], ['rem', 'Reagendamentos'], ['ped', 'Pedidos']].map(([k, t]) => `<button data-acomp-f="${k}" class="${f === k ? 'on' : ''}">${t} · ${cnt(k)}</button>`).join('')}</div>
+      <div class="po-busca-c ac-busca">${icon('lupa')}<input id="ac-b" type="text" autocomplete="off" placeholder="Buscar por nome, telefone, CPF ou serviço" value="${esc(UI.acBusca || '')}" aria-label="Buscar"></div>
       <select id="ac-d" aria-label="Período">${opt([['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']], String(dias))}</select></div>
     ${L.length ? `<div class="ped-lista">${L.slice(0, LIM('acMax', 120)).map(e => cardAcomp(e, { tom, quem, nome, visto })).join('')}</div>
       ${L.length > LIM('acMax', 120) ? `<div class="mais-linhas"><span class="muted small">Mostrando ${LIM('acMax', 120)} de ${L.length}.</span><button class="btn" data-mais="acMax">Mostrar mais</button></div>` : ''}`
-      : `<div class="panel">${empty('Nada neste período', 'Confirmações, pedidos de reagendamento e pedidos de agendamento aparecem aqui assim que acontecem.')}</div>`}
+      : `<div class="panel">${empty(qb ? 'Nada encontrado nessa busca' : 'Nada neste período', 'Confirmações, pedidos de reagendamento e pedidos de agendamento aparecem aqui assim que acontecem.')}</div>`}
   </div>`;
 }
 function listaPedidos() {
@@ -10741,9 +10747,9 @@ function pgRegistro() {
   const L = base.filter(x => x.data >= ini && x.data <= fim);
   const pAt = memoCalc(DB, 'pAt', () => { const m = new Map(); for (const p of DB.parcelas) { const a = m.get(p.atendimentoId); if (a) a.push(p); else m.set(p.atendimentoId, [p]); } return m; });
   const parc = id => pAt.get(id) || [];
-  // pendência de pagamento (aviso amarelo, topo da lista) é só para recepção e proprietária; a profissional vê só os serviços registrados
+  // pendência de pagamento: todos veem as linhas em amarelo; o quadro de aviso no topo é só para recepção e proprietária
   const vePend = veFaturamento();
-  const pend = x => vePend && x.status === 'concluido' && parc(x.id).some(parcelaPendente);
+  const pend = x => x.status === 'concluido' && parc(x.id).some(parcelaPendente);
   const rb = (UI.regBusca || '').trim();
   // busca pelo número do atendimento (AT-1319 ou 1319) ou da agenda (AG-23): procura em todas as datas e traz a comanda inteira
   const qm = rb.match(/^(at|ag)?\s*-?\s*(\d{1,6})$/i), numDe = c => { const m = String(c || '').match(/(\d+)\s*$/); return m ? String(+m[1]) : ''; };
@@ -10751,7 +10757,7 @@ function pgRegistro() {
     const achou = base.filter(x => (t !== 'ag' && numDe(x.codigo) === n) || (t !== 'at' && x.agendamentoId && numDe((porId('agendamentos', x.agendamentoId) || {}).codigo) === n));
     const cmd = new Set(achou.map(comandaDe)); return base.filter(x => cmd.has(comandaDe(x))); })() : [];
   // pagamento pendente de outra data: entra no topo da lista mesmo fora do período (a busca por nome ou número mostra só o que foi pedido)
-  const pr = vePend ? pendenciasRegistro() : new Map(), dentroPer = x => x.data >= ini && x.data <= fim;
+  const pr = pendenciasRegistro(), dentroPer = x => x.data >= ini && x.data <= fim;
   const cmdFora = new Set(!porCod.length && !rb ? base.filter(x => pr.has(x.id) && !dentroPer(x)).map(comandaDe) : []);
   const foraPer = cmdFora.size ? base.filter(x => !dentroPer(x) && cmdFora.has(comandaDe(x))) : [];
   const filtrados = (porCod.length ? porCod : foraPer.length ? [...L, ...foraPer] : L).filter(x => (!UI.regForma || parc(x.id).some(p => p.forma === UI.regForma)) && (!rb || porCod.length || (c => c && casaBusca(rb, c.nome || '', c.telefone || '', c.cpf || ''))(CL(x.clienteId))));
@@ -10769,7 +10775,7 @@ function pgRegistro() {
   const cmdPer = comandas.filter(c => c.ok.length && (porCod.length || dentroPer(c.at)));
   // aviso no topo: cada comanda pendente com o motivo
   // quadro no topo: serviços aguardando pagamento, um por comanda, em colunas
-  const avisoPend = (() => { const mc = new Map(), vf = veFaturamento();
+  const avisoPend = !vePend ? '' : (() => { const mc = new Map(), vf = veFaturamento();
     for (const x of base) { const its = pr.get(x.id); if (!its) continue; const k = comandaDe(x); let g = mc.get(k); if (!g) mc.set(k, g = { k, at: x, its: [] }); if (cmpCod(x.codigo, g.at.codigo) < 0) g.at = x; g.its.push(...its); }
     const L2 = [...mc.values()].sort((a, b) => b.at.data.localeCompare(a.at.data) || cmpCod(b.at.codigo, a.at.codigo)); if (!L2.length) return '';
     const tot = L2.reduce((t, g) => t + sum(g.its.map(i => i.valor)), 0);
@@ -11252,7 +11258,7 @@ function pgFechConv() {
     </div>
     ${comFC.length ? `<div class="fc-chips" style="margin-top:10px"><span class="muted small">Com convênio pago a fechar:</span>${comFC.map(x => `<button class="btn sm ${x.f.id === fid ? 'pri' : ''}" data-fcf="${x.f.id}">${esc(first(x.f.id))} · ${brl(x.R.t.totalFechar)}</button>`).join('')}</div>` : ''}</div>
     <div class="muted small">Mês do convênio: <b>${mi.nome}</b> · serviços de ${dBR(mi.ini).slice(0, 5)} a ${dBR(mi.fim).slice(0, 5)} · vencimento ${dBR(mi.venc)}${lib ? ` · lista abaixo: ${perTxt[per]}` : ''}</div>
-    <div class="grid g4">${kpi(`Total do mês · ${mi.nome}`, brl(M.t.total), `${M.doMes.length} parcela(s) de comissão`, 'info')}${kpi('Liberados', brl(M.t.liberado), `pagos pelo convênio · ${brl(M.t.fechado)} já fechado(s)`, 'ok')}${kpi('Pendente de liberação', brl(M.t.pendente), `${M.doMes.filter(x => x.status === 'pendente').length} parcela(s) · o convênio ainda não pagou`, 'warn')}</div>
+    <div class="grid g4">${kpi(`Total do mês · ${mi.nome}`, brl(M.t.total), `${M.doMes.length} parcela(s) de comissão${M.t.fechado ? ` · ${brl(M.t.fechado)} já pago à profissional` : ''}`, 'info')}${kpi('Liberados · a fechar', brl(M.t.aFechar), M.t.aFechar ? 'o convênio pagou e ainda não foi repassado' : M.t.fechado ? 'nada a fechar: o que o convênio pagou já foi fechado' : 'o convênio ainda não pagou nada deste mês', 'ok')}${kpi('Pendente de liberação', brl(M.t.pendente), `${M.doMes.filter(x => x.status === 'pendente').length} parcela(s) · o convênio ainda não pagou`, 'warn')}</div>
     ${R.futuros.length ? `<div class="note small">O convênio já pagou <b>${brl(t.futuro)}</b> de ${futMeses.join(', ')}. Entra no fechamento do mês ${futMeses.length === 1 ? `(${futMeses[0]})` : 'dele'}.</div>` : ''}
     ${lib ? `<div class="sec fc-mes"><span>Pagos pelo convênio ${per === 'hoje' ? 'hoje' : 'nesta semana'}</span><span class="muted small">${noPer.length} parcela(s) · <b>${brl(sum(noPer.map(x => x.com)))}</b></span></div>
       ${noPer.length ? tabela(noPer) : `<div class="panel">${empty('Nada pago pelo convênio neste período', 'Quando o convênio pagar, a comissão aparece aqui para fechar.')}</div>`}`
@@ -11614,7 +11620,7 @@ function pgPodologia() {
 }
 /* busca padrão: nome, CPF, telefone, tratamento/procedimento, data (dd/mm ou dd/mm/aaaa) e nº do atendimento */
 const BUSCA_PH = 'Buscar por nome, CPF, telefone, tratamento, data ou nº do atendimento';
-function bateBusca(q, { clienteId, nome, textos = [], datas = [], codigos = [] }) {
+function bateBusca(q, { clienteId, nome, textos = [], datas = [], codigos = [], tels = [] }) {
   const b = String(q || '').trim(); if (!b) return true;
   const bn = nomeChave(b), bd = digits(b), c = clienteId ? CL(clienteId) : null, bk = bn.replace(/[^a-z0-9]/g, '');
   if (/[a-z]/.test(bn) && [nome || c?.nome || '', ...textos].some(t => nomeChave(t).includes(bn))) return true;
@@ -11624,6 +11630,7 @@ function bateBusca(q, { clienteId, nome, textos = [], datas = [], codigos = [] }
     return datas.some(d => d && d.slice(8, 10) === dd && d.slice(5, 7) === mm && (!aa || d.slice(0, 4) === aa)); }
   if (bd.length >= 2 && codigos.some(k => k && digits(k) === bd)) return true;
   if (bd.length >= 3 && c && (digits(c.telefone).includes(bd) || digits(c.cpf).includes(bd))) return true;
+  if (bd.length >= 3 && tels.some(t => digits(t).includes(bd))) return true;
   return false;
 }
 /* =================== TRATAMENTOS DE PODOLOGIA =================== */
@@ -12639,7 +12646,7 @@ function minhasComConvHTML() {
   const L = [...M.doMes, ...M.atrasadas];
   return `<div class="bar" style="justify-content:space-between"><div class="seg">${[['anterior', `Mês anterior · ${MESES[+fcCompAnterior().slice(5) - 1]}`], ['atual', `Mês atual · ${MESES[+fcCompAtual().slice(5) - 1]}`]].map(([k, x]) => `<button data-com-conv="${k}" class="${per === k ? 'on' : ''}">${x}</button>`).join('')}</div>
       <span class="muted small">Convênio de <b>${mi.nome}</b> · serviços de ${dBR(mi.ini).slice(0, 5)} a ${dBR(mi.fim).slice(0, 5)} · o convênio paga em <b>${dBR(mi.venc)}</b></span></div>
-    <div class="grid g4">${kpi(`Total do mês · ${mi.nome}`, brl(M.t.total), `${M.doMes.length} parcela(s) de comissão`, 'info')}${kpi('Liberada', brl(M.t.liberado), 'o convênio já pagou', 'ok')}${kpi('Pendente de liberação', brl(M.t.pendente), 'o convênio ainda não pagou', 'warn')}${kpi('Já paga a você', brl(M.t.fechado), 'entrou num fechamento de convênio', '')}</div>
+    <div class="grid g4">${kpi(`Total do mês · ${mi.nome}`, brl(M.t.total), `${M.doMes.length} parcela(s) de comissão`, 'info')}${kpi('Liberada · a receber', brl(M.t.aFechar), 'o convênio já pagou, falta repassar', 'ok')}${kpi('Pendente de liberação', brl(M.t.pendente), 'o convênio ainda não pagou', 'warn')}${kpi('Já paga a você', brl(M.t.fechado), 'entrou num fechamento de convênio', '')}</div>
     ${L.length ? `<div class="tw"><table class="tb-conv"><thead><tr><th>Vencimento</th><th>Atend. · data</th><th>Serviço · convênio</th><th>Parcela</th><th class="r">Comissão</th><th>Situação</th></tr></thead><tbody>
       ${L.map(x => `<tr class="pc-${x.status}${x.r.at.saldo ? '' : ' click'}" ${x.r.at.saldo ? '' : `data-at-open="${x.r.at.id}"`}><td style="white-space:nowrap">${dBR(x.venc)}</td><td><span class="code">${x.r.at.codigo}</span><div class="muted small">${dBR(x.r.p.data)}</div></td><td>${esc(SV(x.r.at.servicoId)?.nome || '')}<div class="muted small">${esc(CV(x.r.p.convenioId)?.nome || 'Convênio')}</div></td><td style="white-space:nowrap">${x.n}/${x.de}${x.faltam ? `<div class="muted small">faltam ${x.faltam}</div>` : ''}</td><td class="r b" style="white-space:nowrap">${brl(x.com)}</td><td>${pill(...st[x.status])}${x.comp < comp ? '<div class="muted small">de mês anterior</div>' : ''}</td></tr>`).join('')}</tbody></table></div>`
       : `<div class="panel">${empty(`Nenhuma comissão de convênio em ${mi.nome}`, 'As parcelas de convênio dos seus serviços aparecem aqui, com a situação de cada uma.')}</div>`}`;
@@ -13267,7 +13274,8 @@ const bindSel = (id, k, fnc) => { const el = document.getElementById(id); if (el
 const AFTER = {
   estoque() { afterEstoque(); },
   regras() { afterRegras(); },
-  pedidos() { bindSel('pd-st', 'pedStatus'); bindSel('ac-d', 'acompDias'); },
+  pedidos() { bindSel('pd-st', 'pedStatus'); bindSel('ac-d', 'acompDias');
+    const b = document.getElementById('ac-b'); if (b) b.oninput = () => { clearTimeout(b._t); b._t = setTimeout(() => { UI.acBusca = b.value; render(); const nb = document.getElementById('ac-b'); if (nb) { nb.focus(); nb.setSelectionRange(nb.value.length, nb.value.length); } }, 200); }; },
   qrcodes() {
     document.querySelectorAll('[data-sel]').forEach(el => el.onfocus = () => el.select());
     const b = document.getElementById('pf-url-ok');
