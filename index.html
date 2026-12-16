@@ -134,6 +134,15 @@
 @media (min-width:900px){.inst-bar{bottom:20px;left:auto;right:20px;width:440px}}
 .lg-mask,input.lg-mask{-webkit-text-security:disc;text-security:disc;font-family:var(--f-body);letter-spacing:.08em}
 
+.com-abas button{white-space:nowrap}
+.seg.mes-seg{flex-wrap:nowrap!important;flex-direction:row!important}.mes-seg button{white-space:nowrap}
+.ags-lin{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--line)}
+.ags-lin:last-child{border-bottom:0}
+.ags-dia{display:flex;flex-direction:column;line-height:1.15}.ags-dia b{font-weight:600}.ags-dia span{font-size:13px;color:var(--muted)}
+.ags-lin.hoje .ags-dia b,.ags-lin.hoje .ags-dia span{color:var(--accent);font-weight:700}
+.ags-hrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:5px;justify-items:stretch}
+.ags-hrs span{font-size:13px;text-align:center;padding:3px 0;border-radius:8px;background:rgba(0,0,0,.045);font-variant-numeric:tabular-nums}
+.ags-hrs em{font-style:normal;color:var(--muted);font-size:13px}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Italiana&family=Lato:wght@300;400;700;900&display=swap">
@@ -1935,7 +1944,9 @@ function toCents(v) {
 }
 const centsInput = c => ((c || 0) / 100).toFixed(2).replace('.', ',');
 const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+// datas lidas muitas vezes por tela: guarda o resultado da conversão (sempre devolve uma data nova, que pode ser alterada)
+const FROMISO_C = new Map();
+const fromIso = s => { let t = FROMISO_C.get(s); if (t === undefined) { const [y, m, d] = s.split('-').map(Number); t = new Date(y, m - 1, d).getTime(); if (FROMISO_C.size > 20000) FROMISO_C.clear(); FROMISO_C.set(s, t); } return new Date(t); };
 const dBR = s => s ? s.split('-').reverse().join('/') : '';
 const addDays = (s, n) => { const d = fromIso(s); d.setDate(d.getDate() + n); return iso(d); };
 const weekStart = s => { const d = fromIso(s); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
@@ -3045,7 +3056,11 @@ function waRodape(nome, numero) {
   return `${n}${numero ? `${n ? ' · ' : ''}Atendimento nº ${numero}` : ''}`;
 }
 /* todos os horários em aberto da mesma cliente no mesmo dia (marcados juntos ou separados): uma confirmação e um lembrete só */
-const diaDe = (S, ag) => !ag ? [] : !ag.clienteId ? grupoDe(S, ag) : S.agendamentos.filter(x => x.clienteId === ag.clienteId && x.data === ag.data && (x.id === ag.id || ABERTOS.includes(x.status))).sort((p, q) => (p.inicio + p.id).localeCompare(q.inicio + q.id));
+// na tela, os horários são agrupados por cliente e dia uma vez só (antes, cada consulta percorria a agenda inteira)
+const agsClienteDia = (S, ag) => CACHE_ON && typeof DB !== 'undefined' && S === DB
+  ? (memoCalc(S, 'agCliDia', () => { const m = new Map(); for (const x of S.agendamentos) if (x.clienteId) { const k = x.clienteId + '|' + x.data; const l = m.get(k); if (l) l.push(x); else m.set(k, [x]); } return m; }).get(ag.clienteId + '|' + ag.data) || [])
+  : S.agendamentos.filter(x => x.clienteId === ag.clienteId && x.data === ag.data);
+const diaDe = (S, ag) => !ag ? [] : !ag.clienteId ? grupoDe(S, ag) : agsClienteDia(S, ag).filter(x => x.clienteId === ag.clienteId && x.data === ag.data && (x.id === ag.id || ABERTOS.includes(x.status))).sort((p, q) => (p.inicio + p.id).localeCompare(q.inicio + q.id));
 const grupoDe = (S, ag) => ag && ag.grupo ? S.agendamentos.filter(x => x.grupo === ag.grupo).sort((p, q) => (p.inicio + p.id).localeCompare(q.inicio + q.id)) : (ag ? [ag] : []);
 function salvarAgendamentoGrupo(S, a, d) {
   if (!d.clienteId) throw new Error('Escolha o cliente.');
@@ -9547,7 +9562,7 @@ function renderTela() {
       <div class="top"><div class="mbrand"><span class="mark mono" aria-hidden="true"></span>${esc(DB.config.nome)}</div>${DB.config.producao ? '' : '<span class="demo">Demonstração · dados fictícios</span>'}${syncBadge()}${GUARDA_OK || SYNC.estado === 'aovivo' ? '' : '<span class="demo warn-store" title="Os dados não estão sendo guardados neste aparelho">Dados não ficam salvos neste aparelho</span>'}<div class="grow"></div><button class="bell" data-alertas aria-label="Alertas da agenda" title="Alertas da agenda">${icon('sino')}<span id="bell-n" hidden></span></button>
         ${isOwner(REAL) ? `<label class="who" for="who">Ver como <select id="who">${opt(usuarios.map(u => [u.id, u.id === REAL.id ? `${u.nome} (você)` : `${u.nome} · ${cargoNome(DB, u)}`]), ACTOR.id)}</select></label>` : ''}${isOwner(REAL) ? onlineBotao() : ''}${temaSeg('tm')}<button class="conta-b" data-conta title="Minha conta e sair" aria-label="Minha conta"><span class="mn-av">${esc((REAL.nome || '?')[0])}</span><span class="conta-n">${esc(REAL.nome.split(' ')[0])}</span></button></div>
       <div id="alert-strip"></div>
-      <div class="page ${entering ? 'enter' : ''}">${faixaPedidos()}${page}</div>
+      <div class="page ${entering ? 'enter' : ''}">${page}</div>
     </main>
     ${acoesRapidas().length ? `<button class="fab" data-fab aria-label="Ações rápidas">${icon('mais2')}</button>` : ''}
     <nav class="bnav" aria-label="Navegação">${bn.map(([r, t, i]) => `<button data-go="${r}" class="${UI.route === r ? 'on' : ''}">${icon(i)}${t}${NAVB[r] ? `<span class="navc dot" aria-label="${NAVB[r]} pendente(s)">${NAVB[r] > 99 ? '99+' : NAVB[r]}</span>` : ''}</button>`).join('')}<button data-menu>${icon('mais')}Mais${foraBarra ? `<span class="navc dot" aria-label="${foraBarra} pendente(s)">${foraBarra > 99 ? '99+' : foraBarra}</span>` : ''}</button></nav>
@@ -10086,7 +10101,7 @@ function pgPainelFunc() {
     </div>
     <div class="grid g2">
       <div class="panel"><h2>Próximos agendamentos</h2>${listaProximos(meus, 6, false, 'px')}</div>
-      <div class="panel"><h2>Agenda da semana</h2>${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(w, i); const n = meus.filter(x => x.data === d && !INATIVOS.includes(x.status)); return `<div class="split"><span class="${d === TODAY ? 'b' : ''}">${WD[fromIso(d).getDay()]} ${dBR(d).slice(0, 5)}</span><span class="muted small">${n.length ? n.map(x => x.inicio).join(' · ') : 'livre'}</span></div>`; }).join('')}</div>
+      <div class="panel"><h2>Agenda da semana</h2>${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(w, i); const n = meus.filter(x => x.data === d && !INATIVOS.includes(x.status)); const wd = WD[fromIso(d).getDay()]; return `<div class="ags-lin${d === TODAY ? ' hoje' : ''}"><div class="ags-dia"><b>${wd.charAt(0).toUpperCase() + wd.slice(1)}</b><span>${dBR(d).slice(0, 5)}</span></div><div class="ags-hrs">${n.length ? n.map(x => x.inicio).sort().map(h => `<span>${h}</span>`).join('') : '<em>livre</em>'}</div></div>`; }).join('')}</div>
       <div class="panel"><h2>Serviços realizados</h2><div class="muted small" style="margin-bottom:8px">${ats.length} serviços · ${brl(sum(ats.map(x => x.valorFinal)))} · comissão ${brl(sum(ats.map(x => x.comissaoTotal)))}</div>${ats.slice(-5).reverse().map(x => `<div class="split"><span>${dBR(x.data)} · ${esc(SV(x.servicoId)?.nome)}</span><b>${brl(x.comissaoTotal)}</b></div>`).join('') || empty('Sem serviços', '')}</div>
       <div class="panel"><h2>Meus pagamentos</h2>${pgs.length ? pgs.map(p => `<div class="split"><span>${dataHora(p.data, p.hora)} · ${esc(p.codigo)} · ${esc(p.metodo)}</span><b>${brl(p.valor)}</b></div>`).join('') : empty('Nenhum pagamento ainda', 'Aparecem aqui depois do fechamento.')}</div>
     </div>
@@ -10145,7 +10160,9 @@ function ajustarCardsAgenda() {
   // celular: duas profissionais por tela (colunas mais estreitas, sem sobra para o lado)
   if (w && t && CELULAR.matches) w.style.setProperty('--colw', Math.max(150, Math.floor((w.clientWidth - t.offsetWidth) / 2)) + 'px');
   if (w && CELULAR.matches) w.classList.add('cel');
-  document.querySelectorAll('.dg-body .ev:not(.ev-curto), .dg-body .blk').forEach(el => { if (el.scrollHeight > el.clientHeight + 1) el.classList.add('ev-cresce'); });
+  // primeiro mede todos, depois marca (medir e alterar alternadamente obrigava o navegador a refazer o layout a cada card)
+  const cresce = [...document.querySelectorAll('.dg-body .ev:not(.ev-curto), .dg-body .blk')].filter(el => el.scrollHeight > el.clientHeight + 1);
+  cresce.forEach(el => el.classList.add('ev-cresce'));
 }
 /* altura de cada meia hora na agenda do dia: grande o bastante para nome, horário e serviço sem cortar */
 const AG_RH = 78, AG_RH_CEL = 54;
@@ -12625,9 +12642,8 @@ function pgComissoes() {
   return `
   <div class="ph"><div><h1>Minhas comissões</h1><p>Só os seus dados. ${aba === 'conv' ? 'Convênio: a comissão é liberada parcela por parcela, quando o convênio paga (todo dia ' + CONV_VENCE + ').' : 'Serviços pagos em Pix, dinheiro e cartão.'}</p></div>${aba === 'serv' ? `<div class="act">${perBar()}</div>` : ''}</div>
   <div class="stack">
-    ${painelMetas('prof')}
     ${saldoDevedor(DB, ACTOR.funcId) > 0 ? `<div class="note warn">Você tem <b>${brl(saldoDevedor(DB, ACTOR.funcId))}</b> de adiantamento em aberto. Esse valor é descontado das próximas comissões fechadas. <a href="#" data-extrato="${ACTOR.funcId}">Ver extrato</a></div>` : ''}
-    <div class="seg com-abas"><button data-com-aba="serv" class="${aba === 'serv' ? 'on' : ''}">Comissão de serviços · Pix, dinheiro e cartão</button><button data-com-aba="conv" class="${aba === 'conv' ? 'on' : ''}">Comissão de convênios</button></div>
+    <div class="seg com-abas"><button data-com-aba="serv" class="${aba === 'serv' ? 'on' : ''}">Comissão de Pix, dinheiro e cartão</button><button data-com-aba="conv" class="${aba === 'conv' ? 'on' : ''}">Comissão de convênios</button></div>
     ${aba === 'conv' ? minhasComConvHTML() : minhasComServHTML()}
   </div>`;
 }
@@ -12644,7 +12660,7 @@ function minhasComConvHTML() {
   const pcs = parcelasComissaoConv(DB, ACTOR, ACTOR.funcId), M = resumoConvMes(DB, ACTOR, ACTOR.funcId, comp, pcs);
   const st = { fechado: ['Paga a você', 'ok'], liberado: ['Liberada · a receber', 'info'], pendente: ['Pendente', 'warn'] };
   const L = [...M.doMes, ...M.atrasadas];
-  return `<div class="bar" style="justify-content:space-between"><div class="seg">${[['anterior', `Mês anterior · ${MESES[+fcCompAnterior().slice(5) - 1]}`], ['atual', `Mês atual · ${MESES[+fcCompAtual().slice(5) - 1]}`]].map(([k, x]) => `<button data-com-conv="${k}" class="${per === k ? 'on' : ''}">${x}</button>`).join('')}</div>
+  return `<div class="bar" style="justify-content:space-between"><div class="seg mes-seg">${[['anterior', `Mês anterior · ${MESES[+fcCompAnterior().slice(5) - 1].slice(0, 3)}`], ['atual', `Mês atual · ${MESES[+fcCompAtual().slice(5) - 1].slice(0, 3)}`]].map(([k, x]) => `<button data-com-conv="${k}" class="${per === k ? 'on' : ''}">${x}</button>`).join('')}</div>
       <span class="muted small">Convênio de <b>${mi.nome}</b> · serviços de ${dBR(mi.ini).slice(0, 5)} a ${dBR(mi.fim).slice(0, 5)} · o convênio paga em <b>${dBR(mi.venc)}</b></span></div>
     <div class="grid g4">${kpi(`Total do mês · ${mi.nome}`, brl(M.t.total), `${M.doMes.length} parcela(s) de comissão`, 'info')}${kpi('Liberada · a receber', brl(M.t.aFechar), 'o convênio já pagou, falta repassar', 'ok')}${kpi('Pendente de liberação', brl(M.t.pendente), 'o convênio ainda não pagou', 'warn')}${kpi('Já paga a você', brl(M.t.fechado), 'entrou num fechamento de convênio', '')}</div>
     ${L.length ? `<div class="tw"><table class="tb-conv"><thead><tr><th>Vencimento</th><th>Atend. · data</th><th>Serviço · convênio</th><th>Parcela</th><th class="r">Comissão</th><th>Situação</th></tr></thead><tbody>
