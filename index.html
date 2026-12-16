@@ -871,7 +871,8 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .fe-op input{margin-top:3px;flex:none}
 .fe-cvlink{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fe-cvlink>span:first-child{display:flex;color:var(--accent)}.fe-cvlink>span:nth-child(2){flex:1 1 240px;min-width:0}.fe-cvlink .btn{flex:none}
 .fc-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.fc-top{align-items:flex-end;gap:12px}.fc-per{flex-wrap:wrap}.fc-pdfs{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.fc-top{align-items:flex-end;gap:10px;flex-wrap:wrap}.fc-per{flex-wrap:nowrap}.fc-per button{white-space:nowrap}.fc-pdfs{display:flex;gap:6px;margin-left:auto;flex-wrap:nowrap}.fc-pdfs .btn{white-space:nowrap}
+@media (max-width:700px){.fc-per{flex-wrap:wrap}.fc-pdfs{margin-left:0}}
 .tb-conv tr.pc-pendente td{background:var(--warn-soft)}.tb-conv tr.pc-fechado td{color:var(--muted)}
 .sec.fc-mes{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.sec.fc-mes .muted{text-transform:none;letter-spacing:0;font-weight:500}
 .fe-pag{margin-bottom:10px}
@@ -7052,6 +7053,21 @@ function gerarPDF(spec) {
     }
     y += 20;
   }
+  // legenda abaixo das tabelas (ex.: o que significa cada situação)
+  if (spec.legenda && spec.legenda.length) {
+    garantir(30); d.text('SITUAÇÕES', M, y + 4, { font: 'HB', size: 7, color: C.taupe, spacing: 0.6 }); y += 15;
+    let lx = M; spec.legenda.forEach(([t, x]) => { d.text(t, lx, y + 4, { font: 'HB', size: 8.5, color: C.texto }); lx += d.width(t, 'HB', 8.5) + 5;
+      const tx = '= ' + x; d.text(tx, lx, y + 4, { size: 8.5, color: C.texto }); lx += d.width(tx, 'H', 8.5) + 22; });
+    y += 14;
+  }
+  // valor total em destaque, no meio da folha
+  if (spec.totalDestaque) {
+    garantir(46); y += 4;
+    const t = `${spec.totalDestaque[0]}: ${spec.totalDestaque[1]}`, tw = d.width(t, 'HB', 18) + 48;
+    d.rect(W / 2 - tw / 2, y - 4, tw, 34, C.creme);
+    d.text(t, W / 2, y + 19, { font: 'HB', size: 18, color: C.texto, align: 'center' });
+    y += 44;
+  }
   if (spec.assinatura) {
     garantir(90); y += 30;
     const lw = Math.min(230, CW / 2 - 20);
@@ -9565,7 +9581,7 @@ function navBadges(nav) {
     if (tem('financeiro')) b.financeiro = fin;
     // convênio: número de serviços no convênio com valor ainda em aberto
     if (tem('convenios')) b.convenios = cvPerto.size;
-    if (tem('registro')) b.registro = reg.size;
+    if (tem('registro') && veFaturamento()) b.registro = reg.size;   // aviso de pagamento pendente: só recepção e proprietária
     return b; }));
   Object.keys(b).forEach(k => { if (!b[k]) delete b[k]; });
   return b;
@@ -9782,9 +9798,9 @@ function pdfFechamento(id) {
     secoes: [
       ...(ehFechConv(f) ? [...new Set(f.itens.map(i => i.comp || competenciaConv(i.data)))].sort().map(c => secaoConvPDF(c, f.itens.filter(i => (i.comp || competenciaConv(i.data)) === c).map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId);
         return { venc: i.venc, codigo: i.codigo, cli: CL(at?.clienteId)?.nome || '', sv: SV(at?.servicoId)?.nome || '', data: i.data, comissao: i.comissao, parcela: i.parcela, faltam: i.faltam, valor: i.valor }; }))) : [
-      { titulo: 'Comissões incluídas', cols: ['Atendimento', 'Data', 'Cliente', 'Serviço', ehFechConv(f) ? 'Convênio' : 'Forma', 'Valor da parcela', 'Comissão'],
-        rows: f.itens.map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId); return [i.codigo, dBR(i.data), CL(at?.clienteId)?.nome || '', SV(at?.servicoId)?.nome || '', ehFechConv(f) ? (CV(i.convenioId)?.nome || 'Convênio') + (i.comp ? ' · ' + mesConvInfo(i.comp).nome : '') : FORMAS[i.forma], brl(i.base), brl(i.valor)]; }),
-        foot: ['Total', '', '', '', '', brl(sum(f.itens.map(i => i.base))), brl(f.total)] }]),
+      { titulo: 'Comissões incluídas', cols: ['Atendimento', 'Data', 'Cliente', 'Serviço', ehFechConv(f) ? 'Convênio' : 'Forma', 'Comissão'],
+        rows: f.itens.map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId); return [i.codigo, dBR(i.data), CL(at?.clienteId)?.nome || '', SV(at?.servicoId)?.nome || '', ehFechConv(f) ? (CV(i.convenioId)?.nome || 'Convênio') + (i.comp ? ' · ' + mesConvInfo(i.comp).nome : '') : FORMAS[i.forma], brl(i.valor)]; }),
+        foot: ['Total', '', '', '', '', brl(f.total)] }]),
       ...((DB.abatimentos || []).some(x => x.fechamentoId === f.id) ? [{ titulo: 'Descontos de adiantamento', cols: ['Data', 'Descrição', 'Valor'], rows: DB.abatimentos.filter(x => x.fechamentoId === f.id).map(x => [dBR(x.data), 'Adiantamento descontado desta comissão', '-' + brl(x.valor)]) }] : []),
       { titulo: 'Pagamentos registrados', cols: ['Data e hora', 'Método', 'Referência', 'Registrado por', 'Valor'], rows: pgs.map(p => [dataHora(p.data, p.hora), p.metodo, p.referencia || '-', p.responsavel, brl(p.valor)]), foot: pgs.length ? ['Total pago', '', '', '', brl(f.pago)] : null }],
     assinatura: fn(f.funcId) };
@@ -10725,7 +10741,9 @@ function pgRegistro() {
   const L = base.filter(x => x.data >= ini && x.data <= fim);
   const pAt = memoCalc(DB, 'pAt', () => { const m = new Map(); for (const p of DB.parcelas) { const a = m.get(p.atendimentoId); if (a) a.push(p); else m.set(p.atendimentoId, [p]); } return m; });
   const parc = id => pAt.get(id) || [];
-  const pend = x => x.status === 'concluido' && parc(x.id).some(parcelaPendente);
+  // pendência de pagamento (aviso amarelo, topo da lista) é só para recepção e proprietária; a profissional vê só os serviços registrados
+  const vePend = veFaturamento();
+  const pend = x => vePend && x.status === 'concluido' && parc(x.id).some(parcelaPendente);
   const rb = (UI.regBusca || '').trim();
   // busca pelo número do atendimento (AT-1319 ou 1319) ou da agenda (AG-23): procura em todas as datas e traz a comanda inteira
   const qm = rb.match(/^(at|ag)?\s*-?\s*(\d{1,6})$/i), numDe = c => { const m = String(c || '').match(/(\d+)\s*$/); return m ? String(+m[1]) : ''; };
@@ -10733,7 +10751,7 @@ function pgRegistro() {
     const achou = base.filter(x => (t !== 'ag' && numDe(x.codigo) === n) || (t !== 'at' && x.agendamentoId && numDe((porId('agendamentos', x.agendamentoId) || {}).codigo) === n));
     const cmd = new Set(achou.map(comandaDe)); return base.filter(x => cmd.has(comandaDe(x))); })() : [];
   // pagamento pendente de outra data: entra no topo da lista mesmo fora do período (a busca por nome ou número mostra só o que foi pedido)
-  const pr = pendenciasRegistro(), dentroPer = x => x.data >= ini && x.data <= fim;
+  const pr = vePend ? pendenciasRegistro() : new Map(), dentroPer = x => x.data >= ini && x.data <= fim;
   const cmdFora = new Set(!porCod.length && !rb ? base.filter(x => pr.has(x.id) && !dentroPer(x)).map(comandaDe) : []);
   const foraPer = cmdFora.size ? base.filter(x => !dentroPer(x) && cmdFora.has(comandaDe(x))) : [];
   const filtrados = (porCod.length ? porCod : foraPer.length ? [...L, ...foraPer] : L).filter(x => (!UI.regForma || parc(x.id).some(p => p.forma === UI.regForma)) && (!rb || porCod.length || (c => c && casaBusca(rb, c.nome || '', c.telefone || '', c.cpf || ''))(CL(x.clienteId))));
@@ -11141,8 +11159,8 @@ function pgFechamento() {
   const jaFe = fechamentoDaSemana(DB, fid, UI.fechIni, UI.fechFim);
   const agAb = agendaAbertaNoFechamento(DB, fid, UI.fechIni, UI.fechFim);
   const pgSem = r => r.p.forma === 'convenio' ? (DB.acertos || []).filter(x => x.parcelaId === r.p.id && x.data >= UI.fechIni && x.data <= UI.fechFim).map(x => dBR(x.data).slice(0, 5)) : [];
-  const linha = r => `<tr class="${r.p.forma === 'convenio' && r.p.data < UI.fechIni && r.bloqueado > 0 ? 'pend-pg' : ''}"><td class="code">${r.at.codigo}</td><td>${dBR(r.p.data)}</td><td>${esc(SV(r.at.servicoId)?.nome)}</td><td>${FORMAS[r.p.forma] || (r.p.saldo ? 'Saldo (pago antes)' : '')}${r.p.forma === 'convenio' && (r.p.nParcelas || 1) > 1 ? ` ${r.p.nParcelas}x` : ''}</td><td class="r">${brl(r.p.valor)}</td><td class="r">${brl(r.comissao)}</td><td class="r">${brl(r.liberado)}</td><td class="r">${brl(r.pago)}</td><td class="r b">${brl(r.aFechar)}</td><td>${r.p.forma === 'convenio' && r.p.data < UI.fechIni && (r.bloqueado > 0 || pgSem(r).length) ? (pgSem(r).length && r.aFechar > 0 ? pill(`Liberada · convênio pago ${pgSem(r).join(', ')}`, 'info') : r.bloqueado > 0 ? pill('Bloqueada · de semana anterior', 'warn') : pill(...situacaoComissao(r))) : pill(...situacaoComissao(r))}</td></tr>`;
-  const tabela = rows => rows.length ? `<div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Serviço</th><th>Forma</th>${veFaturamento() ? '<th class="r">Valor</th>' : ''}<th class="r">Comissão</th><th class="r">Liberada</th><th class="r">Paga</th><th class="r">A fechar</th><th>Situação</th></tr></thead><tbody>${rows.slice(0, LIM('feMax', 150)).map(linha).join('')}</tbody></table></div>${rows.length > LIM('feMax', 150) ? `<div class="mais-linhas"><span class="muted small">Mostrando ${LIM('feMax', 150)} de ${rows.length}. Os totais acima consideram todos.</span><button class="btn" data-mais="feMax">Mostrar mais</button></div>` : ''}` : '<div class="muted small">Nada nesta seção.</div>';
+  const linha = r => `<tr class="${r.p.forma === 'convenio' && r.p.data < UI.fechIni && r.bloqueado > 0 ? 'pend-pg' : ''}"><td class="code">${r.at.codigo}</td><td>${dBR(r.p.data)}</td><td>${esc(SV(r.at.servicoId)?.nome)}</td><td>${FORMAS[r.p.forma] || (r.p.saldo ? 'Saldo (pago antes)' : '')}${r.p.forma === 'convenio' && (r.p.nParcelas || 1) > 1 ? ` ${r.p.nParcelas}x` : ''}</td><td class="r">${brl(r.comissao)}</td><td class="r">${brl(r.liberado)}</td><td class="r">${brl(r.pago)}</td><td class="r b">${brl(r.aFechar)}</td><td>${r.p.forma === 'convenio' && r.p.data < UI.fechIni && (r.bloqueado > 0 || pgSem(r).length) ? (pgSem(r).length && r.aFechar > 0 ? pill(`Liberada · convênio pago ${pgSem(r).join(', ')}`, 'info') : r.bloqueado > 0 ? pill('Bloqueada · de semana anterior', 'warn') : pill(...situacaoComissao(r))) : pill(...situacaoComissao(r))}</td></tr>`;
+  const tabela = rows => rows.length ? `<div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Serviço</th><th>Forma</th><th class="r">Comissão</th><th class="r">Liberada</th><th class="r">Paga</th><th class="r">A fechar</th><th>Situação</th></tr></thead><tbody>${rows.slice(0, LIM('feMax', 150)).map(linha).join('')}</tbody></table></div>${rows.length > LIM('feMax', 150) ? `<div class="mais-linhas"><span class="muted small">Mostrando ${LIM('feMax', 150)} de ${rows.length}. Os totais acima consideram todos.</span><button class="btn" data-mais="feMax">Mostrar mais</button></div>` : ''}` : '<div class="muted small">Nada nesta seção.</div>';
   return `
   <div class="ph"><div><h1>Fechamento Semanal</h1><p>Serviços normais (Pix, cartão e dinheiro), de sábado a sexta. Um único fechamento por profissional e por semana. Convênio tem fechamento próprio, na aba <a href="#" data-go="fechconv">Fechamento de Convênios</a>.</p></div></div>
   <div class="stack">
@@ -11159,8 +11177,9 @@ function pgFechamento() {
         <p>${agAb.length === 1 ? 'Este serviço' : 'Estes serviços'} de <b>${esc(fn(fid))}</b> nesta semana ainda não ${agAb.length === 1 ? 'foi finalizado' : 'foram finalizados'} no sistema e, por isso, <b>não ${agAb.length === 1 ? 'entra' : 'entram'} na comissão</b>. Revise a agenda e dê destino a cada um: finalize o serviço, edite, marque que a cliente não compareceu ou exclua. <b>O fechamento só é liberado quando não houver nada em aberto.</b></p></div></div>
       <div class="fe-ab-l">${agAb.map(x => `<div class="fe-ab-i"><div class="fe-ab-q"><b>${dBR(x.data).slice(0, 5)} · ${x.inicio}</b><span>${esc(CL(x.clienteId)?.nome || 'Cliente')} · ${esc(SV(x.servicoId)?.nome || '')}${x.codigo ? ` · <span class="code">${esc(x.codigo)}</span>` : ''}</span></div>${pill(AG_STATUS[x.status], AG_TONE[x.status])}<button class="btn sm pri" data-ag="${x.id}">Abrir na agenda</button></div>`).join('')}</div>
     </div>` : ''}
-    <div class="sec">Pix e cartão</div>
-    <div class="grid g4">${kpi('1 · Pix', brl(t.pix))}${kpi('2 · Cartão de débito', brl(t.debito))}${kpi('3 · Cartão de crédito', brl(t.credito))}${t.dinheiro ? kpi('Dinheiro', brl(t.dinheiro)) : ''}
+    <div class="sec">Comissão de Pix, cartão e dinheiro</div>
+    <div class="grid g4">${(() => { const cf = f => sum(R.pc.filter(r => f === 'saldo' ? r.p.saldo || !FORMAS[r.p.forma] : r.p.forma === f && !r.p.saldo).map(r => r.comissao)), sd = cf('saldo');   // só comissão (não o valor do serviço), separada pela forma de pagamento
+      return `${kpi('1 · Comissão no Pix', brl(cf('pix')))}${kpi('2 · Comissão no débito', brl(cf('debito')))}${kpi('3 · Comissão no crédito', brl(cf('credito')))}${cf('dinheiro') ? kpi('Comissão no dinheiro', brl(cf('dinheiro'))) : ''}${sd ? kpi('Comissão de pacote / saldo', brl(sd)) : ''}`; })()}
       ${kpi('4 · Comissões liberadas', brl(t.liberadaPC), `de ${brl(t.comPC)} calculadas${t.aguardandoRec ? ` · ${brl(t.aguardandoRec)} aguardam recebimento` : ''}`, 'info')}${kpi('5 · Já pagas', brl(t.pagaPC), 'em fechamentos anteriores', 'ok')}${kpi('6 · Pendentes de pagamento', brl(t.pendentePC), 'liberadas e não pagas', 'warn')}</div>
     ${tabela(R.pc)}
     ${R.atr.length ? `<div class="sec">Comissões de semanas anteriores</div>
@@ -11228,23 +11247,23 @@ function pgFechConv() {
     ${avisoDuplicadosHTML()}
     <div class="panel"><div class="bar fc-top">
       <label class="f">Profissional<select id="fc-f">${opt(equipe.map(f => [f.id, f.nome]), fid)}</select></label>
-      <div class="seg fc-per">${[['hoje', 'Hoje'], ['semana', 'Semana'], ['anterior', `Mês anterior · ${MESES[+fcCompAnterior().slice(5) - 1]}`], ['atual', `Mês atual · ${MESES[+fcCompAtual().slice(5) - 1]}`]].map(([k, x]) => `<button data-fc-per="${k}" class="${per === k ? 'on' : ''}">${x}</button>`).join('')}</div>
-      <div class="fc-pdfs"><button class="btn sm" data-pdf="fcmes">${icon('pdf')}<span>PDF total do mês</span></button><button class="btn sm" data-pdf="fprev:conv" ${R.elegiveis.length ? '' : 'disabled'}>${icon('pdf')}<span>PDF dos liberados</span></button></div>
+      <div class="seg fc-per">${[['hoje', 'Hoje'], ['semana', 'Semana'], ['anterior', `Mês anterior · ${MESES[+fcCompAnterior().slice(5) - 1].slice(0, 3)}`], ['atual', `Mês atual · ${MESES[+fcCompAtual().slice(5) - 1].slice(0, 3)}`]].map(([k, x]) => `<button data-fc-per="${k}" class="${per === k ? 'on' : ''}">${x}</button>`).join('')}</div>
+      <div class="fc-pdfs"><button class="btn sm" data-pdf="fcmes">${icon('pdf')}<span>PDF do mês</span></button></div>
     </div>
     ${comFC.length ? `<div class="fc-chips" style="margin-top:10px"><span class="muted small">Com convênio pago a fechar:</span>${comFC.map(x => `<button class="btn sm ${x.f.id === fid ? 'pri' : ''}" data-fcf="${x.f.id}">${esc(first(x.f.id))} · ${brl(x.R.t.totalFechar)}</button>`).join('')}</div>` : ''}</div>
     <div class="muted small">Mês do convênio: <b>${mi.nome}</b> · serviços de ${dBR(mi.ini).slice(0, 5)} a ${dBR(mi.fim).slice(0, 5)} · vencimento ${dBR(mi.venc)}${lib ? ` · lista abaixo: ${perTxt[per]}` : ''}</div>
-    <div class="grid g4">${kpi(`Total do mês · ${mi.nome}`, brl(M.t.total), `${M.doMes.length} parcela(s) de comissão`, 'info')}${kpi('Liberados', brl(M.t.liberado), `pagos pelo convênio · ${brl(M.t.fechado)} já fechado(s)`, 'ok')}${kpi('Pendente de liberação', brl(M.t.pendente), `${M.doMes.filter(x => x.status === 'pendente').length} parcela(s) · o convênio ainda não pagou`, 'warn')}${kpi('Total dos serviços em convênio', brl(M.t.servicos), `valor das parcelas de ${mi.nome}`, '')}</div>
+    <div class="grid g4">${kpi(`Total do mês · ${mi.nome}`, brl(M.t.total), `${M.doMes.length} parcela(s) de comissão`, 'info')}${kpi('Liberados', brl(M.t.liberado), `pagos pelo convênio · ${brl(M.t.fechado)} já fechado(s)`, 'ok')}${kpi('Pendente de liberação', brl(M.t.pendente), `${M.doMes.filter(x => x.status === 'pendente').length} parcela(s) · o convênio ainda não pagou`, 'warn')}</div>
     ${R.futuros.length ? `<div class="note small">O convênio já pagou <b>${brl(t.futuro)}</b> de ${futMeses.join(', ')}. Entra no fechamento do mês ${futMeses.length === 1 ? `(${futMeses[0]})` : 'dele'}.</div>` : ''}
     ${lib ? `<div class="sec fc-mes"><span>Pagos pelo convênio ${per === 'hoje' ? 'hoje' : 'nesta semana'}</span><span class="muted small">${noPer.length} parcela(s) · <b>${brl(sum(noPer.map(x => x.com)))}</b></span></div>
       ${noPer.length ? tabela(noPer) : `<div class="panel">${empty('Nada pago pelo convênio neste período', 'Quando o convênio pagar, a comissão aparece aqui para fechar.')}</div>`}`
       : `<div class="sec fc-mes"><span>Convênio de ${mi.nome}</span><span class="muted small">vence ${dBR(mi.venc)} · total <b>${brl(M.t.total)}</b></span></div>
       ${M.doMes.length ? tabela(M.doMes) : `<div class="panel">${empty(`Nada vence em ${mi.nome}`, `${esc(fn(fid))} não tem comissão de convênio com vencimento neste mês.`)}</div>`}
-      ${M.atrasadas.length ? `<div class="sec fc-mes"><span>Ficaram para trás (meses anteriores, já pagos)</span><span class="muted small"><b>${brl(M.t.atrasadas)}</b> · entram neste fechamento</span></div>${tabela(M.atrasadas)}` : ''}`}
+      ${M.atrasadas.length ? `<div class="sec fc-mes"><span>Meses anteriores (já liberados, mas não pagos)</span><span class="muted small"><b>${brl(M.t.atrasadas)}</b> · entram neste fechamento</span></div>${tabela(M.atrasadas)}` : ''}`}
     <div class="panel" style="border-color:var(--accent)">
       <div><h3 style="margin:0">A fechar agora (só o já pago pelo convênio): ${brl(t.totalFechar)}</h3>${dev > 0 && t.totalFechar > 0 ? `<div class="note warn small fe-adi" style="margin:8px 0"><div>${esc(first(fid))} tem <b>${brl(dev)}</b> de adiantamento em aberto. O que fazer neste fechamento?</div>
         <label class="fe-op"><input type="radio" name="fc-adi" value="1" ${UI.fcAbater !== false ? 'checked' : ''}><span><b>Descontar do adiantamento</b> · desconta ${brl(Math.min(dev, t.totalFechar))} e fica ${brl(Math.max(0, t.totalFechar - dev))} a pagar</span></label>
         <label class="fe-op"><input type="radio" name="fc-adi" value="0" ${UI.fcAbater === false ? 'checked' : ''}><span><b>Pagar sem descontar</b> · paga ${brl(t.totalFechar)} e o adiantamento continua em aberto</span></label></div>` : ''}<div class="muted small">${R.elegiveis.length} serviço(s) de ${esc(fn(fid))}${M.t.pendente && !lib ? ` · ${brl(M.t.pendente)} pendente de liberação fica para um próximo fechamento` : ''}</div></div>
-      <div style="margin-top:12px">${UI.fcRev ? `<div class="note warn" style="margin-bottom:10px">Confira os serviços pagos acima. Ao confirmar, o fechamento de convênio recebe um código único (FC)${aPagarPrev ? ` e o pagamento de <b>${brl(aPagarPrev)}</b> já fica registrado` : ''}. Esses serviços não entram em outro fechamento.</div>${aPagarPrev ? campoPagFech('fc') : ''}<div class="bar"><button class="btn" id="fc-back">Voltar</button><button class="btn" data-pdf="fprev:conv">${icon('pdf')}<span>PDF dos liberados</span></button><button class="btn pri" id="fc-ok">Fechar convênio${aPagarPrev ? ` e registrar pagamento de ${brl(aPagarPrev)}` : ` ${brl(t.totalFechar)}`}</button></div>`
+      <div style="margin-top:12px">${UI.fcRev ? `<div class="note warn" style="margin-bottom:10px">Confira os serviços pagos acima. Ao confirmar, o fechamento de convênio recebe um código único (FC)${aPagarPrev ? ` e o pagamento de <b>${brl(aPagarPrev)}</b> já fica registrado` : ''}. Esses serviços não entram em outro fechamento.</div>${aPagarPrev ? campoPagFech('fc') : ''}<div class="bar"><button class="btn" id="fc-back">Voltar</button><button class="btn pri" id="fc-ok">Fechar convênio${aPagarPrev ? ` e registrar pagamento de ${brl(aPagarPrev)}` : ` ${brl(t.totalFechar)}`}</button></div>`
         : `<div class="bar" style="align-items:center"><button class="btn pri" id="fc-rev" ${R.elegiveis.length ? '' : 'disabled'} style="flex:0 0 auto">Conferir e fechar convênio</button></div>`}</div>
     </div>
     <div class="sec">Fechamentos de convênio de ${esc(fn(fid))}</div>
@@ -11257,14 +11276,16 @@ function pgFechConv() {
 function pdfConvMes() {
   const fid = UI.fcFunc || UI.fechFunc || equipeComissao(DB).find(f => f.ativo)?.id, comp = fcComp(), mi = mesConvInfo(comp);
   const M = resumoConvMes(DB, ACTOR, fid, comp);
-  const st = x => ({ fechado: 'Fechado', liberado: 'Pago (a fechar)', pendente: 'Pendente' })[x.status];
+  // no PDF: Bloqueado = a cliente (convênio) ainda não pagou · Liberado = já pagou · Pago = já pago para a profissional
+  const st = x => ({ fechado: 'Pago', liberado: 'Liberado', pendente: 'Bloqueado' })[x.status];
   const linhas = l => l.map(x => [dBR(x.venc), x.r.at.codigo, CL(x.r.at.clienteId)?.nome || '', SV(x.r.at.servicoId)?.nome || '', dBR(x.r.p.data), `${x.n}/${x.de}`, x.faltam ? String(x.faltam) : 'Nenhuma', brl(x.com), st(x)]);
   const cols = ['Vencimento', 'Atendimento', 'Cliente', 'Serviço', 'Data do serviço', 'Parcela', 'Faltam', 'Comissão', 'Situação'];
   const spec = { titulo: `Convênio de ${mi.nome} · total do mês`, salao: DB.config.nome, tagline: 'Salão de beleza e podologia', geradoPor: geradoPor(),
     meta: [['Profissional', fn(fid)], ['Mês do convênio', `${mi.nome} (serviços de ${dBR(mi.ini)} a ${dBR(mi.fim)})`], ['Vencimento', dBR(mi.venc)], ['Parcelas', String(M.doMes.length)]],
-    resumo: [['Total do mês', brl(M.t.total)], ['Liberados (pagos pelo convênio)', brl(M.t.liberado)], ['Pendente de liberação', brl(M.t.pendente)], ['Total dos serviços em convênio', brl(M.t.servicos)]],
+    resumo: [['Total do mês', brl(M.t.total)], ['Liberado', brl(M.t.liberado - M.t.fechado)], ['Bloqueado', brl(M.t.pendente)], ['Pago', brl(M.t.fechado)]],
+    legenda: [['Bloqueado', 'a cliente ainda não pagou'], ['Liberado', 'a cliente já pagou'], ['Pago', 'já pago para a profissional']],
     secoes: [{ titulo: `Comissões de ${mi.nome}`, cols, rows: linhas(M.doMes), foot: ['Total', '', '', '', '', '', '', brl(M.t.total), ''] },
-      ...(M.atrasadas.length ? [{ titulo: 'Ficaram para trás (meses anteriores, já pagos)', cols, rows: linhas(M.atrasadas), foot: ['Total', '', '', '', '', '', '', brl(M.t.atrasadas), ''] }] : [])],
+      ...(M.atrasadas.length ? [{ titulo: 'Meses anteriores (já liberados, mas não pagos)', cols, rows: linhas(M.atrasadas), foot: ['Total', '', '', '', '', '', '', brl(M.t.atrasadas), ''] }] : [])],
     assinatura: fn(fid) };
   return baixar(`convenio-${comp}-${nomeArq(fn(fid))}.pdf`, gerarPDF(spec), 'PDF');
 }
@@ -11286,8 +11307,8 @@ function pdfConferencia(tipo) {
   const cli = r => CL(r.at.clienteId)?.nome || '', sv = r => SV(r.at.servicoId)?.nome || '';
   const secoes = conv
     ? R.meses.map(m => secaoConvPDF(m.comp, m.rows.map(r => ({ venc: r.pq.venc, codigo: r.at.codigo, cli: cli(r), sv: sv(r), data: r.p.data, comissao: r.comissao, parcela: r.pq.rot, faltam: r.pq.faltam, valor: r.aFechar }))))
-    : [{ titulo: 'Serviços incluídos', cols: ['Atendimento', 'Data', 'Cliente', 'Serviço', 'Forma', 'Valor da parcela', 'Comissão'],
-        rows: R.elegiveis.map(r => [r.at.codigo, dBR(r.p.data), cli(r), sv(r), FORMAS[r.p.forma] || (r.p.saldo ? 'Saldo' : ''), brl(r.p.valor), brl(r.aFechar)]), foot: ['Total', '', '', '', '', brl(sum(R.elegiveis.map(r => r.p.valor))), brl(R.t.totalFechar)] }];
+    : [{ titulo: 'Serviços incluídos', cols: ['Atendimento', 'Data', 'Cliente', 'Serviço', 'Forma', 'Comissão'],
+        rows: R.elegiveis.map(r => [r.at.codigo, dBR(r.p.data), cli(r), sv(r), FORMAS[r.p.forma] || (r.p.saldo ? 'Saldo' : ''), brl(r.aFechar)]), foot: ['Total', '', '', '', '', brl(R.t.totalFechar)] }];
   const titulo = conv ? 'Conferência · Fechamento de convênio' : 'Conferência · Fechamento semanal';
   const spec = { titulo, salao: DB.config.nome, tagline: 'Salão de beleza e podologia', geradoPor: geradoPor(),
     meta: [['Profissional', fn(fid)], conv ? ['Meses do convênio', R.meses.map(m => mesConvInfo(m.comp).nome).join(', ') || '-'] : ['Semana', `${dBR(UI.fechIni)} a ${dBR(UI.fechFim)}`], ['Serviços', String(R.elegiveis.length)], ['Situação', 'Conferência (antes de fechar)']],
