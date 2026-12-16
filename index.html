@@ -888,6 +888,10 @@ button.tr-s{cursor:pointer}.tr-s b{font-size:12.5px}.tr-s span{font-size:13px;fo
 .tr-s.tr-feita{background:var(--ok-soft);border-color:transparent}.tr-s.tr-feita em{color:var(--ok)}
 .tr-s.tr-marcada{background:var(--info-soft,var(--accent-soft));border-color:transparent}
 .tr-s.tr-faltou{background:var(--bad-soft);border-color:transparent}.tr-s.tr-faltou em{color:var(--bad)}
+.po-perbar{justify-content:space-between;align-items:center;row-gap:10px;flex-wrap:wrap}.po-perbar>.bar{flex:0 0 auto;flex-wrap:nowrap}.po-perbar .seg{flex-wrap:nowrap}.po-perbar .seg button{white-space:nowrap}.po-perbar>.bar .muted{white-space:nowrap}
+.po-acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
+@media (max-width:700px){.po-perbar>.bar{flex-wrap:wrap}.po-acts{margin-left:0;justify-content:flex-start;width:100%}}
+.tr-s.tr-amarcar{border-style:dashed;opacity:.75}
 .tr-s.tr-prevista{border-style:dashed}.tr-s.tr-prox{border-color:var(--warn);border-width:2px}.tr-s.tr-nao{opacity:.5;border-style:dashed}
 .tr-prox-t{padding:7px 10px;border-radius:9px;background:var(--sunk,var(--accent-soft))}.tr-obs{color:var(--ink-2,inherit)}
 .pkf-g{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}.pkf-gh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
@@ -895,6 +899,9 @@ button.tr-s{cursor:pointer}.tr-s b{font-size:12.5px}.tr-s span{font-size:13px;fo
 .pkf-tot{padding:8px 12px;border-radius:10px;background:var(--accent-soft)}
 .pk-s.pk-s-fin{opacity:.55;border-style:dashed}
 .ped-abas{margin-bottom:14px;display:inline-grid;grid-template-columns:1fr 1fr;max-width:100%}.ped-abas button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:normal;text-align:center;line-height:1.2}.ped-abas .navc{position:static;margin:0}
+.av-ok{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--ok-soft)}.av-ok>svg{color:var(--ok);flex:none;width:22px;height:22px}
+.acomp-novas-b{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.acomp-card.t-ok{border-left:4px solid var(--ok)}.acomp-card.t-bad{border-left:4px solid var(--bad)}.acomp-card.t-warn{border-left:4px solid var(--warn)}.acomp-card.t-info{border-left:4px solid var(--info,var(--accent))}.acomp-card.t-accent{border-left:4px solid var(--accent)}
 .acomp-novas{border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-soft)}
 .acomp-lista{padding:4px 0}
 .acomp-it{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
@@ -3947,7 +3954,7 @@ function financeiroPodologia(S, ini, fim) {
    Procedimento feito em várias sessões, com retorno a cada X dias. O sistema calcula a data prevista
    de cada retorno e avisa a equipe: 10 dias antes (quando o intervalo é de 20 dias ou mais) e 5 dias antes.
    Pago por sessão (cada sessão é cobrada ao registrar) ou pago antes (vira um pacote: as sessões não cobram de novo). */
-const FREQ_TRAT = [[7, '1 vez por semana'], [10, 'A cada 10 dias'], [15, '2 vezes por mês (a cada 15 dias)'], [21, 'A cada 3 semanas'], [30, '1 vez por mês (a cada 30 dias)'], [60, 'A cada 2 meses']];
+const FREQ_TRAT = [[0, 'Sem retorno'], [7, '1 vez por semana'], [10, 'A cada 10 dias'], [15, '2 vezes por mês (a cada 15 dias)'], [21, 'A cada 3 semanas'], [30, '1 vez por mês (a cada 30 dias)'], [60, 'A cada 2 meses']];
 const freqTratTxt = d => (FREQ_TRAT.find(x => x[0] === d) || [0, `A cada ${d} dias`])[1];
 const avisoTratDias = intervalo => intervalo >= 20 ? 10 : 5;
 function sessoesTratamento(S, t) {
@@ -3965,6 +3972,7 @@ function situacaoTratamento(S, t, hoje = TODAY) {
   const concluido = !!t.encerrado || feitas.length >= t.total || !!(pv && (pv.finalizado || pv.cancelado));
   let proxima = null;
   if (!concluido && marcadas.length) proxima = { tipo: 'marcada', ag: marcadas[0], data: marcadas[0].data, n: feitas.length + 1 };
+  else if (!concluido && restantes > 0 && !t.intervalo) proxima = { tipo: 'semRetorno', n: feitas.length + 1, etapa: null };   // sem retorno programado: sem data prevista nem aviso
   else if (!concluido && restantes > 0) {
     const ult = feitas.length ? feitas[feitas.length - 1].data : '';
     const data = ult ? addDays(ult, t.intervalo) : t.inicio, dias = Math.round((fromIso(data) - fromIso(hoje)) / 864e5), ant = avisoTratDias(t.intervalo);
@@ -3987,7 +3995,7 @@ function salvarTratamento(S, a, d) {
   const sv = S.servicos.find(x => x.id === (t0 ? t0.servicoId : d.servicoId)); if (!sv) throw new Error('Escolha o procedimento.');
   const total = parseInt(d.total, 10), intervalo = parseInt(d.intervalo, 10);
   if (!(total >= 1 && total <= 40)) throw new Error('Número de sessões: de 1 a 40.');
-  if (!(intervalo >= 1 && intervalo <= 180)) throw new Error('Intervalo entre as sessões: de 1 a 180 dias.');
+  if (!(intervalo >= 0 && intervalo <= 180)) throw new Error('Intervalo entre as sessões: de 1 a 180 dias, ou "Sem retorno".');
   if (!d.inicio || !/^\d{4}-\d{2}-\d{2}$/.test(d.inicio)) throw new Error('Informe a data da primeira sessão.');
   const funcId = d.funcId || (sv.funcs.find(id => S.funcionarios.find(f => f.id === id && f.ativo))) || '';
   S.tratamentos = S.tratamentos || [];
@@ -5820,6 +5828,9 @@ function runTests() {
     return st.feitas.length === 1 && st.proxima.etapa === 'atrasado' && st.proxima.data === addDays(TODAY, -8) && st10.proxima.etapa === 'aviso' && st5.proxima.etapa === 'lembrete' && stLonge.proxima.etapa === null
       && s2a.proxima.etapa === null && s2b.proxima.etapa === 'lembrete' && depois.proxima.tipo === 'marcada' && retornosTratamento(S2).every(x => x.t.id !== t.id)
       || JSON.stringify([st.proxima, st10.proxima, st5.proxima, stLonge.proxima, s2a.proxima, s2b.proxima, depois.proxima && depois.proxima.tipo]); });
+  T('Tratamento sem retorno: não tem data prevista nem aviso', () => { const S2 = seedBase(), d2 = S2.users.find(u => u.id === 'u0'), sv = S2.servicos[0]; sv.podologia = true;
+    const t = salvarTratamento(S2, d2, { clienteId: 'k1', servicoId: sv.id, funcId: sv.funcs[0], total: 2, intervalo: 0, inicio: addDays(TODAY, -40) }); const st = situacaoTratamento(S2, t);
+    return t.intervalo === 0 && st.proxima.tipo === 'semRetorno' && !st.proxima.etapa && retornosTratamento(S2).length === 0 || JSON.stringify(st.proxima); });
   T('Tratamento pago antes vira pacote: as sessões não cobram de novo e contam no tratamento', () => {
     const S2 = seedBase(), d2 = S2.users.find(u => u.id === 'u0'), sv = S2.servicos.find(x => x.id === 's7'); sv.podologia = true;
     const t = salvarTratamento(S2, d2, { clienteId: 'k1', servicoId: 's7', funcId: 'f2', total: 3, intervalo: 15, inicio: TODAY, pago: 'antes', valor: 15000, parcelas: [{ forma: 'pix', valor: 15000 }] });
@@ -7579,6 +7590,22 @@ function pgPedidos() {
   <div class="seg est-abas ped-abas"><button data-ped-aba="pedidos" class="${aba === 'pedidos' ? 'on' : ''}">Pedidos de agendamento${nPed ? `<span class="navc">${nPed}</span>` : ''}</button><button data-ped-aba="acomp" class="${aba === 'acomp' ? 'on' : ''}">Confirmações e reagendamentos${nResp ? `<span class="navc">${nResp}</span>` : ''}</button></div>
   ${aba === 'acomp' ? acompanhamentoHTML() : listaPedidos()}`;
 }
+/* card do acompanhamento, no mesmo formato dos cards de pedido de agendamento */
+function cardAcomp(e, { tom, quem, nome, visto }) {
+  const ag = e.agId ? DB.agendamentos.find(x => x.id === e.agId) : null, grupo = ag ? diaDe(DB, ag) : [];
+  const ped = e.pedidoId ? (DB.pedidos || []).find(x => x.id === e.pedidoId) : null, cli = e.clienteId && CL(e.clienteId);
+  const novo = e.tipo.endsWith('_link') && !e.visto, rem = e.tipo === 'rem_link' || e.tipo === 'rem_equipe';
+  const itens = ped ? ped.itens.map(it => ({ sv: SV(it.servicoId)?.nome || '', f: it.funcId })) : (grupo.length ? grupo : ag ? [ag] : []).map(x => ({ sv: SV(x.servicoId)?.nome || '', f: x.funcId, h: x.inicio }));
+  const horarioTxt = e.tipo === 'reagendado' ? esc(e.texto.replace('Reagendado de ', 'De ')) : `${dataCurta(e.data)} às ${esc(e.inicio || '')}`;
+  return `<article class="panel ped acomp-card t-${tom[e.tipo]} ${novo ? 'pend' : ''}">
+    <div class="ped-h"><div><div class="ped-n">${nome(e)}</div><div class="muted small">${cli ? esc(cli.telefone || '') : esc(ped?.telefone || '')}${ag?.codigo ? ` · ${esc(ag.codigo)}` : ped ? ` · ${esc(ped.codigo)}` : ''}</div>
+      <div class="bar">${pill(ACOMP_TIPOS[e.tipo], tom[e.tipo])}${novo ? pill('Novo', 'warn') : ''}${ped ? pill(PEDIDO_STATUS[ped.status], PEDIDO_TONE[ped.status]) : ag && ag.status !== 'aguardando' ? pill(AG_STATUS[ag.status] || ag.status, ag.status === 'cancelado' ? 'bad' : '') : ''}</div></div></div>
+    <div class="ped-q"><div><span>${e.tipo === 'pedido' ? 'Quer' : e.tipo === 'reagendado' ? 'Mudou' : 'Horário'}</span><b>${horarioTxt}</b></div><div><span>Quando</span><b>${esc((e.quando || '').replace(/\/\d{4},/, ' às'))}</b></div><div><span>Quem fez</span><b>${quem(e)}</b></div></div>
+    ${itens.length ? `<ul class="ped-sv">${itens.map(it => `<li><b>${esc(it.sv)}</b><span>${it.h ? it.h + ' · ' : ''}${it.f ? 'com ' + esc(first(it.f)) : 'sem preferência de profissional'}</span></li>`).join('')}</ul>` : ''}
+    <div class="ped-f"><span class="muted small">${visto(e) && !novo ? visto(e) : e.tipo.endsWith('_link') ? 'Resposta pelo link de confirmação' : e.tipo === 'pedido' ? 'Pedido pelo formulário' : 'Registrado pela equipe'}</span>
+      <div class="bar">${cli ? waBtn(`data-wa-cli="${e.clienteId}" data-wa-m="livre"`, 'WhatsApp', 'livre') : ''}${novo ? `<button class="btn sm" data-resp-ok="${e.agId}">Ciente</button>` : ''}${rem && ag && ABERTOS.includes(ag.status) && pode(DB, ACTOR, 'agendar') ? `<button class="btn sm pri" data-ag-edit="${ag.id}">Reagendar</button>` : ''}${ag ? `<button class="btn sm ${rem && ABERTOS.includes(ag.status) ? '' : 'pri'}" data-ag="${ag.id}">Abrir</button>` : `<button class="btn sm pri" data-ped-aba="pedidos">Ver pedido</button>`}</div></div>
+  </article>`;
+}
 function acompanhamentoHTML() {
   const dias = +(UI.acompDias || 30), f = UI.acompF || '';
   const pv = isOwner(ACTOR) || pode(DB, ACTOR, 'pedidos');
@@ -7596,14 +7623,11 @@ function acompanhamentoHTML() {
   const visto = e => e.tipo.endsWith('_link') ? (e.visto && e.visto.por ? `<span class="muted small">visto por ${esc(e.visto.por.split(' ')[0])} · ${esc(e.visto.quando)}</span>` : e.visto ? '' : pill('Novo', 'warn')) : '';
   const cnt = k => k ? todos.filter(e => grupo[k].includes(e.tipo)).length : todos.length;
   return `<div class="stack">
-    ${novas.length ? `<div class="panel acomp-novas"><div class="split" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">${novas.length === 1 ? '1 resposta nova pelo link' : `${novas.length} respostas novas pelo link`}</h3><button class="btn sm" data-resp-todos>Marcar todas como vistas</button></div>
-      <div class="muted small" style="margin:4px 0 8px">A cliente respondeu sozinha no link. Toque em <b>Ciente</b> para registrar que a equipe viu (fica gravado quem viu e quando).</div>${novas.map(linhaResposta).join('')}</div>` : ''}
+    ${novas.length ? `<div class="note warn acomp-novas-b"><span><b>${novas.length === 1 ? '1 resposta nova pelo link' : `${novas.length} respostas novas pelo link`}.</b> A cliente respondeu sozinha. Toque em <b>Ciente</b> no card para registrar que a equipe viu.</span><button class="btn sm" data-resp-todos>Marcar todas como vistas</button></div>` : ''}
     <div class="grid g4">${kpi('Confirmaram pelo link', todos.filter(e => e.tipo === 'conf_link').length, `últimos ${dias} dias`, 'ok')}${kpi('Confirmados pela equipe', todos.filter(e => e.tipo === 'conf_equipe').length, `últimos ${dias} dias`, 'info')}${kpi('Pediram reagendamento', todos.filter(e => e.tipo === 'rem_link' || e.tipo === 'rem_equipe').length, `${(ALERTAS.remarcar || []).length} ainda em aberto`, (ALERTAS.remarcar || []).length ? 'bad' : '')}${kpi('Pedidos de agendamento', todos.filter(e => e.tipo === 'pedido').length, `${pedidosPendentes().length} aguardando resposta`, pedidosPendentes().length ? 'accent' : '')}</div>
     <div class="bar"><div class="seg">${[['', 'Tudo'], ['conf', 'Confirmações'], ['rem', 'Reagendamentos'], ['ped', 'Pedidos']].map(([k, t]) => `<button data-acomp-f="${k}" class="${f === k ? 'on' : ''}">${t} · ${cnt(k)}</button>`).join('')}</div>
       <select id="ac-d" aria-label="Período">${opt([['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']], String(dias))}</select></div>
-    ${L.length ? `<div class="panel acomp-lista">${L.slice(0, LIM('acMax', 120)).map(e => `<div class="acomp-it ${tom[e.tipo]}"><div class="acomp-q"><b>${esc((e.quando || '').split(', ')[0].slice(0, 5))}</b><span>${esc((e.quando || '').split(', ')[1] || '')}</span></div>
-        <div class="acomp-c"><div class="acomp-t">${pill(ACOMP_TIPOS[e.tipo], tom[e.tipo])}${visto(e)}</div><div class="b ell">${nome(e)}</div><div class="muted small">${horario(e)}</div><div class="small acomp-por">${quem(e)}</div></div>
-        <div class="alr-act">${e.agId ? `<button class="btn sm ghost" data-ag="${e.agId}">Abrir</button>` : `<button class="btn sm ghost" data-ped-aba="pedidos">Ver pedido</button>`}</div></div>`).join('')}</div>
+    ${L.length ? `<div class="ped-lista">${L.slice(0, LIM('acMax', 120)).map(e => cardAcomp(e, { tom, quem, nome, visto })).join('')}</div>
       ${L.length > LIM('acMax', 120) ? `<div class="mais-linhas"><span class="muted small">Mostrando ${LIM('acMax', 120)} de ${L.length}.</span><button class="btn" data-mais="acMax">Mostrar mais</button></div>` : ''}`
       : `<div class="panel">${empty('Nada neste período', 'Confirmações, pedidos de reagendamento e pedidos de agendamento aparecem aqui assim que acontecem.')}</div>`}
   </div>`;
@@ -9764,6 +9788,24 @@ function confirmacaoFeita(agId) {
   const m = h && String(h.quando || '').match(/^(\d{2}\/\d{2})\/\d{4}, (\d{2}:\d{2})/);
   return h ? `${h.usuario === 'Cliente (link)' ? 'A cliente já confirmou' : `${h.usuario || 'A equipe'} já marcou como confirmado`}${m ? ` em ${m[1]} às ${m[2]}` : ''}.` : 'Este agendamento já está confirmado.';
 }
+/* depois de registrar o serviço: card para mandar o link de avaliação pelo WhatsApp, ou não enviar */
+function modalAvaliarServico(ats, depois) {
+  const c = DB.config.whatsapp, at = (ats || [])[0];
+  if (!at || !at.clienteId || !c || !c.ativo || !podeWhatsApp(DB, ACTOR, 'avaliacao') || !c.modelos.some(m => m.id === 'avaliacao')) return false;
+  const cli = CL(at.clienteId); if (!cli) return false;
+  const svs = ats.map(a => SV(a.servicoId)?.nome).filter(Boolean);
+  const ov = openModal('Avaliar serviço', `
+    <div class="av-ok">${icon('check')}<div><b>Serviço registrado</b><div class="muted small">${ats.map(a => esc(a.codigo)).join(', ')} · ${esc(svs.join(' + '))}</div></div></div>
+    <div class="wa-head"><div class="wa-av">${esc(cli.nome.slice(0, 1))}</div><div style="min-width:0;flex:1"><div class="b">${esc(cli.nome)}</div><div class="muted small">${esc(cli.telefone || 'sem telefone no cadastro')}</div></div></div>
+    <p style="margin:0">Enviar para a cliente o <b>link de avaliação</b> pelo WhatsApp? A mensagem já vai pronta com o link. Ela avalia em menos de 1 minuto.</p>`,
+    `<button class="btn bad-b" id="av-nao">Não enviar avaliação</button><div class="grow"></div><button class="btn wa" id="av-sim">${icon('wa')}<span>Enviar avaliação</span></button>`);
+  let feito = false;
+  const fim = () => { if (feito) return; feito = true; if (depois) setTimeout(depois, 60); };
+  ov.querySelector('#av-nao').onclick = () => { try { registrarContatoWhatsApp(DB, ACTOR, { clienteId: at.clienteId, modeloId: 'avaliacao', atendimentoId: at.id, dispensar: true }); save(); try { gravarPendentes(); } catch (x) { } } catch (e) { }
+    closeModal(); toast('Avaliação não enviada'); fim(); };
+  ov.querySelector('#av-sim').onclick = () => { closeModal(); modalWhatsApp({ clienteId: at.clienteId, atendimentoId: at.id }, 'avaliacao'); if (depois) { feito = true; } };
+  return true;
+}
 function modalWhatsApp(ref = {}, modeloId) {
   const c = DB.config.whatsapp;
   if (!c.ativo) return toast('O WhatsApp está desligado nas configurações.', 'bad');
@@ -10066,26 +10108,28 @@ function agDia() {
 }
 const MOTIVOS_CANCEL = ['Cliente desmarcou', 'Cliente pediu reagendamento', 'Cliente doente ou imprevisto', 'Profissional indisponível', 'Lançado por engano', 'Outro'];
 /* agendamentos cancelados do dia: fora da grade de horários, num quadro próprio abaixo da agenda */
-function canceladosDoDiaHTML(L) {
+function canceladosDoDiaHTML(L, semana) {
   if (!L.length) return '';
-  return `<div class="panel ag-canc"><div class="split" style="flex-wrap:wrap;gap:6px"><h2 style="margin:0">Cancelados do dia · ${L.length}</h2><span class="muted small">Saíram da agenda. O horário ficou livre.</span></div>
+  return `<div class="panel ag-canc"><div class="split" style="flex-wrap:wrap;gap:6px"><h2 style="margin:0">Cancelados ${semana ? 'da semana' : 'do dia'} · ${L.length}</h2><span class="muted small">Saíram da agenda. O horário ficou livre.</span></div>
     <div class="ag-canc-l">${L.map(x => { const h = (x.historico || []).slice().reverse().find(y => /→ Cancelado/.test(y.texto || '') || /→ Cancelado/.test(y.det || ''));
       const por = x.canceladoPor || h?.usuario || '', em = x.canceladoEm || h?.quando || '';
       return `<button class="ev s-cancelado ag-canc-i" data-ag="${x.id}"><span class="ag-canc-t"><b>${cliNome(x.clienteId, 'mini')}</b>${pill('Cancelado', 'bad')}</span>
         <span class="ag-canc-d">${esc(SV(x.servicoId)?.nome || '')} · com ${esc(first(x.funcId))}</span>
-        <span class="ag-canc-d">Era às <s>${x.inicio}–${x.fim}</s></span>
+        <span class="ag-canc-d">Era ${semana ? `${WD[fromIso(x.data).getDay()]} ${dBR(x.data).slice(0, 5)} ` : ''}às <s>${x.inicio}–${x.fim}</s></span>
         <span class="ag-canc-m"><b>Motivo:</b> ${esc(x.motivoCancel || 'não informado')}</span>
         ${por ? `<span class="ag-canc-p">Cancelado por ${esc(String(por).split(' ')[0])}${em ? ` · ${esc(em)}` : ''}</span>` : ''}</button>`; }).join('')}</div></div>`;
 }
 function agSemana() {
-  const w = weekStart(UI.agDate), ags = agFiltrados();
+  const w = weekStart(UI.agDate), todosAgs = agFiltrados();
+  // cancelado sai da coluna do dia e vai para o quadro de cancelados da semana, abaixo
+  const ags = todosAgs.filter(x => x.status !== 'cancelado'), cancelados = todosAgs.filter(x => x.status === 'cancelado' && x.data >= w && x.data <= addDays(w, 6)).sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio));
   // bloqueios da profissional também aparecem na semana (antes só apareciam no dia)
   const bls = ver(DB, ACTOR, 'bloqueios').filter(b => b.data >= w && b.data <= addDays(w, 6) && (!UI.agFunc || b.funcId === UI.agFunc) && (!b.funcId || DB.funcionarios.some(f => f.id === b.funcId && f.ativo)));
   return `<div class="wk">${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(w, i); const l = ags.filter(x => x.data === d);
     const itens = [...l.map(x => ({ t: x.inicio, h: `<button class="ev s-${x.status}${evAl(x)[0]}" data-ag="${x.id}">${evAl(x)[1]}<b>${x.inicio} ${cliNome(x.clienteId, 'mini')}</b><span>${esc(first(x.funcId))} · ${esc(SV(x.servicoId)?.nome)}</span></button>` })),
       ...bls.filter(b => b.data === d).map(b => ({ t: b.inicio, h: `<button class="wk-blk" data-bl="${b.id}"><b>Bloqueado ${b.inicio}–${b.fim}</b><span>${b.funcId ? esc(first(b.funcId)) : 'Todas'}${b.motivo ? ' · ' + esc(b.motivo) : ''}</span></button>` }))].sort((a, b) => a.t.localeCompare(b.t));
     return `<div class="wkd ${d === TODAY ? 'today' : ''}"><h4 data-goday="${d}"><span style="text-transform:capitalize">${WD[fromIso(d).getDay()]} ${dBR(d).slice(0, 5)}</span><span class="muted">${l.filter(x => !INATIVOS.includes(x.status)).length}</span></h4>
-    ${itens.map(x => x.h).join('') || '<span class="muted small">Sem agendamentos</span>'}</div>`; }).join('')}</div>`;
+    ${itens.map(x => x.h).join('') || '<span class="muted small">Sem agendamentos</span>'}</div>`; }).join('')}</div>${canceladosDoDiaHTML(cancelados, true)}`;
 }
 function agMes() {
   const d0 = fromIso(UI.agDate), m = d0.getMonth();
@@ -10564,7 +10608,8 @@ function modalRegistro(pref = {}) {
           itens: itens.map(it => ({ agendamentoId: it.agendamentoId, funcId: it.funcId, servicoId: it.servicoId, valorCobrado: it.valor })) });
       });
     }, ats => (ats.length > 1 ? `Atendimento fechado · ${ats.length} serviços registrados (${ats.map(a => a.codigo).join(', ')})` : `Serviço ${ats[0].codigo} registrado`) + (ats[0].semCobranca ? ' sem cobrança' : ''));
-    if (res.ok) { closeModal(); if (vender) modalVendaProduto({ clienteId: res.r[0].clienteId, data: res.r[0].data }); }
+    if (res.ok) { closeModal(); const at0 = res.r[0], depois = vender ? () => modalVendaProduto({ clienteId: at0.clienteId, data: at0.data }) : null;
+      if (!modalAvaliarServico(res.r, depois) && depois) depois(); }
   };
   // etapa 1: confere e mostra o resumo; etapa 2 (após 5 s): registra
   const revisarRegistro = vender => {
@@ -11460,11 +11505,25 @@ function pgPodologia() {
   const nRet = retornosVisiveis().length;
   return `
   <div class="ph"><div><h1>Podologia</h1><p>${dono ? 'Financeiro da podologia separado do salão, os serviços que a Claudia realizou, como foram pagos, e o cadastro das pacientes com os exames anexados.' : 'Cadastro das pacientes da podologia, fichas e exames anexados.'}</p></div>
-    <div class="act">${aba === 'fin' ? `<button class="btn" id="po-csv">Baixar CSV</button><button class="btn" data-pdf="podo">${icon('pdf')}<span>Gerar PDF</span></button><button class="btn" data-mov="saida" data-mov-centro="podologia">− Saída da podologia</button>` : ''}<button class="btn pri" data-podo-nova>+ Nova paciente</button></div></div>
+    ${aba === 'fin' ? '' : '<div class="act"><button class="btn pri" data-podo-nova>+ Nova paciente</button></div>'}</div>
   <div class="stack">
     <div class="seg po-abas">${[...(dono ? [['fin', 'Financeiro']] : []), ['pac', 'Pacientes e exames'], ['trat', 'Tratamentos'], ['hist', 'Histórico de procedimentos'], ['alertas', 'Alertas']].map(([k, t]) => `<button data-podo-aba="${k}" class="${aba === k ? 'on' : ''}">${t}${k === 'trat' && nRet ? `<span class="navc">${nRet}</span>` : ''}</button>`).join('')}</div>
     ${aba === 'fin' ? podoFinanceiroHTML() : aba === 'alertas' ? podoAlertasHTML() : aba === 'trat' ? podoTratamentosHTML() : aba === 'hist' ? podoHistoricoHTML() : podoPacientesHTML()}
   </div>`;
+}
+/* busca padrão: nome, CPF, telefone, tratamento/procedimento, data (dd/mm ou dd/mm/aaaa) e nº do atendimento */
+const BUSCA_PH = 'Buscar por nome, CPF, telefone, tratamento, data ou nº do atendimento';
+function bateBusca(q, { clienteId, nome, textos = [], datas = [], codigos = [] }) {
+  const b = String(q || '').trim(); if (!b) return true;
+  const bn = nomeChave(b), bd = digits(b), c = clienteId ? CL(clienteId) : null, bk = bn.replace(/[^a-z0-9]/g, '');
+  if (/[a-z]/.test(bn) && [nome || c?.nome || '', ...textos].some(t => nomeChave(t).includes(bn))) return true;
+  if (/[a-z]/.test(bn) && /\d/.test(bn) && codigos.some(k => k && nomeChave(k).replace(/[^a-z0-9]/g, '').includes(bk))) return true;
+  const dm = b.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/);
+  if (dm) { const dd = dm[1].padStart(2, '0'), mm = dm[2].padStart(2, '0'), aa = dm[3] ? (dm[3].length === 2 ? '20' + dm[3] : dm[3]) : '';
+    return datas.some(d => d && d.slice(8, 10) === dd && d.slice(5, 7) === mm && (!aa || d.slice(0, 4) === aa)); }
+  if (bd.length >= 2 && codigos.some(k => k && digits(k) === bd)) return true;
+  if (bd.length >= 3 && c && (digits(c.telefone).includes(bd) || digits(c.cpf).includes(bd))) return true;
+  return false;
 }
 /* =================== TRATAMENTOS DE PODOLOGIA =================== */
 const podeTratar = () => isOwner(ACTOR) || pode(DB, ACTOR, 'agendar') || pode(DB, ACTOR, 'podologia');
@@ -11485,45 +11544,47 @@ function linhaTempoTrat(t, st) {
   let base = st.proxima && st.proxima.tipo === 'prevista' ? st.proxima.data : '';
   const ultData = out.length ? out[out.length - 1].data : t.inicio;
   if (!base && out.length < t.total) base = addDays(ultData, t.intervalo);
-  for (let i = out.length; i < t.total && !st.concluido; i++) { out.push({ k: 'prevista', data: base }); base = addDays(base, t.intervalo); }
+  for (let i = out.length; i < t.total && !st.concluido; i++) { if (!t.intervalo) { out.push({ k: 'amarcar', data: '' }); continue; } out.push({ k: 'prevista', data: base }); base = addDays(base, t.intervalo); }
   while (out.length < t.total) out.push({ k: 'nao', data: '' });
   return out;
 }
 function cardTratamento(t) {
   const st = situacaoTratamento(DB, t), lt = linhaTempoTrat(t, st), p = st.proxima;
-  const rot = { feita: 'Feita', faltou: 'Faltou', marcada: 'Marcada', prevista: 'Prevista', nao: 'Não feita' };
+  const rot = { feita: 'Feita', faltou: 'Faltou', marcada: 'Marcada', prevista: 'Prevista', amarcar: 'A marcar', nao: 'Não feita' };
   return `<article class="panel tr-card ${p && p.etapa ? (p.etapa === 'atrasado' ? 'tr-atr' : 'tr-av') : ''}${st.concluido ? ' tr-fim' : ''}">
     <div class="tr-h"><div style="min-width:0"><b>${cliNome(t.clienteId, 'nome')}</b><div class="muted small">${esc(SV(t.servicoId)?.nome || '')} · ${t.total} sessões · ${esc(freqTratTxt(t.intervalo).toLowerCase())}${t.funcId ? ` · com ${esc(first(t.funcId))}` : ''}</div>
       <div class="tr-tags">${t.pago === 'antes' ? pill(`Pago antes${st.pv ? ' · ' + st.pv.codigo : ''}`, 'ok') : pill('Pago por sessão', 'info')}${st.concluido ? pill(t.encerrado ? 'Encerrado' : 'Concluído', 'ok') : ''}</div></div>
       <div class="pk-cont"><b>${st.feitas.length}</b>/${t.total}<span>feitas</span></div></div>
     <div class="tr-lt">${lt.map((x, i) => `<${x.ag ? `button data-ag="${x.ag.id}"` : 'div'} class="tr-s tr-${x.k}${x.k === 'prevista' && p && p.tipo === 'prevista' && x.data === p.data ? ' tr-prox' : ''}"><b>${i + 1}ª</b><span>${x.data ? dataCurta(x.data) : '—'}</span><em>${rot[x.k]}</em></${x.ag ? 'button' : 'div'}>`).join('')}</div>
-    ${!st.concluido && p ? `<div class="tr-prox-t small">${p.tipo === 'marcada' ? `Próxima sessão marcada: <b>${dataCurta(p.data)} às ${p.ag.inicio}</b>` : `Próximo retorno previsto: <b>${dataCurta(p.data)}</b> (${diasTxt(p.dias)}) · ${p.etapa ? `<b>${ETAPA_TRAT[p.etapa][0]}</b>` : `aviso ${avisoTratDias(t.intervalo)} dias antes`}`}</div>` : ''}
+    ${!st.concluido && p ? `<div class="tr-prox-t small">${p.tipo === 'semRetorno' ? `<b>Sem retorno programado.</b> A ${p.n}ª sessão é marcada quando a paciente precisar (sem aviso automático).` : p.tipo === 'marcada' ? `Próxima sessão marcada: <b>${dataCurta(p.data)} às ${p.ag.inicio}</b>` : `Próximo retorno previsto: <b>${dataCurta(p.data)}</b> (${diasTxt(p.dias)}) · ${p.etapa ? `<b>${ETAPA_TRAT[p.etapa][0]}</b>` : `aviso ${avisoTratDias(t.intervalo)} dias antes`}`}</div>` : ''}
     ${t.obs ? `<div class="small tr-obs"><b>Análise / observações:</b> ${esc(t.obs)}</div>` : ''}
     ${t.encerrado ? `<div class="note small">Encerrado em ${dBR(t.encerrado.data)} por ${esc(String(t.encerrado.por).split(' ')[0])} · ${esc(t.encerrado.motivo)}</div>` : ''}
-    ${!st.concluido && podeTratar() ? `<div class="bar">${p && p.tipo === 'prevista' ? `<button class="btn sm pri" data-tr-marcar="${t.id}">Marcar ${p.n}ª sessão</button>` : ''}${waBtn(`data-wa-trat="${t.id}"`, 'Lembrar no WhatsApp', 'tratamento')}<button class="btn sm" data-tr-edit="${t.id}">Editar</button><button class="btn sm ghost" data-tr-fim="${t.id}">Encerrar</button></div>` : ''}
+    ${!st.concluido && podeTratar() ? `<div class="bar">${p && p.tipo !== 'marcada' ? `<button class="btn sm pri" data-tr-marcar="${t.id}">Marcar ${p.n}ª sessão</button>` : ''}${waBtn(`data-wa-trat="${t.id}"`, 'Lembrar no WhatsApp', 'tratamento')}<button class="btn sm" data-tr-edit="${t.id}">Editar</button><button class="btn sm ghost" data-tr-fim="${t.id}">Encerrar</button></div>` : ''}
   </article>`;
 }
 function podoTratamentosHTML() {
-  const f = UI.trFiltro || 'ativos', q = nomeChave(UI.trBusca || ''), ret = retornosVisiveis();
+  const f = UI.trFiltro || 'ativos', q = (UI.trBusca || '').trim(), ret = retornosVisiveis();
   const todos = (DB.tratamentos || []).map(t => ({ t, st: situacaoTratamento(DB, t) }));
-  const L = todos.filter(x => (f === 'ativos' ? !x.st.concluido : x.st.concluido) && (!q || nomeChave(CL(x.t.clienteId)?.nome || '').includes(q)))
+  const bate = x => bateBusca(q, { clienteId: x.t.clienteId, textos: ['tratamento ' + (SV(x.t.servicoId)?.nome || ''), x.t.obs || ''], datas: [x.t.inicio, ...x.st.ags.map(a => a.data), x.st.proxima?.data].filter(Boolean),
+    codigos: [...x.st.ags.map(a => a.codigo), ...x.st.ags.map(a => DB.atendimentos.find(y => y.agendamentoId === a.id)?.codigo), x.st.pv?.codigo] });
+  const L = todos.filter(x => (f === 'ativos' ? !x.st.concluido : x.st.concluido) && bate(x))
     .sort((a, b) => ((a.st.proxima?.data || '9') + a.t.id).localeCompare((b.st.proxima?.data || '9') + b.t.id));
   return `<div class="bar" style="justify-content:space-between"><span class="muted small" style="flex:1 1 260px">Tratamentos com várias sessões. O sistema calcula a data de cada retorno e avisa <b>10 dias antes</b> (retornos a cada 20 dias ou mais) e <b>5 dias antes</b>.</span>${podeTratar() ? '<button class="btn pri" data-tr-novo>+ Novo tratamento</button>' : ''}</div>
     ${ret.length ? `<div class="panel tr-retornos"><div class="split" style="flex-wrap:wrap;gap:6px"><h2 style="margin:0">Retornos para marcar · ${ret.length}</h2><span class="muted small">Some daqui quando a sessão é marcada na agenda.</span></div>${ret.map(linhaRetorno).join('')}</div>` : ''}
-    <div class="bar"><div class="po-busca-c">${icon('lupa')}<input id="tr-b" type="text" autocomplete="off" placeholder="Buscar paciente" value="${esc(UI.trBusca || '')}" aria-label="Buscar paciente"></div>
+    <div class="bar"><div class="po-busca-c">${icon('lupa')}<input id="tr-b" type="text" autocomplete="off" placeholder="${BUSCA_PH}" value="${esc(UI.trBusca || '')}" aria-label="Buscar"></div>
       <div class="seg">${[['ativos', `Em andamento · ${todos.filter(x => !x.st.concluido).length}`], ['fim', `Concluídos · ${todos.filter(x => x.st.concluido).length}`]].map(([k, t]) => `<button data-tr-filtro="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-    ${L.length ? `<div class="tr-lista">${L.map(x => cardTratamento(x.t)).join('')}</div>` : `<div class="panel">${empty(q ? 'Nenhum tratamento para essa paciente' : f === 'ativos' ? 'Nenhum tratamento em andamento' : 'Nenhum tratamento concluído', 'Toque em "+ Novo tratamento" para montar o plano de sessões de uma paciente.')}</div>`}`;
+    ${L.length ? `<div class="tr-lista">${L.map(x => cardTratamento(x.t)).join('')}</div>` : `<div class="panel">${empty(q ? 'Nenhum tratamento encontrado nessa busca' : f === 'ativos' ? 'Nenhum tratamento em andamento' : 'Nenhum tratamento concluído', 'Toque em "+ Novo tratamento" para montar o plano de sessões de uma paciente.')}</div>`}`;
 }
 function podoHistoricoHTML() {
-  const q = nomeChave(UI.phBusca || ''), dono = isOwner(ACTOR);
-  const L = historicoPodologia(DB).filter(x => !q || nomeChave(CL(x.ag.clienteId)?.nome || '').includes(q));
+  const q = (UI.phBusca || '').trim(), dono = isOwner(ACTOR);
+  const L = historicoPodologia(DB).filter(x => bateBusca(q, { clienteId: x.ag.clienteId, textos: [SV(x.ag.servicoId)?.nome || '', x.trat ? 'tratamento' : 'avulso', fn(x.ag.funcId)], datas: [x.ag.data], codigos: [x.at?.codigo, x.ag.codigo] }));
   const pacientes = new Set(L.map(x => x.ag.clienteId)).size;
-  return `<div class="bar"><div class="po-busca-c" style="flex:1 1 260px">${icon('lupa')}<input id="ph-b" type="text" autocomplete="off" placeholder="Buscar paciente" value="${esc(UI.phBusca || '')}" aria-label="Buscar paciente"></div><span class="muted small">${L.length} procedimento(s) · ${pacientes} paciente(s)</span></div>
+  return `<div class="bar"><div class="po-busca-c" style="flex:1 1 260px">${icon('lupa')}<input id="ph-b" type="text" autocomplete="off" placeholder="${BUSCA_PH}" value="${esc(UI.phBusca || '')}" aria-label="Buscar"></div><span class="muted small">${L.length} procedimento(s) · ${pacientes} paciente(s)</span></div>
     ${L.length ? `<div class="tw"><table><thead><tr><th>Data</th><th>Paciente</th><th>Procedimento</th><th>Profissional</th><th>Tratamento</th>${dono ? '<th class="r">Valor</th>' : ''}<th>Situação</th></tr></thead><tbody>
       ${L.slice(0, LIM('phMax', 150)).map(x => `<tr class="click" data-ag="${x.ag.id}"><td style="white-space:nowrap">${dBR(x.ag.data)} <span class="muted small">${x.ag.inicio}</span></td><td>${cliNome(x.ag.clienteId)}</td><td>${esc(SV(x.ag.servicoId)?.nome || '')}</td><td>${esc(first(x.ag.funcId))}</td>
         <td class="small">${x.trat ? `${x.trat.n}ª de ${x.trat.t.total} sessões${x.trat.t.pago === 'antes' ? ' · pago antes' : ''}` : '<span class="muted">Avulso</span>'}</td>${dono ? `<td class="r">${x.at ? brl(x.at.valorFinal) : x.ag.pacoteVendaId ? '<span class="muted small">pacote</span>' : '—'}</td>` : ''}<td>${x.ag.status === 'faltou' ? pill('Faltou', 'bad') : pill('Feito', 'ok')}</td></tr>`).join('')}</tbody></table></div>
       ${L.length > LIM('phMax', 150) ? `<div class="mais-linhas"><span class="muted small">Mostrando ${LIM('phMax', 150)} de ${L.length}.</span><button class="btn" data-mais="phMax">Mostrar mais</button></div>` : ''}`
-      : `<div class="panel">${empty(q ? 'Nenhum procedimento dessa paciente' : 'Nenhum procedimento de podologia feito ainda', 'Os procedimentos aparecem aqui quando a sessão é concluída na agenda.')}</div>`}`;
+      : `<div class="panel">${empty(q ? 'Nenhum procedimento encontrado nessa busca' : 'Nenhum procedimento de podologia feito ainda', 'Os procedimentos aparecem aqui quando a sessão é concluída na agenda.')}</div>`}`;
 }
 function modalTratamento(id, clienteId) {
   const t = id ? (DB.tratamentos || []).find(x => x.id === id) : null;
@@ -11547,9 +11608,9 @@ function modalTratamento(id, clienteId) {
     `<button class="btn" data-close>Cancelar</button><button class="btn pri" id="tr-ok">${t ? 'Salvar' : 'Criar tratamento'}</button>`, true);
   if (!t) montarClientePicker(ov, 'tr');
   const q = s => ov.querySelector(s);
-  const intervalo = () => q('#tr-fq').value === 'outro' ? +q('#tr-d').value || 0 : +q('#tr-fq').value;
+  const intervalo = () => q('#tr-fq').value === 'outro' ? Math.max(1, +q('#tr-d').value || 1) : +q('#tr-fq').value;
   const prev = () => { const n = Math.min(40, +q('#tr-n').value || 0), d = intervalo(), i0 = q('#tr-i').value;
-    q('#tr-prev').innerHTML = n && d && i0 ? `<b>Datas previstas:</b> ${Array.from({ length: Math.min(n, 12) }, (_, k) => dataCurta(addDays(i0, k * d))).join(' · ')}${n > 12 ? ' …' : ''}<br><span class="muted">A data de cada retorno se ajusta conforme a sessão anterior for feita. Aviso ${avisoTratDias(d)} dias antes${avisoTratDias(d) === 10 ? ' e lembrete 5 dias antes' : ''}.</span>` : ''; };
+    q('#tr-prev').innerHTML = n && !d ? '<b>Sem retorno:</b> as sessões são marcadas quando a paciente precisar. Não tem data prevista nem aviso automático.' : n && d && i0 ? `<b>Datas previstas:</b> ${Array.from({ length: Math.min(n, 12) }, (_, k) => dataCurta(addDays(i0, k * d))).join(' · ')}${n > 12 ? ' …' : ''}<br><span class="muted">A data de cada retorno se ajusta conforme a sessão anterior for feita. Aviso ${avisoTratDias(d)} dias antes${avisoTratDias(d) === 10 ? ' e lembrete 5 dias antes' : ''}.</span>` : ''; };
   q('#tr-fq').onchange = () => { q('#tr-dw').hidden = q('#tr-fq').value !== 'outro'; prev(); };
   ['#tr-n', '#tr-d', '#tr-i'].forEach(s => q(s).oninput = prev);
   q('#tr-sv') && (q('#tr-sv').onchange = () => { q('#tr-f').innerHTML = opt(fu(q('#tr-sv').value).map(f => [f.id, f.nome]), fu(q('#tr-sv').value)[0]?.id); });
@@ -11582,7 +11643,7 @@ function podoFinanceiroHTML() {
   const pend = at => (pAt.get(at.id) || []).some(parcelaPendente);
   const ats = R.ats.slice().sort((p, q) => (pend(q) - pend(p)) || q.data.localeCompare(p.data) || cmpCod(q.codigo, p.codigo));
   const totF = sum(Object.values(R.formas));
-  return `<div class="bar">${perBar()}</div>
+  return `<div class="bar po-perbar">${perBar()}<div class="po-acts"><button class="btn sm" id="po-csv">Baixar CSV</button><button class="btn sm" data-pdf="podo">${icon('pdf')}<span>Gerar PDF</span></button><button class="btn sm" data-mov="saida" data-mov-centro="podologia" title="Lançar saída da podologia">− Saída</button><button class="btn sm pri" data-podo-nova>+ Nova paciente</button></div></div>
     <div class="grid g4 k6">${kpi('Faturado', brl(R.faturado), `${R.ats.length} atendimento(s) · ticket ${brl(R.ticket)}`, 'accent')}${kpi('Recebido', brl(R.recebido), '', 'ok')}${kpi('A receber', brl(R.pendente), '', R.pendente ? 'warn' : '')}
       ${kpi('Saídas', brl(R.totSaidas), `${R.saidas.length} lançamento(s) da podologia`, 'bad')}
       ${kpi(R.resultado >= 0 ? 'Resultado da podologia' : 'Resultado (negativo)', `${R.resultado < 0 ? '−' : ''}${brl(Math.abs(R.resultado))}`, `recebido${R.totExtras ? ' + outras entradas' : ''} − ${brl(R.totSaidas)} de saídas`, R.resultado >= 0 ? 'ok' : 'bad')}
@@ -11638,9 +11699,10 @@ function podoPacientesHTML() {
   const b = (UI.podoBusca || '').trim(), bn = nomeChave(b), bd = digits(b);
   const todas = pacientesPodologia(DB);
   // busca por nome (sem precisar de acento), telefone ou CPF
-  const pac = todas.filter(c => !b || (bn && /[a-z]/.test(bn) && nomeChave(c.nome).includes(bn)) || (bd.length >= 3 && (digits(c.telefone).includes(bd) || digits(c.cpf).includes(bd)))).sort((p, q) => p.nome.localeCompare(q.nome));
   const ats = DB.atendimentos.filter(x => x.status === 'concluido' && ehPodologia(DB, x.servicoId));
-  return `<div class="po-busca"><label for="po-b" class="po-busca-l">Pesquisar paciente</label><div class="po-busca-c">${icon('lupa')}<input id="po-b" type="text" enterkeyhint="search" autocomplete="off" placeholder="Nome, telefone ou CPF" value="${esc(UI.podoBusca || '')}">${b ? '<button type="button" class="btn sm ghost" data-po-limpa aria-label="Limpar pesquisa">Limpar</button>' : ''}</div>
+  const pac = todas.filter(c => { if (!b) return true; const meus = ats.filter(x => x.clienteId === c.id), trs = (DB.tratamentos || []).filter(t => t.clienteId === c.id);
+    return bateBusca(b, { clienteId: c.id, textos: [...meus.map(x => SV(x.servicoId)?.nome || ''), ...trs.map(t => 'tratamento ' + (SV(t.servicoId)?.nome || ''))], datas: meus.map(x => x.data), codigos: meus.map(x => x.codigo) }); }).sort((p, q) => p.nome.localeCompare(q.nome));
+  return `<div class="po-busca"><label for="po-b" class="po-busca-l">Pesquisar paciente</label><div class="po-busca-c">${icon('lupa')}<input id="po-b" type="text" enterkeyhint="search" autocomplete="off" placeholder="${BUSCA_PH}" value="${esc(UI.podoBusca || '')}">${b ? '<button type="button" class="btn sm ghost" data-po-limpa aria-label="Limpar pesquisa">Limpar</button>' : ''}</div>
       <span class="muted small">${b ? `${pac.length} de ${todas.length} paciente(s)` : `${todas.length} paciente(s) cadastrada(s)`}</span></div>
     ${pac.length ? `<div class="po-lista">${pac.map(c => { const f = fichaPodo(DB, c.id), meus = ats.filter(x => x.clienteId === c.id), ult = meus.sort((p, q) => q.data.localeCompare(p.data))[0];
       return `<button class="po-pac" data-podo-ficha="${c.id}"><span class="wa-av">${esc(c.nome.slice(0, 1))}</span><span class="po-pi"><b>${cliNome(c.id)}</b><span class="muted small">${esc(c.telefone)}${c.soPodologia ? '' : ' · também cliente do salão'}</span>
