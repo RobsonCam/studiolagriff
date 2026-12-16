@@ -882,7 +882,15 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .fc-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .fc-top{align-items:flex-end;gap:10px;flex-wrap:wrap}.fc-per{flex-wrap:nowrap}.fc-per button{white-space:nowrap}.fc-pdfs{display:flex;gap:6px;margin-left:auto;flex-wrap:nowrap}.fc-pdfs .btn{white-space:nowrap}
 @media (max-width:700px){.fc-per{flex-wrap:wrap}.fc-pdfs{margin-left:0}}
-.tb-conv tr.pc-pendente td{background:var(--warn-soft)}.tb-conv tr.pc-fechado td{color:var(--muted)}
+/* convênio ainda não pago pelo cliente: mesmo padrão amarelo do "Pendente de pagamento" (linha inteira e, no celular, o card todo com borda) */
+tr.pc-pendente>td{background:var(--pend-bg)!important;color:var(--pend-ink)!important}
+tr.pc-pendente>td:first-child{box-shadow:inset 4px 0 0 var(--pend-borda)}
+tr.pc-pendente>td .muted,tr.pc-pendente>td.muted,tr.pc-pendente>td small{color:#6B5326!important}
+tr.pc-pendente>td .code,tr.pc-pendente>td.code{color:#7A4E00!important;font-weight:800}
+.tw.cards tr.pc-pendente{background:var(--pend-bg)!important;border:2px solid var(--pend-borda)!important;position:relative}
+.tw.cards tr.pc-pendente>td{background:transparent!important}
+.tw.cards tr.pc-pendente>td:first-child{box-shadow:none}
+.tw.cards tr.pc-pendente::before{content:"Pendente de liberação";display:inline-block;margin:6px 0 2px;padding:3px 10px;border-radius:999px;background:var(--pend-borda);color:#2A1C00;font-size:12.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}.tb-conv tr.pc-fechado td{color:var(--muted)}
 .sec.fc-mes{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.sec.fc-mes .muted{text-transform:none;letter-spacing:0;font-weight:500}
 .fe-pag{margin-bottom:10px}
 .pkf-l{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:6px 12px;align-items:end;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
@@ -915,6 +923,8 @@ button.tr-s{cursor:pointer}.tr-s b{font-size:12.5px}.tr-s span{font-size:13px;fo
 .ac-busca{flex:1 1 260px;min-width:220px}
 .acomp-novas-b{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .acomp-card.t-ok{border-left:4px solid var(--ok)}.acomp-card.t-bad{border-left:4px solid var(--bad)}.acomp-card.t-warn{border-left:4px solid var(--warn)}.acomp-card.t-info{border-left:4px solid var(--info,var(--accent))}.acomp-card.t-accent{border-left:4px solid var(--accent)}
+.panel.acomp-card.pend{background:var(--warn-soft)!important;border-color:var(--warn);border-left:4px solid var(--warn);box-shadow:inset 0 0 0 1px var(--warn),var(--p-sh)}
+.acomp-card.pend .ped-q{background:rgba(255,255,255,.55)}
 .acomp-novas{border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-soft)}
 .acomp-lista{padding:4px 0}
 .acomp-it{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
@@ -7697,7 +7707,9 @@ function acompanhamentoHTML() {
   const bate = e => { if (!qb) return true; const ag = e.agId ? DB.agendamentos.find(x => x.id === e.agId) : null, ped = e.pedidoId ? (DB.pedidos || []).find(x => x.id === e.pedidoId) : null;
     const svs = ped ? ped.itens.map(i => SV(i.servicoId)?.nome || '') : ag ? diaDe(DB, ag).map(x => SV(x.servicoId)?.nome || '') : [];
     return bateBusca(qb, { clienteId: e.clienteId, nome: e.nome || ped?.nome, textos: svs, datas: [e.data], codigos: [ag?.codigo, ped?.codigo], tels: [ped?.telefone] }); };
-  const L = (f ? todos.filter(e => grupo[f].includes(e.tipo)) : todos).filter(bate);
+  const semCiente = e => e.tipo.endsWith('_link') && !e.visto;
+  const L0 = (f ? todos.filter(e => grupo[f].includes(e.tipo)) : todos).filter(bate);
+  const L = [...L0.filter(semCiente), ...L0.filter(e => !semCiente(e))];   // respostas pelo link ainda sem "Ciente" ficam no topo, em amarelo
   const novas = respostasVisiveis();
   const tom = { conf_link: 'ok', conf_equipe: 'info', rem_link: 'bad', rem_equipe: 'warn', reagendado: 'accent', resolvido: 'ok', pedido: 'accent' };
   const quem = e => e.tipo === 'pedido' ? 'Cliente pelo formulário' : e.cliente ? 'Cliente pelo link' : `Equipe · ${esc(e.por)}`;
