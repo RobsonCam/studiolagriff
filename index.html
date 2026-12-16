@@ -423,6 +423,15 @@ tfoot td{font-weight:700;background:var(--sunk)}
 .wkd.today{border-color:var(--accent)}
 .wkd h4{margin:0;font-size:14px;display:flex;justify-content:space-between;cursor:pointer}
 .wkd .ev{position:static;display:block}
+.wk-blk{display:block;width:100%;text-align:left;border:1px dashed var(--muted);border-radius:8px;padding:6px 9px;cursor:pointer;color:var(--ink,inherit);
+  background:repeating-linear-gradient(135deg,var(--hatch) 0 6px,transparent 6px 12px)}
+.wk-blk b{display:block;font-size:13.5px}.wk-blk span{display:block;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.ag-canc{border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
+.ag-canc-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}
+.ag-canc .ag-canc-i{position:static;display:flex;flex-direction:column;align-items:stretch;gap:3px;text-align:left;width:100%;height:auto;padding:9px 11px;opacity:1}
+.ag-canc-t{display:flex;justify-content:space-between;align-items:center;gap:8px}.ag-canc-t b{font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ag-canc-d{font-size:13px;color:var(--muted)}.ag-canc-d s{text-decoration-thickness:1.5px}
+.ag-canc .ag-canc-i span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}.ag-canc .ag-canc-m b{display:inline;font-size:inherit;white-space:normal}.ag-canc .ag-canc-i{opacity:1 !important}.ag-canc .ev.s-cancelado b{text-decoration:none}.ag-canc-m{font-size:13px}.ag-canc-p{font-size:12px;color:var(--muted)}
 .mo{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .mo .wd{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;padding:4px}
 .mo .dc{background:var(--surface);border:1px solid var(--line);border-radius:9px;min-height:74px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -694,6 +703,7 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .alr:first-of-type{border-top:0}
 .alr.r .when{background:var(--bad-soft)} .alr.r .when b{color:var(--bad)}
 .alr.a .when{background:var(--warn-soft)} .alr.a .when b{color:var(--warn)}
+.alr .when{width:58px;min-width:58px;padding:5px 3px;box-sizing:border-box;overflow:hidden}.alr .when span{font-size:9.5px;letter-spacing:.03em;white-space:nowrap;max-width:100%}
 .alr-act{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 @media (max-width:560px){.alr-act{width:100%;padding-left:60px}}
 .alert-card{border-color:color-mix(in srgb,var(--bad) 30%,var(--line))}
@@ -859,6 +869,41 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .fe-adi{display:flex;flex-direction:column;gap:8px}
 .fe-op{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:500}
 .fe-op input{margin-top:3px;flex:none}
+.fe-cvlink{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.fe-cvlink>span:first-child{display:flex;color:var(--accent)}.fe-cvlink>span:nth-child(2){flex:1 1 240px;min-width:0}.fe-cvlink .btn{flex:none}
+.fc-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sec.fc-mes{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.sec.fc-mes .muted{text-transform:none;letter-spacing:0;font-weight:500}
+.fe-pag{margin-bottom:10px}
+.pkf-l{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:6px 12px;align-items:end;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.pkf-l .pkf-v{grid-column:2;color:var(--muted)}
+@media (max-width:560px){.pkf-l{grid-template-columns:1fr}.pkf-l .pkf-v{grid-column:1}}
+.pk-fin{border-left:3px solid var(--muted)}
+.po-abas button{display:inline-flex;align-items:center;gap:6px}.po-abas .navc{position:static;margin:0}
+.tr-retornos{border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-soft)}
+.tr-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.tr-card{display:flex;flex-direction:column;gap:10px}.tr-card.tr-av{border-color:color-mix(in srgb,var(--warn) 55%,transparent)}.tr-card.tr-atr{border-color:color-mix(in srgb,var(--bad) 55%,transparent)}.tr-card.tr-fim{opacity:.85}
+.tr-h{display:flex;justify-content:space-between;gap:10px}.tr-h b{font-size:15.5px}.tr-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.tr-lt{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:6px}
+.tr-s{display:flex;flex-direction:column;gap:1px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:var(--surface);text-align:left;font:inherit;color:inherit;min-width:0}
+button.tr-s{cursor:pointer}.tr-s b{font-size:12.5px}.tr-s span{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tr-s em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.tr-s.tr-feita{background:var(--ok-soft);border-color:transparent}.tr-s.tr-feita em{color:var(--ok)}
+.tr-s.tr-marcada{background:var(--info-soft,var(--accent-soft));border-color:transparent}
+.tr-s.tr-faltou{background:var(--bad-soft);border-color:transparent}.tr-s.tr-faltou em{color:var(--bad)}
+.tr-s.tr-prevista{border-style:dashed}.tr-s.tr-prox{border-color:var(--warn);border-width:2px}.tr-s.tr-nao{opacity:.5;border-style:dashed}
+.tr-prox-t{padding:7px 10px;border-radius:9px;background:var(--sunk,var(--accent-soft))}.tr-obs{color:var(--ink-2,inherit)}
+.pkf-g{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}.pkf-gh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.pkf-g .pkf-l{border:0;border-top:1px dashed var(--line);border-radius:0;padding:8px 2px 2px}
+.pkf-tot{padding:8px 12px;border-radius:10px;background:var(--accent-soft)}
+.pk-s.pk-s-fin{opacity:.55;border-style:dashed}
+.ped-abas{margin-bottom:14px;display:inline-grid;grid-template-columns:1fr 1fr;max-width:100%}.ped-abas button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:normal;text-align:center;line-height:1.2}.ped-abas .navc{position:static;margin:0}
+.acomp-novas{border-color:color-mix(in srgb,var(--warn) 45%,transparent);background:var(--warn-soft)}
+.acomp-lista{padding:4px 0}
+.acomp-it{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+.acomp-it:last-child{border-bottom:0}
+.acomp-it.ok{border-left-color:var(--ok)}.acomp-it.bad{border-left-color:var(--bad)}.acomp-it.warn{border-left-color:var(--warn)}.acomp-it.info{border-left-color:var(--info,var(--accent))}.acomp-it.accent{border-left-color:var(--accent)}
+.acomp-q{flex:0 0 52px;display:flex;flex-direction:column;line-height:1.2}.acomp-q span{font-size:12px;color:var(--muted)}
+.acomp-c{flex:1;min-width:0}.acomp-t{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:3px}
+.acomp-por{margin-top:2px;color:var(--ink-2,inherit);font-weight:500}
+@media (max-width:560px){.acomp-it{flex-wrap:wrap}.acomp-it .alr-act{flex-basis:100%;justify-content:flex-end}}
 .ok-t{color:var(--ok)} .bad-t{color:var(--bad)}
 .btn.bad-b{background:var(--bad);border-color:var(--bad);color:#fff}
 .lbl{font-size:14px;font-weight:600;color:var(--muted)} .f>.lbl+.seg{margin-top:5px}
@@ -2254,7 +2299,7 @@ function difAgendamento(S, ant, d) {
   if (ant.servicoId !== v('servicoId')) r.push(`Serviço: ${nomeSv(S, ant.servicoId)} → ${nomeSv(S, v('servicoId'))}`);
   if (ant.funcId !== v('funcId')) r.push(`Profissional: ${nomeFu(S, ant.funcId)} → ${nomeFu(S, v('funcId'))}`);
   if ((ant.preco || 0) !== (v('preco') || 0)) r.push(`Valor: ${brl(ant.preco || 0)} → ${brl(v('preco') || 0)}`);
-  if (ant.status !== v('status')) r.push(`Situação: ${AG_STATUS[ant.status] || ant.status} → ${AG_STATUS[v('status')] || v('status')}`);
+  if (ant.status !== v('status')) r.push(`Situação: ${AG_STATUS[ant.status] || ant.status} → ${AG_STATUS[v('status')] || v('status')}${v('status') === 'cancelado' && d.motivoCancel ? ` · motivo: ${d.motivoCancel}` : ''}`);
   if ((ant.canal || '') !== (v('canal') || '')) r.push(`Canal: ${CANAIS[ant.canal] || ant.canal || '—'} → ${CANAIS[v('canal')] || v('canal') || '—'}`);
   if ((ant.obs || '') !== (v('obs') || '')) r.push(`Observação: "${ant.obs || ''}" → "${v('obs') || ''}"`);
   return r;
@@ -2387,7 +2432,7 @@ function convNaSemana(S, r, ini, fim) {
    registrado no sábado, depois do fechamento): passam para a próxima semana ainda não fechada,
    e continuam passando de semana em semana até entrarem num fechamento */
 function comissoesAtrasadas(S, a, funcId, ini, fim) {
-  const fs = S.fechamentos.filter(f => f.funcId === funcId);
+  const fs = S.fechamentos.filter(f => f.funcId === funcId && !ehFechConv(f));
   if (!fs.length) return [];   // profissional que nunca teve fechamento: não há semana anterior "perdida"
   const prim = fs.reduce((m, f) => f.inicio < m ? f.inicio : m, fs[0].inicio);
   const ja = fechamentoDaSemana(S, funcId, ini, fim), noFe = ja ? new Set(ja.itens.map(i => i.obrigacaoId)) : null;
@@ -2397,7 +2442,7 @@ function comissoesAtrasadas(S, a, funcId, ini, fim) {
 }
 /* para o aviso: tudo o que ficou fora do fechamento da própria semana e ainda não entrou em nenhum */
 function comissoesForaDoFechamento(S, a) {
-  return equipeComissao(S).flatMap(f => { const fs = S.fechamentos.filter(x => x.funcId === f.id); if (!fs.length) return [];
+  return equipeComissao(S).flatMap(f => { const fs = S.fechamentos.filter(x => x.funcId === f.id && !ehFechConv(x)); if (!fs.length) return [];
     const prim = fs.reduce((m, x) => x.inicio < m ? x.inicio : m, fs[0].inicio);
     return linhasObrig(S, a, { funcId: f.id }).filter(r => r.o.tipo === 'pix_cartao' && r.aFechar > 0 && r.p.data >= prim && fs.some(x => x.inicio <= r.p.data && x.fim >= r.p.data)); });
 }
@@ -2405,9 +2450,9 @@ function resumoFechamento(S, a, funcId, ini, fim, inclConv) {
   const pc = linhasObrig(S, a, { funcId, ini, fim }).filter(r => r.o.tipo === 'pix_cartao');
   const cv = linhasObrig(S, a, { funcId, tipo: 'convenio' }).filter(r => r.p.situacao !== 'cancelado' && convNaSemana(S, r, ini, fim));
   const atr = comissoesAtrasadas(S, a, funcId, ini, fim);
-  const all = [...pc, ...atr, ...cv];
-  // o fechamento da semana soma tudo o que já foi liberado: Pix, cartão e convênio já acertado
-  const elegiveis = all.filter(r => r.aFechar > 0);
+  // o fechamento semanal é só dos serviços normais (Pix, cartão, dinheiro, saldo e produto).
+  // A comissão de convênio tem fechamento próprio (Fechamento de Convênios), pelo mês do convênio.
+  const elegiveis = [...pc, ...atr].filter(r => r.aFechar > 0);
   const val = (rows, k) => sum(rows.map(r => r[k]));
   const forma = f => pc.filter(r => r.p.forma === f);
   return {
@@ -2472,6 +2517,7 @@ const WA_MODELOS = [
   { id: 'sinal', nome: 'Pedir sinal', func: false, texto: 'Olá, {primeiro_nome}! Para garantir seu horário de {servico} em {data} às {hora}, pedimos um sinal de {sinal} pelo Pix: {pix}. O valor é descontado no dia do atendimento. Assim que pagar, é só mandar o comprovante aqui.' },
   { id: 'nivel', nome: 'Parabéns pelo nível', func: true, texto: 'Parabéns, {primeiro_nome}! Você agora é cliente {nivel} do {salao}. Como agradecimento pela confiança, você tem: {beneficio}. Obrigada por estar com a gente!' },
   { id: 'pacote', nome: 'Saldo do pacote', func: true, texto: 'Olá, {primeiro_nome}! Aqui é do {salao}. Atualização do seu {pacote}:\nVocê já usou {pacote_usadas} de {pacote_total} sessões e ainda tem {pacote_restantes} para usar.\n\n{pacote_sessoes}\n\n{pacote_validade}\nQuais dias você quer agendar as próximas sessões?' },
+  { id: 'tratamento', nome: 'Retorno do tratamento', func: true, texto: 'Olá, {primeiro_nome}! Aqui é do {salao}. Está chegando a hora da sua {tratamento_sessao} de {servico}, prevista para {retorno_data}. Seguir as sessões no tempo certo é muito importante para o resultado do tratamento. 💛\nQual dia e horário ficam bons para você?' },
   { id: 'cobranca', nome: 'Cobrança de valor em aberto', func: false, texto: 'Olá, {primeiro_nome}! Tudo bem? Consta em aberto o valor de {valor}, referente a {servico} do dia {data}. Você pode pagar pelo Pix: {pix}. Qualquer dúvida, estamos à disposição.' },
   { id: 'aniversario', nome: 'Feliz aniversário', func: true, texto: 'Feliz aniversário, {primeiro_nome}! A equipe do {salao} deseja um novo ano lindo para você.' },
   { id: 'livre', nome: 'Mensagem livre', func: true, texto: 'Olá, {primeiro_nome}! Aqui é do {salao}.' }
@@ -2517,7 +2563,7 @@ function envioAnterior(S, agId, modeloId) {
   return (S.contatos || []).filter(c => !c.dispensado && c.agendamentoId && ids.has(c.agendamentoId) && (c.modeloId === modeloId || (nome && c.modelo === nome)) && parseStamp(c.quando) >= reag)
     .sort((p, q) => parseStamp(q.quando) - parseStamp(p.quando))[0] || null;
 }
-function registrarContatoWhatsApp(S, a, { clienteId, modeloId, agendamentoId, pacoteVendaId, atendimentoId, dispensar }) {
+function registrarContatoWhatsApp(S, a, { clienteId, modeloId, agendamentoId, pacoteVendaId, atendimentoId, tratamentoId, dispensar }) {
   exigirAcesso(S, a);
   // mesmo toque registrado duas vezes (copiar e abrir, ou dois toques seguidos): conta uma vez só
   if (!dispensar && agendamentoId) { const ult = envioAnterior(S, agendamentoId, modeloId); if (ult && ult.usuario === a.nome && Date.now() - parseStamp(ult.quando) < 3 * 60000) return; }
@@ -2536,6 +2582,9 @@ function registrarContatoWhatsApp(S, a, { clienteId, modeloId, agendamentoId, pa
   if (pv) { const st = situacaoVenda(S, pv), r = Math.max(0, pv.sessoes - st.usadas);
     pv.avisos = pv.avisos || []; pv.avisos.push({ quando: stamp(), usuario: a.nome, usadas: st.usadas, restantes: r, modelo: m ? m.nome : 'Mensagem' });
     det = ` · ${pv.codigo}: ${st.usadas} usada(s), ${r} restante(s)`; S.contatos[0].pacoteVendaId = pv.id; S.contatos[0].detalhe = det.slice(3); }
+  const tr = !dispensar && tratamentoId && (S.tratamentos || []).find(x => x.id === tratamentoId);
+  if (tr) { const st = situacaoTratamento(S, tr); tr.avisos = tr.avisos || []; tr.avisos.push({ quando: stamp(), usuario: a.nome, etapa: st.proxima?.etapa || '', prevista: st.proxima?.data || '', modelo: m ? m.nome : 'Mensagem' });
+    S.contatos[0].tratamentoId = tr.id; det = ` · tratamento: sessão ${st.proxima?.n || ''} de ${tr.total}`; }
   audit(S, a, dispensar ? 'Mensagem não enviada' : 'WhatsApp aberto', `${cl ? cl.nome : 'cliente'} · ${m ? m.nome : 'mensagem'}${det}${dispensar ? ' · aviso dispensado' : ''}`);
 }
 
@@ -2931,6 +2980,7 @@ function salvarAgendamento(S, a, d, opt = {}) {
     const mudou = ant.data !== d.data || ant.inicio !== d.inicio || ant.funcId !== d.funcId;
     const h = mudou ? `Reagendado de ${dBR(ant.data)} ${ant.inicio} para ${dBR(d.data)} ${d.inicio}` : (ant.status !== d.status ? `Situação: ${AG_STATUS[ant.status]} → ${AG_STATUS[d.status]}` : 'Dados editados');
     Object.assign(ant, d); ant.historico.push({ quando: stamp(), usuario: a.nome, texto: h, det: dif.join(' · ') });
+    if (mudou && ant.respLink && !ant.respLink.visto) ant.respLink.visto = { por: a.nome, quando: stamp() };   // reagendou: a resposta da cliente foi tratada
     audit(S, a, ant.status === 'cancelado' && h.startsWith('Situação') ? 'Agendamento cancelado' : mudou ? 'Reagendamento' : 'Agendamento editado', dif.join(' · '), ctxAg(S, ant)); return ant.id;
   }
   const ag = { id: uid('ag'), status: 'aguardando', canal: 'whatsapp', obs: '', preco: 0, ...d, historico: [{ quando: stamp(), usuario: a.nome, texto: 'Agendamento criado' }] };
@@ -3135,14 +3185,16 @@ function registrosIguaisNoDia(S, clienteId, data, itens) {
   return S.atendimentos.filter(x => x.status === 'concluido' && x.clienteId === clienteId && x.data === data && !vendas.has(x.id) && (itens || []).some(it => it.servicoId === x.servicoId))
     .sort((p, q) => String(p.codigo).localeCompare(String(q.codigo)));
 }
-function mudarStatusGrupo(S, a, id, status) {
+function mudarStatusGrupo(S, a, id, status, motivo) {
   const ag = S.agendamentos.find(x => x.id === id);
   const itens = grupoDe(S, ag).filter(x => !INATIVOS.includes(x.status) && x.status !== 'concluido');
-  if (itens.length === 1) return [mudarStatusAgendamento(S, a, itens[0].id, status)];   // um só: não precisa da cópia de segurança
-  return transacao(S, () => itens.map(x => mudarStatusAgendamento(S, a, x.id, status)));
+  if (itens.length === 1) return [mudarStatusAgendamento(S, a, itens[0].id, status, motivo)];   // um só: não precisa da cópia de segurança
+  return transacao(S, () => itens.map(x => mudarStatusAgendamento(S, a, x.id, status, motivo)));
 }
-function mudarStatusAgendamento(S, a, id, status) {
+/* cancelar guarda o motivo, quem cancelou e quando (aparece no card de cancelados do dia) */
+function mudarStatusAgendamento(S, a, id, status, motivo) {
   const { historico, ...ag } = S.agendamentos.find(x => x.id === id);
+  if (status === 'cancelado' && ag.status !== 'cancelado') Object.assign(ag, { motivoCancel: String(motivo || '').trim().slice(0, 200), canceladoPor: a.nome, canceladoEm: stamp() });
   return salvarAgendamento(S, a, { ...ag, status });
 }
 
@@ -3295,7 +3347,8 @@ function mudarSituacaoConvenio(S, a, parcelaId, sit) {
 
 /* um único fechamento por profissional e período (a semana): se já existe, os valores liberados
    depois entram nele, somados, em vez de abrir um segundo fechamento da mesma semana */
-const fechamentoDaSemana = (S, funcId, ini, fim) => S.fechamentos.find(x => x.funcId === funcId && x.inicio === ini && x.fim === fim);
+const ehFechConv = f => !!f && f.tipo === 'convenio';
+const fechamentoDaSemana = (S, funcId, ini, fim) => S.fechamentos.find(x => x.funcId === funcId && !ehFechConv(x) && x.inicio === ini && x.fim === fim);
 /* serviços da agenda do profissional que ainda estão em aberto (não finalizados) no período do fechamento.
    Enquanto houver algum, a semana não pode ser fechada: um serviço finalizado depois ficaria fora da comissão da semana dele. */
 function agendaAbertaNoFechamento(S, funcId, ini, fim) {
@@ -3310,7 +3363,7 @@ function confirmarFechamento(S, a, funcId, ini, fim, opts = {}) {
   if (abertos.length) throw new Error(`Não é possível fechar a semana: ${abertos.length === 1 ? 'há 1 serviço' : `há ${abertos.length} serviços`} de ${(S.funcionarios.find(x => x.id === funcId) || {}).nome || 'este profissional'} ainda em aberto na agenda (${abertos.slice(0, 3).map(x => `${dBR(x.data).slice(0, 5)} às ${x.inicio}`).join(', ')}${abertos.length > 3 ? '…' : ''}). Finalize, edite ou exclua antes de fechar.`);
   const r = resumoFechamento(S, a, funcId, ini, fim);   // recalculado aqui: nunca confia na tela
   if (!r.elegiveis.length) throw new Error('Não há comissões elegíveis e ainda não fechadas neste período.');
-  const cruza = S.fechamentos.find(x => x.funcId === funcId && !(x.inicio === ini && x.fim === fim) && x.inicio <= fim && x.fim >= ini);
+  const cruza = S.fechamentos.find(x => x.funcId === funcId && !ehFechConv(x) && !(x.inicio === ini && x.fim === fim) && x.inicio <= fim && x.fim >= ini);
   if (cruza) throw new Error(`Já existe o fechamento ${cruza.codigo} (${dBR(cruza.inicio)} a ${dBR(cruza.fim)}) que cobre parte deste período. Use o mesmo período para somar a ele.`);
   const ja = fechamentoDaSemana(S, funcId, ini, fim);
   if (ja) {
@@ -3321,6 +3374,7 @@ function confirmarFechamento(S, a, funcId, ini, fim, opts = {}) {
     ja.atualizadoEm = stamp(); ja.atualizadoPor = a.nome;
     audit(S, a, 'Fechamento atualizado', `${ja.codigo} · +${brl(r.t.totalFechar)} liberados depois · total ${brl(ja.total)} · a pagar ${brl(aPagarFech(ja))}`);
     if (abater && saldoDevedor(S, funcId) > 0 && aPagarFech(ja) > 0) abaterAdiantamento(S, a, ja.id, true);
+    pagarAoFechar(S, a, ja, opts.pagamento);
     return ja;
   }
   S.seq.fe++;
@@ -3334,12 +3388,74 @@ function confirmarFechamento(S, a, funcId, ini, fim, opts = {}) {
   S.fechamentos.push(f);
   audit(S, a, 'Fechamento confirmado', `${f.codigo} · ${S.funcionarios.find(x => x.id === funcId).nome} · ${dBR(ini)}–${dBR(fim)} · ${brl(f.total)}`);
   if (abater && saldoDevedor(S, funcId) > 0) abaterAdiantamento(S, a, f.id, true);
+  pagarAoFechar(S, a, f, opts.pagamento);
+  return f;
+}
+/* "Fechar e já registrar pago": depois de fechar, registra o pagamento do saldo na mesma hora */
+function pagarAoFechar(S, a, f, pg) {
+  if (!pg || aPagarFech(f) <= 0) return null;
+  return registrarPagamento(S, a, f.id, { valor: aPagarFech(f), data: pg.data || TODAY, hora: pg.hora, metodo: pg.metodo || 'Pix', referencia: pg.referencia || '', obs: pg.obs || '' });
+}
+/* ---------- FECHAMENTO DE CONVÊNIOS ----------
+   Separado do semanal. Entra toda comissão de convênio já liberada (o convênio pagou) e ainda não fechada,
+   de qualquer mês. Cada linha mostra o mês do convênio (vira no dia 28, vence no dia 10). */
+/* parcelas do convênio que este fechamento paga: as já pagas pelo convênio e ainda não fechadas.
+   Devolve os números (ex.: [2] = 2ª), de quantas, o vencimento da última, quantas ainda faltam e o mês do convênio dela. */
+function parcelasNoFechamentoConv(r) {
+  const p = r.p, qs = parcelasConvenio(p), tot = totalConv(p) || 1;
+  let acum = 0; const nums = []; let venc = '';
+  for (const q of qs) {
+    const c = Math.round(r.comissao * q.valor / tot), ini = acum; acum += c;
+    if (q.pago >= q.valor && acum > r.fechado + 0.5 && ini < r.liberado) { nums.push(q.n); venc = q.vencimento; }
+  }
+  if (!nums.length) { const q = qs.find(x => x.pago > 0 && x.pago < x.valor) || qs[0]; nums.push(q.n); venc = q.vencimento; }
+  const pagas = qs.filter(q => q.pago >= q.valor).length;
+  const [y, m] = venc.split('-').map(Number);
+  return { nums, de: qs.length, venc, faltam: qs.length - pagas, comp: iso(new Date(y, m - 2, 1)).slice(0, 7),
+    rot: nums.map(n => `${n}/${qs.length}`).join(' e ') };
+}
+/* mês do convênio que está sendo pago agora: do dia 10 em diante, o que venceu neste dia 10; antes, o do mês passado */
+const compFechConv = (hoje = TODAY) => { const d = fromIso(hoje); return iso(new Date(d.getFullYear(), d.getMonth() - (d.getDate() >= CONV_VENCE ? 1 : 2), 1)).slice(0, 7); };
+/* ate = 'AAAA-MM': fecha só aquele mês do convênio e o que ficou para trás de meses anteriores.
+   Parcela de mês seguinte que o convênio pagou adiantado fica para o fechamento do mês dela. */
+function resumoFechamentoConv(S, a, funcId, ate) {
+  const rows = linhasObrig(S, a, { funcId, tipo: 'convenio' }).filter(r => r.p.situacao !== 'cancelado')
+    .map(r => { const pq = r.aFechar > 0 ? parcelasNoFechamentoConv(r) : null; return Object.assign(r, { pq, comp: pq ? pq.comp : competenciaConv(r.p.data) }); })
+    .sort((x, y) => (x.p.data + (x.at.hora || '')).localeCompare(y.p.data + (y.at.hora || '')));
+  const liberadas = rows.filter(r => r.aFechar > 0);
+  const elegiveis = ate ? liberadas.filter(r => r.comp <= ate) : liberadas;
+  const futuros = ate ? liberadas.filter(r => r.comp > ate) : [];
+  const aguardando = rows.filter(r => r.bloqueado > 0);
+  const meses = [...new Set(elegiveis.map(r => r.comp))].sort().map(m => ({ comp: m, rows: elegiveis.filter(r => r.comp === m), total: sum(elegiveis.filter(r => r.comp === m).map(r => r.aFechar)) }));
+  const val = (rs, k) => sum(rs.map(r => r[k]));
+  return { rows, elegiveis, aguardando, meses, futuros, ate,
+    t: { futuro: val(futuros, 'aFechar'), totalFechar: val(elegiveis, 'aFechar'), base: sum(elegiveis.map(r => r.p.valor)), bloqueado: val(aguardando, 'bloqueado'), servAguardando: aguardando.length } };
+}
+function confirmarFechamentoConv(S, a, funcId, opts = {}) {
+  const abater = opts.abater !== false;
+  exigirDono(a);
+  if (!funcId) throw new Error('Selecione o profissional.');
+  const r = resumoFechamentoConv(S, a, funcId, opts.ate);   // recalculado aqui: nunca confia na tela
+  if (!r.elegiveis.length) throw new Error('Não há comissões de convênio liberadas e ainda não fechadas para este profissional neste mês.');
+  S.seq = S.seq || {}; S.seq.fc = (S.seq.fc || 0) + 1;
+  const datas = r.elegiveis.map(x => x.p.data).sort();
+  const f = {
+    id: uid('fe'), tipo: 'convenio', codigo: `FC-${TODAY.slice(0, 4)}-${pad(S.seq.fc).padStart(3, '0')}`, funcId, inicio: datas[0], fim: datas[datas.length - 1],
+    meses: r.meses.map(m => m.comp),
+    itens: r.elegiveis.map(x => ({ obrigacaoId: x.o.id, parcelaId: x.p.id, atendimentoId: x.at.id, codigo: x.at.codigo, forma: x.p.forma, data: x.p.data, base: x.p.valor, valor: x.aFechar, comp: x.comp, convenioId: x.p.convenioId || '', comissao: x.comissao, parcela: x.pq.rot, venc: x.pq.venc, faltam: x.pq.faltam, deParc: x.pq.de })),
+    total: r.t.totalFechar, pago: 0, status: 'aberto', criadoPor: a.nome, criadoEm: stamp(), abatido: 0
+  };
+  r.elegiveis.forEach(x => { x.o.fechado += x.aFechar; });
+  S.fechamentos.push(f);
+  audit(S, a, 'Fechamento de convênio confirmado', `${f.codigo} · ${S.funcionarios.find(x => x.id === funcId).nome} · ${f.itens.length} serviço(s) · ${brl(f.total)}`);
+  if (abater && saldoDevedor(S, funcId) > 0) abaterAdiantamento(S, a, f.id, true);
+  pagarAoFechar(S, a, f, opts.pagamento);
   return f;
 }
 
 const aPagarFech = f => f.total - f.pago - (f.abatido || 0);
 /* competência: o pagamento da comissão conta no faturamento do último dia da semana trabalhada (não do dia em que foi pago) */
-function competenciaPagamento(S, pg) { if (pg && pg.fechamentoId) { const f = (S.fechamentos || []).find(x => x.id === pg.fechamentoId); if (f && f.fim) return f.fim; } return pg ? pg.data : ''; }
+function competenciaPagamento(S, pg) { if (pg && pg.fechamentoId) { const f = (S.fechamentos || []).find(x => x.id === pg.fechamentoId); if (f && f.fim && !ehFechConv(f)) return f.fim; } return pg ? pg.data : ''; }
 /* o mesmo fechamento pago mais de uma vez (ex.: dois aparelhos registrando ao mesmo tempo) */
 function pagamentosDuplicados(S) {
   const por = new Map();
@@ -3827,6 +3943,94 @@ function financeiroPodologia(S, ini, fim) {
     saidas, entradasExtras, totSaidas, totExtras, resultado: recebido + totExtras - totSaidas, margem: recebido + totExtras ? Math.round((recebido + totExtras - totSaidas) * 1000 / (recebido + totExtras)) / 10 : 0, ticket: ats.length ? Math.round(faturado / ats.length) : 0 };
 }
 /* ficha da paciente de podologia (cadastro separado do salão) */
+/* ---------- TRATAMENTOS DE PODOLOGIA ----------
+   Procedimento feito em várias sessões, com retorno a cada X dias. O sistema calcula a data prevista
+   de cada retorno e avisa a equipe: 10 dias antes (quando o intervalo é de 20 dias ou mais) e 5 dias antes.
+   Pago por sessão (cada sessão é cobrada ao registrar) ou pago antes (vira um pacote: as sessões não cobram de novo). */
+const FREQ_TRAT = [[7, '1 vez por semana'], [10, 'A cada 10 dias'], [15, '2 vezes por mês (a cada 15 dias)'], [21, 'A cada 3 semanas'], [30, '1 vez por mês (a cada 30 dias)'], [60, 'A cada 2 meses']];
+const freqTratTxt = d => (FREQ_TRAT.find(x => x[0] === d) || [0, `A cada ${d} dias`])[1];
+const avisoTratDias = intervalo => intervalo >= 20 ? 10 : 5;
+function sessoesTratamento(S, t) {
+  return S.agendamentos.filter(x => x.status !== 'cancelado' && (x.tratamentoId === t.id || (t.pacoteVendaId && x.pacoteVendaId === t.pacoteVendaId)
+    || (!t.pacoteVendaId && !x.tratamentoId && !x.pacoteVendaId && x.clienteId === t.clienteId && x.servicoId === t.servicoId && x.data >= t.inicio && (!t.encerrado || x.data <= t.encerrado.data)
+      && !(S.tratamentos || []).some(o => o !== t && o.clienteId === t.clienteId && o.servicoId === t.servicoId && o.inicio > t.inicio && x.data >= o.inicio))))
+    .sort((p, q) => (p.data + p.inicio).localeCompare(q.data + q.inicio));
+}
+function situacaoTratamento(S, t, hoje = TODAY) {
+  const ags = sessoesTratamento(S, t), pago = !!t.pacoteVendaId;
+  const feitas = ags.filter(x => x.status === 'concluido' || (pago && x.status === 'faltou')), marcadas = ags.filter(x => ABERTOS.includes(x.status));
+  const faltas = ags.filter(x => x.status === 'faltou');
+  const pv = pago ? (S.pacoteVendas || []).find(v => v.id === t.pacoteVendaId) : null;
+  const restantes = Math.max(0, t.total - feitas.length - marcadas.length);
+  const concluido = !!t.encerrado || feitas.length >= t.total || !!(pv && (pv.finalizado || pv.cancelado));
+  let proxima = null;
+  if (!concluido && marcadas.length) proxima = { tipo: 'marcada', ag: marcadas[0], data: marcadas[0].data, n: feitas.length + 1 };
+  else if (!concluido && restantes > 0) {
+    const ult = feitas.length ? feitas[feitas.length - 1].data : '';
+    const data = ult ? addDays(ult, t.intervalo) : t.inicio, dias = Math.round((fromIso(data) - fromIso(hoje)) / 864e5), ant = avisoTratDias(t.intervalo);
+    proxima = { tipo: 'prevista', data, dias, n: feitas.length + 1, etapa: dias <= 5 ? (dias < 0 ? 'atrasado' : 'lembrete') : dias <= ant ? 'aviso' : null };
+  }
+  return { ags, feitas, marcadas, faltas, restantes, concluido, proxima, pv };
+}
+/* retornos que a equipe precisa marcar: sessão prevista sem horário na agenda, dentro do prazo de aviso */
+function retornosTratamento(S, hoje = TODAY) {
+  return (S.tratamentos || []).map(t => ({ t, st: situacaoTratamento(S, t, hoje) })).filter(x => x.st.proxima && x.st.proxima.tipo === 'prevista' && x.st.proxima.etapa)
+    .sort((p, q) => p.st.proxima.dias - q.st.proxima.dias);
+}
+function salvarTratamento(S, a, d) {
+  exigirAcesso(S, a);
+  if (!(isOwner(a) || pode(S, a, 'agendar') || pode(S, a, 'podologia'))) throw new Error('Seu usuário não cria tratamentos.');
+  const t0 = d.id ? (S.tratamentos || []).find(x => x.id === d.id) : null;
+  if (d.id && !t0) throw new Error('Tratamento não encontrado.');
+  const clienteId = t0 ? t0.clienteId : d.clienteId;
+  if (!clienteId || !S.clientes.some(k => k.id === clienteId)) throw new Error('Escolha a paciente.');
+  const sv = S.servicos.find(x => x.id === (t0 ? t0.servicoId : d.servicoId)); if (!sv) throw new Error('Escolha o procedimento.');
+  const total = parseInt(d.total, 10), intervalo = parseInt(d.intervalo, 10);
+  if (!(total >= 1 && total <= 40)) throw new Error('Número de sessões: de 1 a 40.');
+  if (!(intervalo >= 1 && intervalo <= 180)) throw new Error('Intervalo entre as sessões: de 1 a 180 dias.');
+  if (!d.inicio || !/^\d{4}-\d{2}-\d{2}$/.test(d.inicio)) throw new Error('Informe a data da primeira sessão.');
+  const funcId = d.funcId || (sv.funcs.find(id => S.funcionarios.find(f => f.id === id && f.ativo))) || '';
+  S.tratamentos = S.tratamentos || [];
+  if (t0) {
+    if (t0.pacoteVendaId && total !== t0.total) throw new Error('Tratamento pago antes: para mudar o número de sessões, ajuste o pacote dele.');
+    Object.assign(t0, { total, intervalo, inicio: d.inicio, funcId, obs: String(d.obs || '').trim().slice(0, 400), atualizadoEm: stamp(), atualizadoPor: a.nome });
+    audit(S, a, 'Tratamento editado', `${S.clientes.find(k => k.id === clienteId)?.nome || ''} · ${sv.nome} · ${total} sessões · ${freqTratTxt(intervalo)}`);
+    return t0;
+  }
+  return transacao(S, () => {
+    const t = { id: uid('tr'), clienteId, servicoId: sv.id, funcId, total, intervalo, inicio: d.inicio, data: d.inicio, obs: String(d.obs || '').trim().slice(0, 400),
+      pago: d.pago === 'antes' ? 'antes' : 'sessao', criadoPor: a.nome, criadoEm: stamp(), avisos: [] };
+    if (t.pago === 'antes') {
+      const v = venderServicos(S, a, { clienteId, data: TODAY, linhas: [{ servicoId: sv.id, qtd: total, funcId }], valor: d.valor, parcelas: d.parcelas, origem: 'Tratamento de podologia', nome: `Tratamento · ${sv.nome} (${total} sessões)` });
+      t.pacoteVendaId = v.id;
+    }
+    S.tratamentos.push(t);
+    audit(S, a, 'Tratamento criado', `${S.clientes.find(k => k.id === clienteId)?.nome || ''} · ${sv.nome} · ${total} sessões · ${freqTratTxt(intervalo)} · ${t.pago === 'antes' ? 'pago antes' : 'pago por sessão'}`);
+    return t;
+  });
+}
+function vincularTratamento(S, tratamentoId, agIds) {
+  const t = (S.tratamentos || []).find(x => x.id === tratamentoId); if (!t) return;
+  const ag = (agIds || []).map(id => S.agendamentos.find(x => x.id === id)).find(x => x && x.servicoId === t.servicoId) || S.agendamentos.find(x => x.id === (agIds || [])[0]);
+  if (ag) ag.tratamentoId = t.id;
+}
+function encerrarTratamento(S, a, id, motivo) {
+  exigirAcesso(S, a);
+  const t = (S.tratamentos || []).find(x => x.id === id); if (!t) throw new Error('Tratamento não encontrado.');
+  if (t.encerrado) throw new Error('Este tratamento já foi encerrado.');
+  const m = String(motivo || '').trim(); if (m.length < 3) throw new Error('Escreva o motivo do encerramento.');
+  t.encerrado = { data: TODAY, motivo: m, por: a.nome, em: stamp() };
+  audit(S, a, 'Tratamento encerrado', `${S.clientes.find(k => k.id === t.clienteId)?.nome || ''} · ${S.servicos.find(x => x.id === t.servicoId)?.nome || ''} · ${m}`);
+}
+/* histórico de procedimentos de podologia: tudo o que foi feito, com o tratamento a que pertence */
+function historicoPodologia(S, clienteId) {
+  const podo = new Set(S.servicos.filter(sv => ehPodologia(S, sv.id)).map(sv => sv.id));
+  const trats = S.tratamentos || [], tDe = new Map();
+  trats.forEach(t => sessoesTratamento(S, t).forEach((x, i) => tDe.set(x.id, { t, n: i + 1 })));
+  return S.agendamentos.filter(x => podo.has(x.servicoId) && (!clienteId || x.clienteId === clienteId) && ['concluido', 'faltou'].includes(x.status))
+    .map(x => ({ ag: x, at: S.atendimentos.find(y => y.agendamentoId === x.id && y.status === 'concluido') || null, trat: tDe.get(x.id) || null }))
+    .sort((p, q) => (q.ag.data + q.ag.inicio).localeCompare(p.ag.data + p.ag.inicio));
+}
 const fichaPodo = (S, clienteId) => (S.podoFichas || []).find(f => f.clienteId === clienteId);
 function pacientesPodologia(S) {
   const ids = new Set((S.podoFichas || []).map(f => f.clienteId));
@@ -3968,7 +4172,55 @@ function situacaoVenda(S, v) {
   const livres = cancelado ? 0 : Math.max(0, v.sessoes - usadas - marcadas), vencido = !cancelado && v.validoAte && v.validoAte < TODAY && (livres + marcadas) > 0;
   const itens = itensVenda(v).map(it => { const l = ags.filter(x => x.servicoId === it.servicoId), u = l.filter(USADA).length, m = l.filter(x => ABERTOS.includes(x.status)).length;
     return { ...it, usadas: u, marcadas: m, livres: cancelado ? 0 : Math.max(0, Math.min(it.qtd - u - m, livres)) }; });
+  if (v.finalizado) return { ags, usadas, marcadas: 0, livres: 0, itens: itens.map(i => ({ ...i, livres: 0, marcadas: 0 })), cancelado, concluidas: ags.filter(x => x.status === 'concluido').length, vencido: false, encerrado: true, finalizado: v.finalizado, proxima: null };
   return { ags, usadas, marcadas, livres, itens, cancelado, concluidas: ags.filter(x => x.status === 'concluido').length, vencido, encerrado: cancelado || usadas >= v.sessoes, proxima: cancelado ? null : ags.find(x => ABERTOS.includes(x.status) && x.data >= TODAY) || null };
+}
+/* ---------- finalizar o pacote sem usar todas as sessões ----------
+   Para pacote vencido, vendido antes do sistema ou sessões que a cliente não vai mais fazer.
+   O valor pago continua no faturamento (nada é devolvido). As sessões marcadas saem da agenda (canceladas).
+   Se a comissão do pacote é por sessão, as sessões que faltavam geram a comissão para a profissional escolhida,
+   com a data da finalização (entra no fechamento semanal daquela semana). */
+function sessoesAFinalizar(S, v) {
+  const st = situacaoVenda(S, v), ags = st.ags;
+  return st.itens.map(it => { const faltam = Math.max(0, it.qtd - it.usadas); if (!faltam) return null;
+    const feitas = ags.filter(x => x.servicoId === it.servicoId && USADA(x) && x.funcId).sort((p, q) => (q.data + q.inicio).localeCompare(p.data + p.inicio));
+    const sv = S.servicos.find(x => x.id === it.servicoId);
+    const sug = feitas[0]?.funcId || (v.funcPorServico && v.funcPorServico[it.servicoId]) || v.funcId || (sv && sv.funcs.find(id => S.funcionarios.find(f => f.id === id && f.ativo))) || '';
+    return { servicoId: it.servicoId, faltam, marcadas: ags.filter(x => x.servicoId === it.servicoId && ABERTOS.includes(x.status)).length, funcSugerida: sug, fezAntes: [...new Set(feitas.map(x => x.funcId))] }; }).filter(Boolean);
+}
+/* comissão prevista de uma sessão do pacote para a profissional (só para mostrar antes de finalizar) */
+function comissaoPrevistaSessao(S, v, servicoId, funcId) {
+  const at = v.tipo === 'credito' ? (v.atendimentoIds || []).map(id => S.atendimentos.find(x => x.id === id)).find(x => x && x.servicoId === servicoId && x.status === 'concluido') : null;
+  const base = v.tipo === 'credito' ? (at ? Math.round(at.valorFinal / (at.creditoQtd || 1)) : 0) : baseSessaoPacote(S, v, servicoId), f = S.funcionarios.find(x => x.id === funcId);
+  return f ? Engine.comissao(base, f.pct || 0) : 0;
+}
+function finalizarPacote(S, a, vendaId, d = {}) {
+  exigirDono(a);
+  const v = (S.pacoteVendas || []).find(x => x.id === vendaId); if (!v) throw new Error('Pacote não encontrado.');
+  if (v.cancelado) throw new Error('Este pacote foi estornado.');
+  if (v.finalizado) throw new Error('Este pacote já foi finalizado.');
+  const motivo = String(d.motivo || '').trim();
+  if (motivo.length < 5) throw new Error('Escreva o motivo da finalização (ex.: vendido antes do sistema, cliente não vai mais fazer).');
+  const falta = sessoesAFinalizar(S, v); if (!falta.length) throw new Error('Este pacote não tem sessões sobrando para finalizar.');
+  const comissiona = comissaoNaSessao(v), hora = horaAgora();
+  // uma profissional por sessão que sobrou (d.sessoes = [{ servicoId, funcId }, ...] na ordem); sem escolha, vai para a sugerida
+  const porSessao = f => Array.from({ length: f.faltam }, (_, k) => { const esc = (d.sessoes || []).filter(x => x.servicoId === f.servicoId)[k]; return (esc && esc.funcId) || (d.funcs || {})[f.servicoId] || f.funcSugerida; });
+  if (comissiona) for (const f of falta) porSessao(f).forEach(fid => { if (!S.funcionarios.find(x => x.id === fid && x.ativo !== false))
+    throw new Error(`Escolha a profissional de cada sessão de ${S.servicos.find(x => x.id === f.servicoId)?.nome || 'cada serviço'}.`); });
+  return transacao(S, () => {
+    sessoesDaVenda(S, v.id).filter(x => ABERTOS.includes(x.status)).forEach(x => mudarStatusAgendamento(S, a, x.id, 'cancelado', `Pacote finalizado: ${motivo}`));
+    const det = [];
+    for (const f of falta) {
+      if (!comissiona) { det.push({ servicoId: f.servicoId, qtd: f.faltam, funcId: '', comissao: 0 }); continue; }
+      porSessao(f).forEach((fid, k) => {
+        const o = comissaoDaSessao(S, a, v, { id: `fin_${v.id}_${f.servicoId}_${k}`, servicoId: f.servicoId, funcId: fid, data: TODAY, inicio: hora, clienteId: v.clienteId });
+        if (o) { o.codigo = `${v.codigo} · finalização`; o.finalizacao = true; }
+        const ja = det.find(x => x.servicoId === f.servicoId && x.funcId === fid);
+        if (ja) { ja.qtd++; ja.comissao += o ? o.comissao : 0; } else det.push({ servicoId: f.servicoId, qtd: 1, funcId: fid, comissao: o ? o.comissao : 0 }); }); }
+    v.finalizado = { data: TODAY, motivo, por: a.nome, em: stamp(), sessoes: det };
+    audit(S, a, 'Pacote finalizado', `${v.codigo} · ${S.clientes.find(k => k.id === v.clienteId)?.nome || ''} · ${sum(det.map(x => x.qtd))} sessão(ões) sem uso · ${comissiona ? `comissão ${brl(sum(det.map(x => x.comissao)))}` : 'comissão já paga na venda'} · ${motivo}`);
+    return v;
+  });
 }
 /* serviço que a sessão pode usar: o pedido (se ainda tem saldo dele) ou o primeiro com saldo */
 function servicoDaSessao(S, v, st, servicoId, ignorarAg = null) {
@@ -4634,7 +4886,7 @@ function garantirGestao(S) {
   S.seq = S.seq || {};
   // modelos de WhatsApp novos (sinal e parabéns pelo nível) para quem já tinha o WhatsApp configurado
   const w = S.config.whatsapp;
-  if (w && Array.isArray(w.modelos)) ['sinal', 'nivel'].forEach(id => { if (!w.modelos.some(m => m.id === id)) { const m = WA_MODELOS.find(x => x.id === id); if (m) w.modelos.push({ ...m, padrao: true }); } });
+  if (w && Array.isArray(w.modelos)) ['sinal', 'nivel', 'tratamento'].forEach(id => { if (!w.modelos.some(m => m.id === id)) { const m = WA_MODELOS.find(x => x.id === id); if (m) w.modelos.push({ ...m, padrao: true }); } });
   // a confirmação padrão passa a levar o link para a cliente confirmar sozinha (só se o texto não foi personalizado)
   const conf = w && w.modelos && w.modelos.find(m => m.id === 'confirmacao');
   if (conf && conf.texto === CONFIRMACAO_ANTIGA) conf.texto = WA_MODELOS.find(m => m.id === 'confirmacao').texto;
@@ -4672,8 +4924,8 @@ function confirmarPeloLink(S, tk, resposta) {
       // a cliente tocou no link de novo: já estava confirmado por ela, não repete a linha no histórico
       const jaConfirmou = x.status !== 'aguardando' && x.confirmadoPor === 'cliente' && !x.remarcar;
       if (x.status === 'aguardando') x.status = 'confirmado'; delete x.remarcar; x.confirmadoPor = 'cliente';
-      if (!jaConfirmou) x.historico.push({ quando, usuario: 'Cliente (link)', texto: 'Presença confirmada pela cliente' }); }
-    else { x.remarcar = { quando }; x.historico.push({ quando, usuario: 'Cliente (link)', texto: 'Cliente pediu para remarcar' }); }
+      if (!jaConfirmou) { x.historico.push({ quando, usuario: 'Cliente (link)', texto: 'Presença confirmada pela cliente' }); x.respLink = { tipo: 'confirmar', quando }; } }
+    else { x.remarcar = { quando }; x.historico.push({ quando, usuario: 'Cliente (link)', texto: 'Cliente pediu para remarcar' }); x.respLink = { tipo: 'remarcar', quando }; }
   });
   return { ags, cliente: S.clientes.find(k => k.id === ags[0].clienteId) };
 }
@@ -4683,10 +4935,43 @@ function respostaConfirmacao(S, a, agId, resposta) {
   if (!podeAgendarPara(S, a, ag.funcId)) throw new Error('Sem permissão para alterar este horário.');
   const g = diaDe(S, ag).filter(x => ABERTOS.includes(x.status));
   return (g.length > 1 ? fn => transacao(S, fn) : fn => fn())(() => g.map(x => {
+    if (x.respLink && !x.respLink.visto) x.respLink.visto = { por: a.nome, quando: stamp() };
     if (resposta === 'confirmar') { delete x.remarcar; return mudarStatusAgendamento(S, a, x.id, x.status === 'aguardando' ? 'confirmado' : x.status); }
     if (resposta === 'remarcado') { delete x.remarcar; x.historico.push({ quando: stamp(), usuario: a.nome, texto: 'Pedido de remarcar resolvido' }); return x.id; }
     x.remarcar = { quando: stamp(), por: a.nome }; x.historico.push({ quando: stamp(), usuario: a.nome, texto: 'Cliente pediu para remarcar' }); return x.id;
   }));
+}
+/* respostas da cliente pelo link que a equipe ainda não viu (uma por cliente e dia) */
+function respostasLinkNaoVistas(S, hoje = TODAY) {
+  const vistos = new Set();
+  return S.agendamentos.filter(x => x.respLink && !x.respLink.visto && ABERTOS.includes(x.status) && x.data >= hoje)
+    .sort((p, q) => stampMs(q.respLink.quando) - stampMs(p.respLink.quando))
+    .filter(x => { const k = (x.clienteId || x.id) + '|' + x.data; if (vistos.has(k)) return false; vistos.add(k); return true; });
+}
+function marcarRespostaVista(S, a, agId) {
+  const ag = S.agendamentos.find(x => x.id === agId); if (!ag) throw new Error('Agendamento não encontrado.');
+  const v = { por: a.nome, quando: stamp() };
+  diaDe(S, ag).forEach(x => { if (x.respLink && !x.respLink.visto) x.respLink.visto = v; });
+}
+/* acompanhamento: tudo o que aconteceu com pedidos, confirmações e remarcações (quem fez e quando) */
+const ACOMP_TIPOS = { conf_link: 'Confirmou pelo link', conf_equipe: 'Confirmado pela equipe', rem_link: 'Pediu reagendamento (link)', rem_equipe: 'Pedido de reagendamento anotado pela equipe', reagendado: 'Reagendado', resolvido: 'Reagendamento resolvido', pedido: 'Pedido de agendamento' };
+function acompanhamentoConfirmacoes(S, desde) {
+  const ev = [], vistos = new Set();
+  for (const x of S.agendamentos) {
+    if (desde && x.data < desde) continue;
+    for (const h of x.historico || []) {
+      const link = h.usuario === 'Cliente (link)', t = h.texto || '';
+      const tipo = t === 'Presença confirmada pela cliente' ? 'conf_link' : t === 'Cliente pediu para remarcar' ? (link ? 'rem_link' : 'rem_equipe')
+        : /→ Confirmado$/.test(t) ? 'conf_equipe' : /^Reagendado de /.test(t) ? 'reagendado' : t === 'Pedido de remarcar resolvido' ? 'resolvido' : '';
+      if (!tipo) continue;
+      const k = (x.clienteId || x.id) + '|' + tipo + '|' + h.quando + '|' + (tipo === 'reagendado' ? t : x.data); if (vistos.has(k)) continue; vistos.add(k);
+      ev.push({ tipo, quando: h.quando, ms: stampMs(h.quando), por: link ? 'Cliente' : h.usuario, cliente: link, clienteId: x.clienteId, agId: x.id, data: x.data, inicio: x.inicio, funcId: x.funcId, texto: t, status: x.status,
+        visto: tipo.endsWith('_link') ? (x.respLink && stampMs(x.respLink.quando) === stampMs(h.quando) ? x.respLink.visto || null : { antigo: true }) : null });
+    }
+  }
+  for (const p of S.pedidos || []) { if (desde && (p.criadoIso || '') < desde) continue;
+    ev.push({ tipo: 'pedido', quando: p.criadoEm, ms: stampMs(p.criadoEm) || stampMs(p.criadoIso), por: 'Cliente', cliente: true, clienteId: p.clienteId, pedidoId: p.id, data: p.data, inicio: p.hora, texto: p.codigo, status: p.status, nome: p.nome }); }
+  return ev.sort((p, q) => q.ms - p.ms);
 }
 /* lista do dia: quem precisa confirmar (amanhã primeiro), quem pediu para remarcar e quem faltou */
 function pendenciasConfirmacao(S, hoje = TODAY) {
@@ -4977,7 +5262,7 @@ function salvarMeta(S, a, d) {
   audit(S, a, 'Metas do mês', `${d.mes} · salão ${brl(d.salao || 0)} · ${Object.keys(func).length} profissional(is) · vale também para os próximos meses`);
 }
 /* sessões de pacote ou de saldo concluídas no período (com a comissão de quem fez) */
-const sessoesFeitas = (S, ini, fim) => S.obrigacoes.filter(o => o.sessaoAgId && !o.cancelada && o.data >= ini && o.data <= fim);
+const sessoesFeitas = (S, ini, fim) => S.obrigacoes.filter(o => o.sessaoAgId && !o.cancelada && !o.finalizacao && o.data >= ini && o.data <= fim);
 function progressoMetas(S, mes, hoje = TODAY) {
   const M = metaDoMes(S, mes), ini = mes + '-01', fim = iso(new Date(+mes.slice(0, 4), +mes.slice(5, 7), 0));
   const ats = S.atendimentos.filter(x => x.status === 'concluido' && x.data >= ini && x.data <= fim);
@@ -5012,7 +5297,7 @@ function zerarParaTeste(D, a = null) {
   // gerador de números fixo (mesma agenda em qualquer aparelho)
   let semente = 20261022; const rnd = () => { semente = (semente * 1103515245 + 12345) % 2147483648; return semente / 2147483648; };
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
-  ['clientes', 'agendamentos', 'bloqueios', 'atendimentos', 'parcelas', 'acertos', 'obrigacoes', 'fechamentos', 'pagamentos', 'abatimentos', 'repasses', 'contatos', 'pedidos', 'movimentos', 'avaliacoes', 'pacoteVendas', 'podoFichas', 'vendasProduto', 'estoqueMov', 'auditoria']
+  ['clientes', 'agendamentos', 'bloqueios', 'atendimentos', 'parcelas', 'acertos', 'obrigacoes', 'fechamentos', 'pagamentos', 'abatimentos', 'repasses', 'contatos', 'pedidos', 'movimentos', 'avaliacoes', 'pacoteVendas', 'podoFichas', 'tratamentos', 'vendasProduto', 'estoqueMov', 'auditoria']
     .forEach(k => { D[k] = []; });
   D.seq = { at: 1000, fe: 0 };
   (D.origens || []).forEach(o => { o.acessos = {}; });
@@ -5066,7 +5351,7 @@ function zerarParaTeste(D, a = null) {
 /* =========================================================================
    PRODUÇÃO — preparar os dados para o uso real e cópia de segurança
    ========================================================================= */
-const COLS_LANCAMENTOS = ['clientes', 'abatimentos', 'pedidos', 'movimentos', 'avaliacoes', 'pacoteVendas', 'podoFichas', 'contatos', 'agendamentos', 'bloqueios',
+const COLS_LANCAMENTOS = ['clientes', 'abatimentos', 'pedidos', 'movimentos', 'avaliacoes', 'pacoteVendas', 'podoFichas', 'tratamentos', 'contatos', 'agendamentos', 'bloqueios',
   'atendimentos', 'parcelas', 'acertos', 'obrigacoes', 'fechamentos', 'pagamentos', 'repasses', 'estoqueMov', 'vendasProduto', 'auditoria'];
 /* modo 'cadastros': fica a equipe, os serviços, os convênios, os pacotes, os produtos e as configurações;
    saem as clientes de teste, a agenda e todos os lançamentos. Modo 'tudo': mantém os dados como estão.
@@ -5146,7 +5431,7 @@ function migrarDados(D) {
   const base = seedBase();
   D.config = D.config || {}; D.config.nome = D.config.nome || 'Studio La Griff';
   if (!D.config.whatsapp) D.config.whatsapp = waPadrao();
-  ['clientes', 'servicos', 'categorias', 'convenios', 'bloqueios', 'atendimentos', 'parcelas', 'acertos', 'obrigacoes', 'fechamentos', 'pagamentos', 'auditoria', 'contatos', 'abatimentos', 'repasses', 'origens', 'pedidos', 'movimentos', 'avaliacoes', 'pacotes', 'pacoteVendas', 'podoFichas'].forEach(k => { if (!Array.isArray(D[k])) D[k] = []; });
+  ['clientes', 'servicos', 'categorias', 'convenios', 'bloqueios', 'atendimentos', 'parcelas', 'acertos', 'obrigacoes', 'fechamentos', 'pagamentos', 'auditoria', 'contatos', 'abatimentos', 'repasses', 'origens', 'pedidos', 'movimentos', 'avaliacoes', 'pacotes', 'pacoteVendas', 'podoFichas', 'tratamentos'].forEach(k => { if (!Array.isArray(D[k])) D[k] = []; });
   if (!D.origens.length) D.origens.push(...origensPadrao());
   D.origens.forEach(o => { if (!o.acessos || typeof o.acessos !== 'object') o.acessos = {}; if (!Array.isArray(o.antigos)) o.antigos = []; });
   if (D.config.formularioUrl === undefined) D.config.formularioUrl = '';
@@ -5463,7 +5748,91 @@ function runTests() {
   T('Acerto integral → comissão liberada acumulada R$ 50,00, bloqueada R$ 0,00', () => { registrarAcerto(S, dona, pConv().id, { data: TODAY, valor: 4000 }); const o = ob(conv)[0]; return o.liberado === 5000 && pConv().situacao === 'acertado' || `${o.liberado}`; });
   T('Tentativa de liberar duas vezes a mesma parcela de convênio é bloqueada', () => { const msg = deveFalhar(() => registrarAcerto(S, dona, pConv().id, { data: TODAY, valor: 100 })); return !!msg && ob(conv)[0].liberado === 5000 || 'permitiu acerto acima do saldo'; });
   let fe;
-  T('Fechamento semanal soma Pix, cartão e convênio já liberado num total só', () => { const esp = resumoFechamento(S, dona, 'f1', weekStart(TODAY), addDays(weekStart(TODAY), 6)).t.totalFechar; fe = confirmarFechamento(S, dona, 'f1', weekStart(TODAY), addDays(weekStart(TODAY), 6)); const formas = new Set(fe.itens.map(i => i.forma)); return fe.total === esp && formas.has('convenio') && formas.has('pix') || `total ${brl(fe.total)} esperado ${brl(esp)} formas ${[...formas]}`; });
+  T('Fechamento semanal soma só os serviços normais (Pix e cartão): convênio fica de fora', () => { const esp = resumoFechamento(S, dona, 'f1', weekStart(TODAY), addDays(weekStart(TODAY), 6)).t.totalFechar; fe = confirmarFechamento(S, dona, 'f1', weekStart(TODAY), addDays(weekStart(TODAY), 6)); const formas = new Set(fe.itens.map(i => i.forma)); return fe.total === esp && !formas.has('convenio') && formas.has('pix') && !fe.tipo || `total ${brl(fe.total)} esperado ${brl(esp)} formas ${[...formas]}`; });
+  T('Fechamento de convênio: fecha a comissão liberada pelo convênio, já registra o pagamento e não repete', () => {
+    const R0 = resumoFechamentoConv(S, dona, 'f1'); const lib = R0.t.totalFechar;
+    const fc = confirmarFechamentoConv(S, dona, 'f1', { abater: false, pagamento: { data: TODAY, hora: '18:00', metodo: 'Pix' } });
+    const pg = S.pagamentos.filter(p => p.fechamentoId === fc.id);
+    const semDup = !!deveFalhar(() => confirmarFechamentoConv(S, dona, 'f1', { abater: false }));
+    const naSemana = resumoFechamento(S, dona, 'f1', weekStart(TODAY), addDays(weekStart(TODAY), 6)).t.totalFechar;
+    return lib === 5000 && fc.tipo === 'convenio' && /^FC-/.test(fc.codigo) && fc.total === 5000 && fc.status === 'pago' && pg.length === 1 && pg[0].valor === 5000 && semDup && naSemana === 0 && fc.itens.every(i => i.forma === 'convenio' && i.comp)
+      || JSON.stringify([lib, fc.codigo, fc.total, fc.status, pg.length, semDup, naSemana]); });
+  T('Fechamento de convênio parcelado: fecha só a parcela paga, com número, vencimento e quantas faltam', () => { const S6 = seedBase(), d6 = S6.users.find(u => u.id === 'u0'); S6.convenios[0].taxa = 0;
+    const c = registrarAtendimento(S6, d6, { funcId: 'f2', servicoId: 's7', clienteId: 'k1', data: '2026-11-05', valorCobrado: 9000, parcelas: [{ forma: 'convenio', valor: 9000, convenioId: S6.convenios[0].id, nParcelas: 3 }] });
+    const p = S6.parcelas.find(x => x.atendimentoId === c.id); registrarAcerto(S6, d6, p.id, { data: TODAY, valor: 3000 });
+    const fc = confirmarFechamentoConv(S6, d6, 'f2', { abater: false }); const i = fc.itens[0];
+    registrarAcerto(S6, d6, p.id, { data: TODAY, valor: 3000 }); const R2 = resumoFechamentoConv(S6, d6, 'f2'); const q2 = R2.elegiveis[0] && R2.elegiveis[0].pq;
+    return p.nParcelas === 3 && i.parcela === '1/3' && i.faltam === 2 && i.venc === '2026-12-10' && i.comp === '2026-11' && q2 && q2.rot === '2/3' && q2.faltam === 1 && q2.venc === '2027-01-10' && q2.comp === '2026-12'
+      || JSON.stringify([p.nParcelas, i, q2]); });
+  T('Fechamento de convênio do mês: entra o mês e o que ficou para trás; o mês seguinte pago adiantado fica para depois', () => { const S7 = seedBase(), d7 = S7.users.find(u => u.id === 'u0'); S7.convenios[0].taxa = 0; const cv = S7.convenios[0].id;
+    const mk = data => { const c = registrarAtendimento(S7, d7, { funcId: 'f2', servicoId: 's7', clienteId: 'k1', data, valorCobrado: 6000, parcelas: [{ forma: 'convenio', valor: 6000, convenioId: cv }] }); const p = S7.parcelas.find(x => x.atendimentoId === c.id); registrarAcerto(S7, d7, p.id, { data: TODAY, valor: 6000 }); };
+    mk('2026-10-10'); mk('2026-11-10'); mk('2026-12-05');
+    const R = resumoFechamentoConv(S7, d7, 'f2', '2026-11'); const fc = confirmarFechamentoConv(S7, d7, 'f2', { abater: false, ate: '2026-11' }); const depois = resumoFechamentoConv(S7, d7, 'f2');
+    return R.elegiveis.length === 2 && R.futuros.length === 1 && fc.itens.length === 2 && depois.elegiveis.length === 1 && depois.elegiveis[0].comp === '2026-12' && compFechConv('2026-12-15') === '2026-11' && compFechConv('2026-12-05') === '2026-10'
+      || JSON.stringify([R.elegiveis.length, R.futuros.length, fc.itens.length, depois.elegiveis.map(r => r.comp)]); });
+  T('Confirmação e remarcação pelo link: avisam a equipe até alguém dar ciente e aparecem no acompanhamento', () => { const S8 = seedBase(), d8 = S8.users.find(u => u.id === 'u0'), dia = addDays(TODAY, 2);
+    const id = salvarAgendamento(S8, d8, { clienteId: 'k1', funcId: 'f2', servicoId: 's7', data: dia, inicio: '10:00', fim: '10:40' });
+    const id2 = salvarAgendamento(S8, d8, { clienteId: 'k2', funcId: 'f2', servicoId: 's7', data: dia, inicio: '14:00', fim: '14:40' });
+    const ag = S8.agendamentos.find(x => x.id === id), ag2 = S8.agendamentos.find(x => x.id === id2);
+    confirmarPeloLink(S8, garantirTokenAg(S8, ag), 'confirmar'); confirmarPeloLink(S8, garantirTokenAg(S8, ag2), 'remarcar');
+    const antes = respostasLinkNaoVistas(S8).length; confirmarPeloLink(S8, ag.tk, 'confirmar'); const repetiu = respostasLinkNaoVistas(S8).length;
+    marcarRespostaVista(S8, d8, id); const depois = respostasLinkNaoVistas(S8).map(x => x.id);
+    respostaConfirmacao(S8, d8, id2, 'remarcado'); const fim = respostasLinkNaoVistas(S8).length;
+    const A = acompanhamentoConfirmacoes(S8, addDays(TODAY, -30)); const tipos = A.map(e => e.tipo);
+    return antes === 2 && repetiu === 2 && depois.length === 1 && depois[0] === id2 && fim === 0 && tipos.includes('conf_link') && tipos.includes('rem_link') && tipos.includes('resolvido') && A.find(e => e.tipo === 'conf_link').visto.por === d8.nome
+      || JSON.stringify([antes, repetiu, depois, fim, tipos]); });
+  T('Cancelar guarda o motivo, quem cancelou e quando, e libera o horário', () => { const S9 = seedBase(), d9 = S9.users.find(u => u.id === 'u0'), dia = addDays(TODAY, 3);
+    const id = salvarAgendamento(S9, d9, { clienteId: 'k1', funcId: 'f2', servicoId: 's7', data: dia, inicio: '10:00', fim: '10:40' });
+    mudarStatusAgendamento(S9, d9, id, 'cancelado', 'Cliente desmarcou'); const x = S9.agendamentos.find(y => y.id === id);
+    const livre = !!salvarAgendamento(S9, d9, { clienteId: 'k2', funcId: 'f2', servicoId: 's7', data: dia, inicio: '10:00', fim: '10:40' });
+    return x.status === 'cancelado' && x.motivoCancel === 'Cliente desmarcou' && x.canceladoPor === d9.nome && !!x.canceladoEm && /motivo: Cliente desmarcou/.test(x.historico[x.historico.length - 1].det) && livre || JSON.stringify(x); });
+  T('Finalizar pacote sem usar tudo: cancela as marcadas, comissiona as que faltavam para a profissional escolhida e não mexe no valor pago', () => {
+    const S1 = seedBase(), d1 = S1.users.find(u => u.id === 'u0');
+    const v = venderServicos(S1, d1, { clienteId: 'k2', data: addDays(TODAY, -40), linhas: [{ servicoId: 's7', qtd: 4 }], valor: 16000, parcelas: [{ forma: 'pix', valor: 16000 }], validadeDias: 30 });
+    const [a1] = agendarSessoesPacote(S1, d1, v.id, { data: addDays(TODAY, -30), inicio: '10:00', funcId: 'f2' }); concluirSessaoPacote(S1, d1, a1);
+    const [a2] = agendarSessoesPacote(S1, d1, v.id, { data: addDays(TODAY, -15), inicio: '10:00', funcId: 'f2' });
+    const fat0 = sum(S1.atendimentos.filter(x => x.status === 'concluido').map(x => x.valorFinal));
+    const sem = !!deveFalhar(() => finalizarPacote(S1, d1, v.id, { motivo: '' }));
+    const f = sessoesAFinalizar(S1, v)[0];
+    finalizarPacote(S1, d1, v.id, { motivo: 'Vendido antes do sistema', sessoes: [{ servicoId: 's7', funcId: 'f2' }, { servicoId: 's7', funcId: 'f2' }, { servicoId: 's7', funcId: 'f2' }] });
+    const st = situacaoVenda(S1, v), obs = S1.obrigacoes.filter(o => o.finalizacao && !o.cancelada), base1 = S1.obrigacoes.find(o => o.sessaoAgId === a1).comissao;
+    const fat1 = sum(S1.atendimentos.filter(x => x.status === 'concluido').map(x => x.valorFinal));
+    return sem && f.faltam === 3 && f.funcSugerida === 'f2' && st.encerrado && st.livres === 0 && S1.agendamentos.find(x => x.id === a2).status === 'cancelado' && obs.length === 3 && obs.every(o => o.funcId === 'f2' && o.comissao === base1 && o.data === TODAY && o.liberado === o.comissao) && fat0 === fat1 && v.finalizado.motivo === 'Vendido antes do sistema' && !!deveFalhar(() => finalizarPacote(S1, d1, v.id, { motivo: 'de novo aqui' }))
+      || JSON.stringify([sem, f, st.livres, obs.length, fat0, fat1]); });
+  T('Finalizar pacote: cada sessão que sobrou pode ir para uma profissional diferente', () => {
+    const S1 = seedBase(), d1 = S1.users.find(u => u.id === 'u0');
+    const v = venderServicos(S1, d1, { clienteId: 'k1', data: addDays(TODAY, -10), linhas: [{ servicoId: 's7', qtd: 3 }], valor: 12000, parcelas: [{ forma: 'pix', valor: 12000 }] });
+    finalizarPacote(S1, d1, v.id, { motivo: 'Não registrado na época', sessoes: [{ servicoId: 's7', funcId: 'f2' }, { servicoId: 's7', funcId: 'f1' }, { servicoId: 's7', funcId: 'f2' }] });
+    const obs = S1.obrigacoes.filter(o => o.finalizacao && !o.cancelada);
+    return obs.filter(o => o.funcId === 'f2').length === 2 && obs.filter(o => o.funcId === 'f1').length === 1 && v.finalizado.sessoes.length === 2 && v.finalizado.sessoes.find(x => x.funcId === 'f2').qtd === 2
+      || JSON.stringify([obs.map(o => o.funcId), v.finalizado.sessoes]); });
+  T('Tratamento de podologia: data prevista de cada retorno e aviso 10 e 5 dias antes', () => {
+    const S2 = seedBase(), d2 = S2.users.find(u => u.id === 'u0'), sv = S2.servicos[0]; sv.podologia = true; const fu = sv.funcs[0];
+    const t = salvarTratamento(S2, d2, { clienteId: 'k1', servicoId: sv.id, funcId: fu, total: 4, intervalo: 30, inicio: addDays(TODAY, -40) });
+    const id1 = salvarAgendamento(S2, d2, { clienteId: 'k1', funcId: fu, servicoId: sv.id, data: addDays(TODAY, -38), inicio: '10:00', fim: '11:00' });
+    const ag1 = S2.agendamentos.find(x => x.id === id1); ag1.status = 'concluido';
+    const st = situacaoTratamento(S2, t);   // última feita há 38 dias + 30 = prevista há 8 dias: atrasado
+    const st10 = situacaoTratamento(S2, t, addDays(TODAY, -15)), st5 = situacaoTratamento(S2, t, addDays(TODAY, -11)), stLonge = situacaoTratamento(S2, t, addDays(TODAY, -25));
+    const t2 = salvarTratamento(S2, d2, { clienteId: 'k2', servicoId: sv.id, funcId: fu, total: 3, intervalo: 7, inicio: addDays(TODAY, 8) });
+    const s2a = situacaoTratamento(S2, t2), s2b = situacaoTratamento(S2, t2, addDays(TODAY, 3));
+    const marcou = salvarAgendamento(S2, d2, { clienteId: 'k1', funcId: fu, servicoId: sv.id, data: addDays(TODAY, 2), inicio: '10:00', fim: '11:00' }); vincularTratamento(S2, t.id, [marcou]);
+    const depois = situacaoTratamento(S2, t);
+    return st.feitas.length === 1 && st.proxima.etapa === 'atrasado' && st.proxima.data === addDays(TODAY, -8) && st10.proxima.etapa === 'aviso' && st5.proxima.etapa === 'lembrete' && stLonge.proxima.etapa === null
+      && s2a.proxima.etapa === null && s2b.proxima.etapa === 'lembrete' && depois.proxima.tipo === 'marcada' && retornosTratamento(S2).every(x => x.t.id !== t.id)
+      || JSON.stringify([st.proxima, st10.proxima, st5.proxima, stLonge.proxima, s2a.proxima, s2b.proxima, depois.proxima && depois.proxima.tipo]); });
+  T('Tratamento pago antes vira pacote: as sessões não cobram de novo e contam no tratamento', () => {
+    const S2 = seedBase(), d2 = S2.users.find(u => u.id === 'u0'), sv = S2.servicos.find(x => x.id === 's7'); sv.podologia = true;
+    const t = salvarTratamento(S2, d2, { clienteId: 'k1', servicoId: 's7', funcId: 'f2', total: 3, intervalo: 15, inicio: TODAY, pago: 'antes', valor: 15000, parcelas: [{ forma: 'pix', valor: 15000 }] });
+    const pv = S2.pacoteVendas.find(v => v.id === t.pacoteVendaId); const [a1] = agendarSessoesPacote(S2, d2, pv.id, { data: TODAY, inicio: '10:00', funcId: 'f2' }); concluirSessaoPacote(S2, d2, a1);
+    const st = situacaoTratamento(S2, t);
+    return !!pv && pv.sessoes === 3 && pv.valor === 15000 && st.feitas.length === 1 && st.proxima.data === addDays(TODAY, 15) && historicoPodologia(S2, 'k1')[0].trat.t.id === t.id || JSON.stringify([!!pv, st.feitas.length, st.proxima]); });
+  T('Fechamento de convênio não bloqueia nem cruza com o fechamento semanal', () => { const S5 = seedBase(), d5 = S5.users.find(u => u.id === 'u0'), ws = weekStart(TODAY), we = addDays(ws, 6);
+    const c = registrarAtendimento(S5, d5, { funcId: 'f2', servicoId: 's7', clienteId: 'k1', data: TODAY, valorCobrado: 8000, parcelas: [{ forma: 'convenio', valor: 8000, convenioId: 'cv1' }] });
+    registrarAtendimento(S5, d5, { funcId: 'f2', servicoId: 's7', clienteId: 'k2', data: TODAY, valorCobrado: 4000, parcelas: [{ forma: 'pix', valor: 4000 }] });
+    const pc = S5.parcelas.find(p => p.atendimentoId === c.id); const semAcerto = resumoFechamentoConv(S5, d5, 'f2').elegiveis.length === 0;
+    registrarAcerto(S5, d5, pc.id, { data: TODAY, valor: 8000 });
+    const fc = confirmarFechamentoConv(S5, d5, 'f2', { abater: false }); const fs = confirmarFechamento(S5, d5, 'f2', ws, we, { abater: false });
+    return semAcerto && fc.itens.length === 1 && fs.itens.length === 1 && fs.itens[0].forma === 'pix' && aPagarFech(fc) === fc.total || JSON.stringify([semAcerto, fc.itens.length, fs.itens.map(i => i.forma)]); });
   T('Mesmo período não pode ser fechado duas vezes (sem itens duplicados)', () => !!deveFalhar(() => confirmarFechamento(S, dona, 'f1', weekStart(TODAY), addDays(weekStart(TODAY), 6), false)) || 'gerou fechamento duplicado');
   T('Valor liberado depois entra no MESMO fechamento da semana (sem segundo fechamento)', () => {
     const S9 = seedBase(), d9 = S9.users.find(u => u.id === 'u0'), ws = weekStart(TODAY), we = addDays(ws, 6);
@@ -6006,7 +6375,7 @@ function runTests() {
     const c = [competenciaConv('2026-11-27'), competenciaConv('2026-11-28'), dataCompetenciaConv('2026-10-29'), dataCompetenciaConv('2026-11-05')];
     return (v.join() === '2026-12-10,2026-12-10,2027-01-10,2027-02-10,2027-01-10' && c.join() === '2026-11,2026-12,2026-11-01,2026-11-05') || JSON.stringify([v, c]);
   });
-  T('Fechamento: convênio em aberto aparece bloqueado em toda semana e libera a comissão na semana do pagamento; Pagar convênio quita tudo', () => {
+  T('Fechamento: convênio em aberto aparece bloqueado e, pago pelo convênio, vai para o Fechamento de Convênios; Pagar convênio quita tudo', () => {
     const S3 = seedBase(), d3 = S3.users.find(u => u.id === 'u0'), cvId = S3.convenios[0].id; S3.convenios[0].taxa = 0;
     const [at] = registrarAtendimentoGrupo(S3, d3, { clienteId: 'k1', data: TODAY, itens: [{ funcId: 'f1', servicoId: 's1', valorCobrado: 10000 }], parcelas: [{ forma: 'convenio', valor: 10000, convenioId: cvId }] });
     const [at2] = registrarAtendimentoGrupo(S3, d3, { clienteId: 'k2', data: TODAY, itens: [{ funcId: 'f1', servicoId: 's1', valorCobrado: 6000 }], parcelas: [{ forma: 'convenio', valor: 6000, convenioId: cvId }] });
@@ -6015,7 +6384,7 @@ function runTests() {
     const antes = sem(), bloq = antes.cv.filter(r => r.at.id === at.id && r.bloqueado > 0).length === 1 && antes.t.totalFechar === 0;
     const ab = abertosDoConvenio(S3, cvId).map(x => x.id);
     const r = pagarConvenioTodo(S3, d3, cvId, ab, { data: TODAY, hora: '10:00', metodo: 'Pix' });
-    const depois = sem(); confirmarFechamento(S3, d3, 'f1', ini, TODAY); const outra = resumoFechamento(S3, d3, 'f1', addDays(TODAY, 7), addDays(TODAY, 13));
+    const depois = resumoFechamentoConv(S3, d3, 'f1'); confirmarFechamentoConv(S3, d3, 'f1'); const outra = resumoFechamento(S3, d3, 'f1', addDays(TODAY, 7), addDays(TODAY, 13));
     return (bloq && r.n === 2 && r.total === 16000 && depois.t.totalFechar === 8000 && !outra.cv.length && p.situacao === 'acertado' && p2.situacao === 'acertado') || JSON.stringify([antes.t, r, depois.t, outra.cv.length]);
   });
   T('Pacote misto: 4 mãos + 1 pé, escolhe o serviço, faz mão e pé no mesmo dia e não passa do saldo de cada um', () => {
@@ -7203,10 +7572,41 @@ function faixaPedidos() {
 
 /* ---------------- aba Pedidos ---------------- */
 function pgPedidos() {
+  const aba = UI.pedAba || 'pedidos', nPed = pedidosPendentes().length, nResp = respostasVisiveis().length;
   return `
-  <div class="ph"><div><h1>Pedidos de agendamento</h1><p>Pedidos enviados pelos clientes no formulário (QR Code ou link). Cliente novo já entra cadastrado em Clientes. Confirme o horário e transforme o pedido em agendamento.</p></div>
+  <div class="ph"><div><h1>Pedidos e confirmações</h1><p>${aba === 'acomp' ? 'Tudo o que acontece com os horários: quem confirmou (a cliente pelo link ou a equipe), quem pediu reagendamento, o que foi reagendado e os pedidos de agendamento, com data, hora e quem fez.' : 'Pedidos enviados pelos clientes no formulário (QR Code ou link). Cliente novo já entra cadastrado em Clientes. Confirme o horário e transforme o pedido em agendamento.'}</p></div>
     <div class="act"><button class="btn" data-go="qrcodes">QR Codes e links</button>${pode(DB, ACTOR, 'formulario') ? '<button class="btn pri" data-pub-abrir="balcao" title="Preencher o pedido por um cliente (registra de verdade)">Fazer pedido por um cliente</button>' : ''}</div></div>
-  ${listaPedidos()}`;
+  <div class="seg est-abas ped-abas"><button data-ped-aba="pedidos" class="${aba === 'pedidos' ? 'on' : ''}">Pedidos de agendamento${nPed ? `<span class="navc">${nPed}</span>` : ''}</button><button data-ped-aba="acomp" class="${aba === 'acomp' ? 'on' : ''}">Confirmações e reagendamentos${nResp ? `<span class="navc">${nResp}</span>` : ''}</button></div>
+  ${aba === 'acomp' ? acompanhamentoHTML() : listaPedidos()}`;
+}
+function acompanhamentoHTML() {
+  const dias = +(UI.acompDias || 30), f = UI.acompF || '';
+  const pv = isOwner(ACTOR) || pode(DB, ACTOR, 'pedidos');
+  const ok = e => e.tipo === 'pedido' ? pv : isOwner(ACTOR) || podeAgendarPara(DB, ACTOR, e.funcId);
+  const todos = acompanhamentoConfirmacoes(DB, addDays(TODAY, -dias)).filter(e => ok(e) && e.ms >= Date.UTC(...addDays(TODAY, -dias).split('-').map((v, i) => i === 1 ? v - 1 : +v)));
+  const grupo = { conf: ['conf_link', 'conf_equipe'], rem: ['rem_link', 'rem_equipe', 'reagendado', 'resolvido'], ped: ['pedido'] };
+  const L = f ? todos.filter(e => grupo[f].includes(e.tipo)) : todos;
+  const novas = respostasVisiveis();
+  const tom = { conf_link: 'ok', conf_equipe: 'info', rem_link: 'bad', rem_equipe: 'warn', reagendado: 'accent', resolvido: 'ok', pedido: 'accent' };
+  const quem = e => e.tipo === 'pedido' ? 'Cliente pelo formulário' : e.cliente ? 'Cliente pelo link' : `Equipe · ${esc(e.por)}`;
+  const nome = e => e.clienteId && CL(e.clienteId) ? cliNome(e.clienteId, 'nome') : esc(e.nome || 'Cliente');
+  const horario = e => { if (e.tipo === 'pedido') { const p = (DB.pedidos || []).find(x => x.id === e.pedidoId); return `Quer ${dBR(e.data).slice(0, 5)} às ${esc(e.inicio)} · ${esc(p ? PEDIDO_STATUS[p.status] : '')}`; }
+    const svs = diaDe(DB, DB.agendamentos.find(x => x.id === e.agId) || {}).map(y => SV(y.servicoId)?.nome).filter(Boolean);
+    return `${e.tipo === 'reagendado' ? esc(e.texto.replace('Reagendado de ', 'De ')) : `Horário ${dBR(e.data).slice(0, 5)} às ${e.inicio}`} · ${esc(svs.join(' + ') || '')}${e.funcId ? ' com ' + esc(first(e.funcId)) : ''}`; };
+  const visto = e => e.tipo.endsWith('_link') ? (e.visto && e.visto.por ? `<span class="muted small">visto por ${esc(e.visto.por.split(' ')[0])} · ${esc(e.visto.quando)}</span>` : e.visto ? '' : pill('Novo', 'warn')) : '';
+  const cnt = k => k ? todos.filter(e => grupo[k].includes(e.tipo)).length : todos.length;
+  return `<div class="stack">
+    ${novas.length ? `<div class="panel acomp-novas"><div class="split" style="flex-wrap:wrap;gap:8px"><h3 style="margin:0">${novas.length === 1 ? '1 resposta nova pelo link' : `${novas.length} respostas novas pelo link`}</h3><button class="btn sm" data-resp-todos>Marcar todas como vistas</button></div>
+      <div class="muted small" style="margin:4px 0 8px">A cliente respondeu sozinha no link. Toque em <b>Ciente</b> para registrar que a equipe viu (fica gravado quem viu e quando).</div>${novas.map(linhaResposta).join('')}</div>` : ''}
+    <div class="grid g4">${kpi('Confirmaram pelo link', todos.filter(e => e.tipo === 'conf_link').length, `últimos ${dias} dias`, 'ok')}${kpi('Confirmados pela equipe', todos.filter(e => e.tipo === 'conf_equipe').length, `últimos ${dias} dias`, 'info')}${kpi('Pediram reagendamento', todos.filter(e => e.tipo === 'rem_link' || e.tipo === 'rem_equipe').length, `${(ALERTAS.remarcar || []).length} ainda em aberto`, (ALERTAS.remarcar || []).length ? 'bad' : '')}${kpi('Pedidos de agendamento', todos.filter(e => e.tipo === 'pedido').length, `${pedidosPendentes().length} aguardando resposta`, pedidosPendentes().length ? 'accent' : '')}</div>
+    <div class="bar"><div class="seg">${[['', 'Tudo'], ['conf', 'Confirmações'], ['rem', 'Reagendamentos'], ['ped', 'Pedidos']].map(([k, t]) => `<button data-acomp-f="${k}" class="${f === k ? 'on' : ''}">${t} · ${cnt(k)}</button>`).join('')}</div>
+      <select id="ac-d" aria-label="Período">${opt([['7', 'Últimos 7 dias'], ['30', 'Últimos 30 dias'], ['90', 'Últimos 90 dias']], String(dias))}</select></div>
+    ${L.length ? `<div class="panel acomp-lista">${L.slice(0, LIM('acMax', 120)).map(e => `<div class="acomp-it ${tom[e.tipo]}"><div class="acomp-q"><b>${esc((e.quando || '').split(', ')[0].slice(0, 5))}</b><span>${esc((e.quando || '').split(', ')[1] || '')}</span></div>
+        <div class="acomp-c"><div class="acomp-t">${pill(ACOMP_TIPOS[e.tipo], tom[e.tipo])}${visto(e)}</div><div class="b ell">${nome(e)}</div><div class="muted small">${horario(e)}</div><div class="small acomp-por">${quem(e)}</div></div>
+        <div class="alr-act">${e.agId ? `<button class="btn sm ghost" data-ag="${e.agId}">Abrir</button>` : `<button class="btn sm ghost" data-ped-aba="pedidos">Ver pedido</button>`}</div></div>`).join('')}</div>
+      ${L.length > LIM('acMax', 120) ? `<div class="mais-linhas"><span class="muted small">Mostrando ${LIM('acMax', 120)} de ${L.length}.</span><button class="btn" data-mais="acMax">Mostrar mais</button></div>` : ''}`
+      : `<div class="panel">${empty('Nada neste período', 'Confirmações, pedidos de reagendamento e pedidos de agendamento aparecem aqui assim que acontecem.')}</div>`}
+  </div>`;
 }
 function listaPedidos() {
   const st = UI.pedStatus ?? 'pendente';
@@ -8014,7 +8414,7 @@ function contatosGestao(ags, item) {
   const vis = new Set(ags.map(x => x.id)), P = pendenciasConfirmacao(DB), am = addDays(TODAY, 1), out = [];
   const quando = x => x.data === TODAY ? 'hoje' : x.data === am ? 'amanhã' : dBR(x.data).slice(0, 5);
   const svs = x => diaDe(DB, x).filter(y => !INATIVOS.includes(y.status)).map(y => SV(y.servicoId)?.nome).filter(Boolean).join(' + ');
-  P.remarcar.filter(x => vis.has(x.id)).forEach(x => out.push(item(cliNome(x.clienteId, 'nome'), `<b class="bad-t">Pediu para remarcar</b> · ${quando(x)} ${x.inicio} · ${esc(svs(x))}`,
+  P.remarcar.filter(x => vis.has(x.id)).forEach(x => out.push(item(cliNome(x.clienteId, 'nome'), `<b class="bad-t">Pediu reagendamento</b> · ${quando(x)} ${x.inicio} · ${esc(svs(x))}`,
     `<div class="ct-bts"><button class="btn sm pri" data-ag-edit="${x.id}">Reagendar</button><button class="btn sm ghost" data-remarc-ok="${x.id}">Resolvido</button></div>`)));
   const dispensou = (x, mids) => { const ids = grupoDe(DB, x).map(y => y.id); return (DB.contatos || []).some(c => c.dispensado && c.agendamentoId && ids.includes(c.agendamentoId) && mids.includes(c.modeloId)); };
   // mensagem de confirmação já enviada pelo WhatsApp: o aviso sai da lista (a cliente responde e a recepção confirma na agenda)
@@ -8028,7 +8428,7 @@ function contatosGestao(ags, item) {
   if (mod) ags.filter(x => x.status === 'faltou' && x.data >= ontem && x.data <= TODAY).forEach(x => { const k = x.grupo || x.id; if (vistos.has(k)) return; vistos.add(k);
     if ((DB.contatos || []).some(c => c.agendamentoId && grupoDe(DB, x).some(y => y.id === c.agendamentoId) && c.modelo === mod.nome)) return;
     const n = faltasCliente(DB, x.clienteId).length, sn = exigeSinal(DB, x.clienteId);
-    out.push(item(cliNome(x.clienteId, 'nome'), `Faltou ${x.data === TODAY ? 'hoje' : 'ontem'} às ${x.inicio} · ${n} falta(s)${sn ? ' · próximo horário com sinal' : ''}`, waBtn(`data-wa-ag="${x.id}" data-wa-m="falta"`, 'Remarcar', 'falta'))); });
+    out.push(item(cliNome(x.clienteId, 'nome'), `Faltou ${x.data === TODAY ? 'hoje' : 'ontem'} às ${x.inicio} · ${n} falta(s)${sn ? ' · próximo horário com sinal' : ''}`, waBtn(`data-wa-ag="${x.id}" data-wa-m="falta"`, 'Reagendar', 'falta'))); });
   // subiu de nível: parabéns com os benefícios
   subiramDeNivel(DB, gastoCache()).forEach(({ c, nivel }) => out.push(item(cliNome(c.id, 'nome'), `Agora é cliente <span class="nv-n nv-${nivel.id}">${esc(nivel.nome)}</span> · avisar dos benefícios`,
     `<div class="ct-bts">${waBtn(`data-wa-cli="${c.id}" data-wa-m="nivel"`, 'Parabenizar', 'nivel')}<button class="btn sm ghost" data-nivel-ok="${c.id}" title="Não mostrar mais">Dispensar</button></div>`)));
@@ -8438,7 +8838,7 @@ function afterEstoque() {
 
 /* ---------- cliques das telas novas ---------- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-cvm],[data-reg-pend-todos],[data-rp-conv],[data-rp-pix],[data-est-aba],[data-est-f],[data-est-limpa],[data-est-ed],[data-est-ent],[data-est-aj],[data-est-del],[data-est-cons],[data-est-desf],[data-vp-nova],[data-vp-ver],[data-conf-ok],[data-remarc-ok],[data-ag-edit],[data-sinal-reg],[data-sinal-rm],[data-nivel-ok],[data-est-aba-go],[data-aud-at],[data-aud-ag],[data-aud-cmd],[data-aud-antiga]');
+  const t = e.target.closest('[data-ped-aba],[data-resp-ok],[data-resp-todos],[data-acomp-f],[data-ir-acomp],[data-cvm],[data-reg-pend-todos],[data-rp-conv],[data-rp-pix],[data-est-aba],[data-est-f],[data-est-limpa],[data-est-ed],[data-est-ent],[data-est-aj],[data-est-del],[data-est-cons],[data-est-desf],[data-vp-nova],[data-vp-ver],[data-conf-ok],[data-remarc-ok],[data-ag-edit],[data-sinal-reg],[data-sinal-rm],[data-nivel-ok],[data-est-aba-go],[data-aud-at],[data-aud-ag],[data-aud-cmd],[data-aud-antiga]');
   if (!t || typeof DB === 'undefined' || !DB) return;
   const ds = t.dataset;
   if ('estAbaGo' in ds && 'go' in ds) { const [a, f] = ds.estAbaGo.split('|'); UI.estAba = a; UI.estFiltro = f || ''; return; }   // o data-go faz a navegação
@@ -8460,12 +8860,17 @@ document.addEventListener('click', e => {
   if ('vpVer' in ds) return modalVendaDetalhe(ds.vpVer);
   if ('confOk' in ds) { const noModal = !!t.closest('.md'); run(() => respostaConfirmacao(DB, ACTOR, ds.confOk, 'confirmar'), 'Horário confirmado'); if (noModal) modalAgDetalhe(ds.confOk); return; }
   if ('cvm' in ds) { UI.cvmOff = +ds.cvm || 0; return render(); }
+  if ('pedAba' in ds) { UI.pedAba = ds.pedAba; return render(); }
+  if ('acompF' in ds) { UI.acompF = ds.acompF; return render(); }
+  if ('irAcomp' in ds) { closeModal(); UI.route = 'pedidos'; UI.pedAba = ds.irAcomp || 'acomp'; render(); window.scrollTo(0, 0); return; }
+  if ('respOk' in ds) { const noModal = !!t.closest('.md'); run(() => marcarRespostaVista(DB, ACTOR, ds.respOk)); atualizarAlertas(false); if (noModal) modalAlertas(); return; }
+  if ('respTodos' in ds) { run(() => transacao(DB, () => ALERTAS.respostas.forEach(x => marcarRespostaVista(DB, ACTOR, x.id))), 'Tudo marcado como visto'); atualizarAlertas(false); return; }
   if ('regPendTodos' in ds) { UI.regPendTodos = !UI.regPendTodos; return render(); }
   if ('rpConv' in ds) { UI.route = 'convenios'; UI.cvConv = ds.rpConv; UI.cvAcha = ''; UI.cvBusca = ''; UI.cvSit = ''; UI.cvFunc = ''; render(); window.scrollTo(0, 0);
     setTimeout(() => document.querySelector('.cv-card.sel')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); return; }
   if ('rpPix' in ds) { UI.route = 'financeiro'; render(); window.scrollTo(0, 0); return; }
-  if ('remarcOk' in ds && t.closest('.alr-rem')) { run(() => respostaConfirmacao(DB, ACTOR, ds.remarcOk, 'remarcado'), 'Pedido de remarcar resolvido'); atualizarAlertas(false); return modalAlertas(); }
-  if ('remarcOk' in ds) { const noModal = !!t.closest('.md'); run(() => respostaConfirmacao(DB, ACTOR, ds.remarcOk, 'remarcado'), 'Pedido de remarcar resolvido'); if (noModal) modalAgDetalhe(ds.remarcOk); return; }
+  if ('remarcOk' in ds && t.closest('.alr-rem')) { run(() => respostaConfirmacao(DB, ACTOR, ds.remarcOk, 'remarcado'), 'Reagendamento resolvido'); atualizarAlertas(false); return modalAlertas(); }
+  if ('remarcOk' in ds) { const noModal = !!t.closest('.md'); run(() => respostaConfirmacao(DB, ACTOR, ds.remarcOk, 'remarcado'), 'Reagendamento resolvido'); if (noModal) modalAgDetalhe(ds.remarcOk); return; }
   if ('agEdit' in ds) return modalAgendamento({ id: ds.agEdit });
   if ('sinalReg' in ds) return modalSinal(ds.sinalReg);
   if ('sinalRm' in ds) { run(() => excluirSinal(DB, ACTOR, ds.sinalRm, val('sn-mot')), 'Sinal removido').ok && modalAgDetalhe(ds.sinalRm); return; }
@@ -8958,10 +9363,10 @@ const funcOpts = (v, todos = 'Todos os funcionários') => opt([['', todos], ...D
 
 /* ---------- navegação ---------- */
 const NAV = [
-  { id: 'painel', t: 'Painel', g: '', perm: 'painel' }, { id: 'agenda', t: 'Agenda', g: '' }, { id: 'pedidos', t: 'Pedidos de agendamento', g: '', perm: 'pedidos' }, { id: 'clientes', t: 'Clientes', g: '', perm: 'clientes' }, { id: 'registro', t: 'Registro de Serviços', g: '' },
+  { id: 'painel', t: 'Painel', g: '', perm: 'painel' }, { id: 'agenda', t: 'Agenda', g: '' }, { id: 'pedidos', t: 'Pedidos e confirmações', g: '', perm: 'pedidos' }, { id: 'clientes', t: 'Clientes', g: '', perm: 'clientes' }, { id: 'registro', t: 'Registro de Serviços', g: '' },
   { id: 'pacotes', t: 'Pacotes', g: '', perm: 'registrar' }, { id: 'podologia', t: 'Podologia', g: '', perm: 'podologia' }, { id: 'estoque', t: 'Estoque e produtos', g: '', perm: 'estoque' }, { id: 'avaliacoes', t: 'Avaliações', g: '', perm: 'avaliacoes' },
   { id: 'financeiro', t: 'Pix e Cartão', g: 'Financeiro', perm: 'pixcartao' }, { id: 'convenios', t: 'Convênios', g: 'Financeiro', perm: 'convenios' },
-  { id: 'fechamento', t: 'Fechamento Semanal', g: 'Financeiro', own: 1 }, { id: 'comissoes', t: 'Minhas comissões', g: 'Financeiro', emp: 1, perm: 'comissoes' },
+  { id: 'fechamento', t: 'Fechamento Semanal', g: 'Financeiro', own: 1 }, { id: 'fechconv', t: 'Fechamento de Convênios', g: 'Financeiro', own: 1 }, { id: 'comissoes', t: 'Minhas comissões', g: 'Financeiro', emp: 1, perm: 'comissoes' },
   { id: 'pagamentos', t: 'Pagamentos', g: 'Financeiro', perm: 'pagamentos' }, { id: 'relatorios', t: 'Relatórios e PDF', g: 'Financeiro', perm: 'relatorios' },
   { id: 'caixa', t: 'Entrada e Saída', g: 'Financeiro', own: 1 },
   { id: 'equipe', t: 'Equipe e permissões', g: 'Configurações', own: 1 }, { id: 'servicos', t: 'Serviços', g: 'Configurações', own: 1 }, { id: 'regras', t: 'Regras e metas', g: 'Configurações', own: 1 },
@@ -8983,6 +9388,7 @@ Object.assign(ICONS, {
   financeiro: 'M3 6h18v12H3zM3 10h18M7 15h4',
   convenios: 'M4 21V8l8-5 8 5v13M9 21v-6h6v6M8.5 11h.01M12 11h.01M15.5 11h.01',
   fechamento: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5M9 15l2 2 4-4',
+  fechconv: 'M4 21V9l8-5 8 5v12zM4 21h16M9 15l2 2 4-4',
   comissoes: 'M3 7h18v11H3zM12 10a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M6.5 10v5M17.5 10v5',
   pagamentos: 'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H3zM3 7l12-4v4M16 13.5h2',
   relatorios: 'M7 3h8l4 4v14H7zM14 3v5h5M10 17v-3M13 17v-5M16 17v-2',
@@ -9026,7 +9432,7 @@ function renderTela() {
   const nav = navFor(ACTOR);
   if (!nav.some(n => n.id === UI.route)) UI.route = nav[0].id;
   checarPedidosNovos();
-  ALERTAS = alertasAgenda(DB, ACTOR); ALMAP = new Map([...ALERTAS.fechar, ...ALERTAS.proximos].map(x => [x.id, x]));
+  ALERTAS = { ...alertasAgenda(DB, ACTOR), remarcar: ALERTAS.remarcar || [], respostas: ALERTAS.respostas || [], pedidos: ALERTAS.pedidos || [], retornos: ALERTAS.retornos || [] }; ALMAP = new Map([...ALERTAS.fechar, ...ALERTAS.proximos].map(x => [x.id, x]));
   NAVB = navBadges(nav);
   let groups = '', g = null;
   for (const n of nav) { if (n.g !== g) { g = n.g; if (g) groups += `<div class="navg">${g}</div>`; } groups += `<button class="navi ${UI.route === n.id ? 'on' : ''}" data-go="${n.id}">${n.t}${navc(n.id)}</button>`; }
@@ -9068,10 +9474,12 @@ let NAVB = {};
 const parcelaPendente = p => p.forma === 'convenio' ? p.situacao !== 'cancelado' && (p.acertado || 0) < totalConv(p) : p.status === 'pendente';
 function navBadges(nav) {
   const tem = id => nav.some(n => n.id === id), b = {};
-  if (tem('pedidos')) b.pedidos = pedidosPendentes().length;
+  if (tem('pedidos')) b.pedidos = pedidosPendentes().length + respostasVisiveis().length;
   if (tem('avaliacoes')) b.avaliacoes = (DB.avaliacoes || []).filter(x => !x.lida).length;
   if (tem('pacotes')) b.pacotes = (DB.pacoteVendas || []).filter(v => { const st = situacaoVenda(DB, v); return diasVencido(DB, v, st) >= 0 || diasParaVencer(DB, v, st) >= 0; }).length;   // pacotes vencidos ou perto de vencer, com sessão sem data
   if (tem('agenda')) b.agenda = ALERTAS.fechar.length;
+  if (tem('podologia')) b.podologia = retornosVisiveis().length;
+  if (tem('fechconv')) b.fechconv = memoCalc(DB, 'nbfc|' + ACTOR.id, () => equipeComissao(DB).filter(f => resumoFechamentoConv(DB, ACTOR, f.id, compFechConv()).elegiveis.length).length);   // profissionais com convênio liberado a fechar
   if (tem('financeiro') || tem('convenios') || tem('registro')) Object.assign(b, memoCalc(DB, 'nb|' + ACTOR.id + '|' + nav.map(n => n.id).join(), () => { const b = {};
     // pendência de pagamento = Pix/cartão ainda não pago, ou convênio que ainda não pagou tudo (mesma regra do amarelo nas listas)
     const ok = new Set(); for (const a of ver(DB, ACTOR, 'atendimentos')) if (a.status === 'concluido') ok.add(a.id);
@@ -9089,7 +9497,7 @@ function navBadges(nav) {
   return b;
 }
 /* menu do celular: atalhos em grade, por seção, com o número de pendências */
-const MENU_ROTULO = { pedidos: 'Pedidos', registro: 'Registro de serviços', financeiro: 'Pix e cartão', fechamento: 'Fechamento', comissoes: 'Comissões', relatorios: 'Relatórios e PDF', equipe: 'Equipe', qrcodes: 'QR Codes e links', auditoria: 'Auditoria', testes: 'Testes', ajustes: 'Ajustes' };
+const MENU_ROTULO = { pedidos: 'Pedidos', registro: 'Registro de serviços', financeiro: 'Pix e cartão', fechamento: 'Fechamento semanal', fechconv: 'Fechamento de convênios', comissoes: 'Comissões', relatorios: 'Relatórios e PDF', equipe: 'Equipe', qrcodes: 'QR Codes e links', auditoria: 'Auditoria', testes: 'Testes', ajustes: 'Ajustes' };
 function menuCelular() {
   const nav = navFor(ACTOR), grupos = [];
   for (const n of nav) { const g = n.g || 'Principal'; let gr = grupos.find(x => x.g === g); if (!gr) grupos.push(gr = { g, itens: [] }); gr.itens.push(n); }
@@ -9133,7 +9541,7 @@ function rotularTabelas(root, forcar) {
 if (CELULAR.addEventListener) CELULAR.addEventListener('change', e => { if (e.matches) { rotularTabelas(document.getElementById('app')); if (MODAL) rotularTabelas(MODAL); } });
 
 /* =================== ALERTAS DA AGENDA =================== */
-let ALERTAS = { proximos: [], fechar: [], total: 0, remarcar: [] }, ALMAP = new Map(), ALERTA_SIG = '', AVISADOS = new Set(), AUDIO = null, SOM = true;
+let ALERTAS = { proximos: [], fechar: [], total: 0, remarcar: [], respostas: [], pedidos: [], retornos: [] }, ALMAP = new Map(), ALERTA_SIG = '', AVISADOS = new Set(), AUDIO = null, SOM = true;
 try { SOM = localStorage.getItem('lagriff-som') !== 'off'; } catch (e) { }
 const tempoTxt = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
 const atrasoTxt = al => al.atraso == null ? (al.diasAtras === 1 ? 'desde ontem' : `há ${al.diasAtras} dias`) : al.atraso <= 0 ? 'agora' : `há ${tempoTxt(al.atraso)}`;
@@ -9151,11 +9559,18 @@ function atualizarAlertas(avisar = true) {
   ALERTAS = alertasAgenda(DB, ACTOR); ALMAP = new Map([...ALERTAS.fechar, ...ALERTAS.proximos].map(x => [x.id, x]));
   // pedidos de remarcar (vindos da confirmação pelo WhatsApp): para quem pode mexer na agenda daquele profissional
   ALERTAS.remarcar = pode(DB, ACTOR, 'agendar') ? pendenciasConfirmacao(DB).remarcar.filter(x => podeAgendarPara(DB, ACTOR, x.funcId)) : [];
-  const { proximos, fechar, remarcar } = ALERTAS, total = ALERTAS.total + remarcar.length;
+  // confirmações feitas pela cliente no link que ninguém da equipe viu ainda (o pedido de remarcar já tem o aviso vermelho)
+  ALERTAS.respostas = respostasVisiveis(); const confLink = ALERTAS.respostas.filter(x => x.respLink.tipo === 'confirmar');
+  ALERTAS.pedidos = pode(DB, ACTOR, 'pedidos') ? pedidosPendentes() : [];
+  ALERTAS.retornos = retornosVisiveis();
+  const { proximos, fechar, remarcar, pedidos, retornos } = ALERTAS, total = ALERTAS.total + remarcar.length + confLink.length + pedidos.length + retornos.length;
   const quandoR = x => x.data === TODAY ? 'hoje' : x.data === addDays(TODAY, 1) ? 'amanhã' : dBR(x.data).slice(0, 5);
   const st = document.getElementById('alert-strip');
   if (st) st.innerHTML = total ? `<div class="astrip">
-      ${remarcar.length ? `<button class="al al-r" data-alertas>${icon('agenda')}<span><b>${remarcar.length} ${remarcar.length > 1 ? 'pedidos para remarcar' : 'pedido para remarcar'}</b><span class="ell">${cliNome(remarcar[0].clienteId, 'mini')} · ${quandoR(remarcar[0])} ${remarcar[0].inicio} · ${esc(SV(remarcar[0].servicoId)?.nome || '')}</span></span><em>Reagendar</em></button>` : ''}
+      ${remarcar.length ? `<button class="al al-r" data-alertas>${icon('agenda')}<span><b>${remarcar.length} ${remarcar.length > 1 ? 'pedidos de reagendamento' : 'pedido de reagendamento'}</b><span class="ell">${cliNome(remarcar[0].clienteId, 'mini')} · ${quandoR(remarcar[0])} ${remarcar[0].inicio} · ${esc(SV(remarcar[0].servicoId)?.nome || '')}</span></span><em>Reagendar</em></button>` : ''}
+      ${confLink.length ? `<button class="al al-a" data-ir-acomp="acomp">${icon('check')}<span><b>${confLink.length} ${confLink.length > 1 ? 'clientes confirmaram pelo link' : 'cliente confirmou pelo link'}</b><span class="ell">${cliNome(confLink[0].clienteId, 'mini')} · ${quandoR(confLink[0])} ${confLink[0].inicio} · confirmou ${esc(confLink[0].respLink.quando.split(', ')[1] || '')}</span></span><em>Ver</em></button>` : ''}
+      ${retornos.length ? `<button class="al al-a" data-ir-trat>${icon('relogio')}<span><b>${retornos.length} ${retornos.length > 1 ? 'retornos de tratamento para marcar' : 'retorno de tratamento para marcar'}</b><span class="ell">${cliNome(retornos[0].t.clienteId, 'mini')} · ${retornos[0].st.proxima.n}ª sessão · ${diasTxt(retornos[0].st.proxima.dias)}</span></span><em>Ver</em></button>` : ''}
+      ${pedidos.length ? `<button class="al al-a" data-ir-acomp="pedidos">${icon('pedidos')}<span><b>${pedidos.length} ${pedidos.length > 1 ? 'pedidos de agendamento' : 'pedido de agendamento'}</b><span class="ell">${esc(pedidos[0].nome)} · quer ${dBR(pedidos[0].data).slice(0, 5)} às ${esc(pedidos[0].hora)}</span></span><em>Ver</em></button>` : ''}
       ${fechar.length ? `<button class="al al-r" data-alertas><span class="pulse"></span>${icon('relogio')}<span><b>${fechar.length} ${fechar.length > 1 ? 'serviços aguardando fechamento' : 'serviço aguardando fechamento'}</b><span class="ell">${cliNome(fechar[0].ag.clienteId, 'mini')} · ${fechar[0].ag.data === TODAY ? fechar[0].ag.inicio : dBR(fechar[0].ag.data).slice(0, 5) + ' ' + fechar[0].ag.inicio} · ${motivoTxt(fechar[0]).toLowerCase()}</span></span><em>Fechar</em></button>` : ''}
       ${proximos.length ? `<button class="al al-a" data-alertas>${icon('sino')}<span><b>Em ${tempoTxt(proximos[0].falta)}: ${proximos[0].ag.inicio} · ${cliNome(proximos[0].ag.clienteId, 'mini')}</b><span class="ell">${esc(SV(proximos[0].ag.servicoId)?.nome)} com ${esc(first(proximos[0].ag.funcId))}${proximos.length > 1 ? ` · mais ${proximos.length - 1} na próxima hora` : ''}</span></span><em>Ver</em></button>` : ''}
     </div>` : '';
@@ -9165,14 +9580,16 @@ function atualizarAlertas(avisar = true) {
   const novos = [...fechar, ...proximos].filter(al => !AVISADOS.has(al.tipo + al.id));
   novos.forEach(al => AVISADOS.add(al.tipo + al.id));
   const remNovos = remarcar.filter(x => !AVISADOS.has('rem' + x.id)); remNovos.forEach(x => AVISADOS.add('rem' + x.id));
-  if (avisar && remNovos.length) { const x = remNovos[0]; toast(`${CL(x.clienteId)?.nome || 'Cliente'} pediu para remarcar o horário de ${quandoR(x)} às ${x.inicio}.`, 'alerta'); if (!novos.length) chime(true); }
+  const cfNovos = confLink.filter(x => !AVISADOS.has('cf' + x.id + x.respLink.quando)); cfNovos.forEach(x => AVISADOS.add('cf' + x.id + x.respLink.quando));
+  if (avisar && cfNovos.length && ALERTA_SIG) { const x = cfNovos[0]; toast(`${CL(x.clienteId)?.nome || 'Cliente'} confirmou pelo link o horário de ${quandoR(x)} às ${x.inicio}.`, 'aviso'); if (!remNovos.length) chime(false); }
+  if (avisar && remNovos.length) { const x = remNovos[0]; toast(`${CL(x.clienteId)?.nome || 'Cliente'} pediu reagendamento do horário de ${quandoR(x)} às ${x.inicio}.`, 'alerta'); if (!novos.length) chime(true); }
   if (avisar && novos.length) {
     const f = novos.find(x => x.tipo === 'fechar'), pr = novos.find(x => x.tipo === 'proximo');
     if (f) toast(`${motivoTxt(f)}: ${f.ag.inicio} · ${CL(f.ag.clienteId)?.nome}. Feche o serviço para encerrar o alerta.`, 'alerta');
     if (pr) toast(`Em ${tempoTxt(pr.falta)}: ${pr.ag.inicio} · ${CL(pr.ag.clienteId)?.nome} com ${first(pr.ag.funcId)}`, 'aviso');
     chime(!!f);
   }
-  const sig = [...remarcar.map(x => 'r' + x.id), ...fechar.map(x => 'f' + x.id), ...proximos.map(x => 'p' + x.id + ':' + Math.ceil(x.falta / 5))].join('|');
+  const sig = ['s', ...retornos.map(x => 't' + x.t.id + x.st.proxima.etapa), ...confLink.map(x => 'c' + x.id), ...pedidos.map(x => 'd' + x.id), ...remarcar.map(x => 'r' + x.id), ...fechar.map(x => 'f' + x.id), ...proximos.map(x => 'p' + x.id + ':' + Math.ceil(x.falta / 5))].join('|');
   const mudou = ALERTA_SIG && sig !== ALERTA_SIG; ALERTA_SIG = sig;
   return mudou;
 }
@@ -9181,7 +9598,7 @@ setInterval(() => {
   if (hoje !== TODAY) { const antigo = TODAY; TODAY = hoje; if (UI.agDate === antigo) UI.agDate = hoje; render(); }   // virada do dia com o sistema aberto
   const mudou = atualizarAlertas(true);
   const ocupado = MODAL || (document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName));
-  if (mudou && !ocupado && ['agenda', 'painel'].includes(UI.route)) render();
+  if (mudou && !ocupado && ['agenda', 'painel', 'pedidos'].includes(UI.route)) render();
 }, 30000);
 function linhaAlerta(al) {
   const x = al.ag, fechar = al.tipo === 'fechar';
@@ -9192,25 +9609,41 @@ function linhaAlerta(al) {
     <div class="alr-act">${fechar ? `${reg ? `<button class="btn sm pri" data-fechar="${x.id}">Fechar serviço</button>` : ''}${ag && ['aguardando', 'confirmado'].includes(x.status) ? `<button class="btn sm" data-faltou="${x.id}">Não compareceu</button>` : ''}`
       : `${ag ? `<button class="btn sm" data-chegou="${x.id}">Cliente chegou</button>` : ''}${waBtn(`data-wa-ag="${x.id}" data-wa-m="lembrete"`, '', 'lembrete')}`}<button class="btn sm ghost" data-ag="${x.id}">Abrir</button></div></div>`;
 }
+function respostasVisiveis() { return pode(DB, ACTOR, 'agendar') || pode(DB, ACTOR, 'pedidos') ? respostasLinkNaoVistas(DB).filter(x => isOwner(ACTOR) || podeAgendarPara(DB, ACTOR, x.funcId)) : []; }
+function linhaResposta(x) {
+  const svs = diaDe(DB, x).filter(y => !INATIVOS.includes(y.status)).map(y => SV(y.servicoId)?.nome).filter(Boolean).join(' + ');
+  const rem = x.respLink.tipo === 'remarcar';
+  return `<div class="alr ${rem ? 'r' : 'a'}"><div class="when"><b>${x.inicio}</b><span>${x.data === TODAY ? 'hoje' : x.data === addDays(TODAY, 1) ? 'amanhã' : dBR(x.data).slice(0, 5)}</span></div>
+    <div style="min-width:0;flex:1"><div class="b ell">${cliNome(x.clienteId, 'nome')}</div><div class="muted small ell">${esc(svs)} com ${esc(first(x.funcId))}</div>
+      <div class="small" style="margin-top:3px">${pill(rem ? 'Pediu reagendamento pelo link' : 'Confirmou pelo link', rem ? 'bad' : 'warn')} <span class="muted">${esc(x.respLink.quando)}</span></div></div>
+    <div class="alr-act">${rem ? `<button class="btn sm pri" data-ag-edit="${x.id}">Reagendar</button>` : ''}<button class="btn sm ${rem ? '' : 'pri'}" data-resp-ok="${x.id}">Ciente</button><button class="btn sm ghost" data-ag="${x.id}">Abrir</button></div></div>`;
+}
 function linhaRemarcar(x) {
   const svs = diaDe(DB, x).filter(y => !INATIVOS.includes(y.status)).map(y => SV(y.servicoId)?.nome).filter(Boolean).join(' + ');
   return `<div class="alr r alr-rem"><div class="when"><b>${x.inicio}</b><span>${x.data === TODAY ? 'hoje' : x.data === addDays(TODAY, 1) ? 'amanhã' : dBR(x.data).slice(0, 5)}</span></div>
     <div style="min-width:0;flex:1"><div class="b ell">${cliNome(x.clienteId, 'nome')}</div><div class="muted small ell">${esc(svs)} com ${esc(first(x.funcId))}</div>
-      <div class="small" style="margin-top:3px">${pill('Pediu para remarcar', 'bad')}</div></div>
+      <div class="small" style="margin-top:3px">${pill('Pediu reagendamento', 'bad')}</div></div>
     <div class="alr-act"><button class="btn sm pri" data-ag-edit="${x.id}">Reagendar</button><button class="btn sm" data-remarc-ok="${x.id}">Resolvido</button><button class="btn sm ghost" data-ag="${x.id}">Abrir</button></div></div>`;
 }
 function modalAlertas() {
   atualizarAlertas(false);
-  const { proximos, fechar, remarcar } = ALERTAS;
+  const { proximos, fechar, remarcar, pedidos } = ALERTAS, confLink = ALERTAS.respostas.filter(x => x.respLink.tipo === 'confirmar'), retornos = ALERTAS.retornos || [];
   openModal('Alertas da agenda', `
-    ${remarcar.length ? `<section><div class="sec" style="margin:0 0 4px">Pediu para remarcar · ${remarcar.length}</div>
+    ${retornos.length ? `<section><div class="sec" style="margin:0 0 4px">Retornos de tratamento · ${retornos.length}</div>
+      <div class="muted small" style="margin-bottom:8px">Pacientes em tratamento de podologia com retorno chegando. Marque a sessão ou mande o lembrete no WhatsApp.</div>${retornos.map(linhaRetorno).join('')}</section>` : ''}
+    ${confLink.length ? `<section><div class="split" style="margin:${retornos.length ? '14px' : '0'} 0 4px"><div class="sec" style="margin:0">Confirmaram pelo link · ${confLink.length}</div><button class="btn sm ghost" data-resp-todos>Marcar todas como vistas</button></div>
+      <div class="muted small" style="margin-bottom:8px">A própria cliente confirmou no link. Toque em <b>Ciente</b> para tirar o aviso.</div>
+      ${confLink.map(linhaResposta).join('')}</section>` : ''}
+    ${pedidos.length ? `<section><div class="sec" style="margin:${confLink.length ? '14px' : '0'} 0 4px">Pedidos de agendamento · ${pedidos.length}</div>
+      <div class="alr a"><div style="min-width:0;flex:1"><div class="b">${pedidos.length} ${pedidos.length > 1 ? 'pedidos aguardando resposta' : 'pedido aguardando resposta'}</div><div class="muted small ell">${pedidos.slice(0, 3).map(p => esc(p.nome)).join(', ')}${pedidos.length > 3 ? '…' : ''}</div></div><div class="alr-act"><button class="btn sm pri" data-ir-acomp="pedidos">Ver pedidos</button></div></div></section>` : ''}
+    ${remarcar.length ? `<section><div class="sec" style="margin:0 0 4px">Pediu reagendamento · ${remarcar.length}</div>
       <div class="muted small" style="margin-bottom:8px">A cliente respondeu que precisa trocar o horário. Reagende ou marque como resolvido.</div>
       ${remarcar.map(linhaRemarcar).join('')}</section>` : ''}
     ${fechar.length ? `<section><div class="sec" style="margin:${remarcar.length ? '14px' : '0'} 0 4px">Aguardando fechamento · ${fechar.length}</div>
       <div class="muted small" style="margin-bottom:8px">O alerta só sai quando a recepção fecha o serviço registrando o valor, recebido ou pendente, ou marca que a cliente não compareceu.</div>
       ${fechar.map(linhaAlerta).join('')}</section>` : ''}
     ${proximos.length ? `<section><div class="sec" style="margin:${fechar.length || remarcar.length ? '14px' : '0'} 0 8px">Começa em até 1 hora · ${proximos.length}</div>${proximos.map(linhaAlerta).join('')}</section>` : ''}
-    ${!fechar.length && !proximos.length && !remarcar.length ? empty('Agenda em dia', 'Nenhum serviço aguardando fechamento e nenhum atendimento na próxima hora.') : ''}
+    ${!fechar.length && !proximos.length && !remarcar.length && !confLink.length && !pedidos.length && !retornos.length ? empty('Agenda em dia', 'Nenhum serviço aguardando fechamento e nenhum atendimento na próxima hora.') : ''}
     <label class="switch sm" style="margin-top:6px"><input type="checkbox" id="al-som" ${SOM ? 'checked' : ''}><span></span>Som nos novos alertas</label>`);
   document.getElementById('al-som').onchange = e => { SOM = e.target.checked; try { localStorage.setItem('lagriff-som', SOM ? 'on' : 'off'); } catch (er) { } if (SOM) chime(false); };
 }
@@ -9270,12 +9703,14 @@ function pdfFechamento(id) {
   const f = DB.fechamentos.find(x => x.id === id);
   const pgs = DB.pagamentos.filter(p => p.fechamentoId === id);
   const spec = { titulo: 'Extrato de comissão', salao: DB.config.nome, tagline: 'Salão de beleza e podologia', geradoPor: geradoPor(),
-    meta: [['Fechamento', f.codigo], ['Profissional', fn(f.funcId)], ['Período', `${dBR(f.inicio)} a ${dBR(f.fim)}`], ['Confirmado por', `${f.criadoPor} · ${f.criadoEm}`]],
+    meta: [['Fechamento', f.codigo + (ehFechConv(f) ? ' · Convênio' : ' · Semanal')], ['Profissional', fn(f.funcId)], ehFechConv(f) ? ['Meses do convênio', (f.meses || []).map(m => mesConvInfo(m).nome).join(', ') || `${dBR(f.inicio)} a ${dBR(f.fim)}`] : ['Período', `${dBR(f.inicio)} a ${dBR(f.fim)}`], ['Confirmado por', `${f.criadoPor} · ${f.criadoEm}`]],
     resumo: [['Total do fechamento', brl(f.total)], ...(f.abatido ? [['Abatido de adiantamento', '-' + brl(f.abatido)]] : []), ['Pago', brl(f.pago)], ['Saldo a receber', brl(aPagarFech(f))], ...(saldoDevedor(DB, f.funcId) > 0 ? [['Adiantamento em aberto', brl(saldoDevedor(DB, f.funcId))]] : [])],
     secoes: [
-      { titulo: 'Comissões incluídas', cols: ['Atendimento', 'Data', 'Cliente', 'Serviço', 'Forma', 'Valor da parcela', 'Comissão'],
-        rows: f.itens.map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId); return [i.codigo, dBR(i.data), CL(at?.clienteId)?.nome || '', SV(at?.servicoId)?.nome || '', FORMAS[i.forma], brl(i.base), brl(i.valor)]; }),
-        foot: ['Total', '', '', '', '', brl(sum(f.itens.map(i => i.base))), brl(f.total)] },
+      ...(ehFechConv(f) ? [...new Set(f.itens.map(i => i.comp || competenciaConv(i.data)))].sort().map(c => secaoConvPDF(c, f.itens.filter(i => (i.comp || competenciaConv(i.data)) === c).map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId);
+        return { venc: i.venc, codigo: i.codigo, cli: CL(at?.clienteId)?.nome || '', sv: SV(at?.servicoId)?.nome || '', data: i.data, comissao: i.comissao, parcela: i.parcela, faltam: i.faltam, valor: i.valor }; }))) : [
+      { titulo: 'Comissões incluídas', cols: ['Atendimento', 'Data', 'Cliente', 'Serviço', ehFechConv(f) ? 'Convênio' : 'Forma', 'Valor da parcela', 'Comissão'],
+        rows: f.itens.map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId); return [i.codigo, dBR(i.data), CL(at?.clienteId)?.nome || '', SV(at?.servicoId)?.nome || '', ehFechConv(f) ? (CV(i.convenioId)?.nome || 'Convênio') + (i.comp ? ' · ' + mesConvInfo(i.comp).nome : '') : FORMAS[i.forma], brl(i.base), brl(i.valor)]; }),
+        foot: ['Total', '', '', '', '', brl(sum(f.itens.map(i => i.base))), brl(f.total)] }]),
       ...((DB.abatimentos || []).some(x => x.fechamentoId === f.id) ? [{ titulo: 'Descontos de adiantamento', cols: ['Data', 'Descrição', 'Valor'], rows: DB.abatimentos.filter(x => x.fechamentoId === f.id).map(x => [dBR(x.data), 'Adiantamento descontado desta comissão', '-' + brl(x.valor)]) }] : []),
       { titulo: 'Pagamentos registrados', cols: ['Data e hora', 'Método', 'Referência', 'Registrado por', 'Valor'], rows: pgs.map(p => [dataHora(p.data, p.hora), p.metodo, p.referencia || '-', p.responsavel, brl(p.valor)]), foot: pgs.length ? ['Total pago', '', '', '', brl(f.pago)] : null }],
     assinatura: fn(f.funcId) };
@@ -9295,7 +9730,11 @@ function comListaDoDia(texto, mid, ctx) {
   const ult = ls.length - 1, temFim = ult > 0 && /https?:\/\/|·/.test(ls[ult]);
   return (temFim ? [...ls.slice(0, ult), bloco, ls[ult]] : [...ls, bloco]).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-function waContexto({ clienteId, agendamentoId, atendimentoId, parcelaId, pacoteVendaId }) {
+function waContexto({ clienteId, agendamentoId, atendimentoId, parcelaId, pacoteVendaId, tratamentoId }) {
+  const tr = tratamentoId ? (DB.tratamentos || []).find(x => x.id === tratamentoId) : null;
+  if (tr) { const st = situacaoTratamento(DB, tr), p = st.proxima, W0 = waContexto({ clienteId: tr.clienteId });
+    W0.tratamentoId = tr.id; Object.assign(W0.ctx, { servico: SV(tr.servicoId)?.nome || '', profissional: first(tr.funcId), tratamento_sessao: p ? `${p.n}ª sessão` : 'próxima sessão', tratamento_total: String(tr.total),
+      retorno_data: p ? `${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][fromIso(p.data).getDay()]}, ${dBR(p.data).slice(0, 5)}` : '' }); return W0; }
   const pv = pacoteVendaId ? (DB.pacoteVendas || []).find(x => x.id === pacoteVendaId) : null;
   const ag = agendamentoId ? DB.agendamentos.find(x => x.id === agendamentoId) : null;
   const at = atendimentoId ? DB.atendimentos.find(x => x.id === atendimentoId) : null;
@@ -9370,7 +9809,7 @@ function modalWhatsApp(ref = {}, modeloId) {
   ov.addEventListener('click', e => { if (registrado && e.target.closest('[data-close]')) setTimeout(render, 50); });
   // copiar o texto também conta como feito (a pessoa vai colar no WhatsApp): o botão sai da lista
   let registrado = false;
-  const registrar = () => { if (registrado) return true; try { registrarContatoWhatsApp(DB, ACTOR, { clienteId: W.clienteId, modeloId: mid, agendamentoId: W.agendamentoId, pacoteVendaId: W.pacoteVendaId, atendimentoId: W.atendimentoId }); registrado = true; save(); try { gravarPendentes(); } catch (x) { } return true; } catch (err) { toast(err.message, 'bad'); return false; } };
+  const registrar = () => { if (registrado) return true; try { registrarContatoWhatsApp(DB, ACTOR, { clienteId: W.clienteId, modeloId: mid, agendamentoId: W.agendamentoId, pacoteVendaId: W.pacoteVendaId, atendimentoId: W.atendimentoId, tratamentoId: W.tratamentoId }); registrado = true; save(); try { gravarPendentes(); } catch (x) { } return true; } catch (err) { toast(err.message, 'bad'); return false; } };
   if (q('#wa-nao')) q('#wa-nao').onclick = () => {
     try { registrarContatoWhatsApp(DB, ACTOR, { clienteId: W.clienteId, modeloId: midAviso, agendamentoId: W.agendamentoId, atendimentoId: W.atendimentoId, dispensar: true }); save(); try { gravarPendentes(); } catch (x) { } }
     catch (err) { toast(err.message, 'bad'); return; }
@@ -9600,7 +10039,9 @@ function agDia() {
   const D = UI.agDate, own = agendaNivel(DB, ACTOR) === 'propria';
   const funcs = DB.funcionarios.filter(f => f.ativo && atende(f) && (!own || f.id === ACTOR.funcId) && (!UI.agFunc || f.id === UI.agFunc));
   if (!funcs.length) return empty('Nenhum funcionário ativo', 'Cadastre funcionários para montar a agenda.');
-  const ags = agFiltrados().filter(x => x.data === D);
+  const doDia = agFiltrados().filter(x => x.data === D && funcs.some(f => f.id === x.funcId));
+  const cancelados = doDia.filter(x => x.status === 'cancelado').sort((a, b) => a.inicio.localeCompare(b.inicio));
+  const ags = doDia.filter(x => x.status !== 'cancelado');   // cancelado sai do horário: vai para o quadro abaixo da agenda
   const dia = [...ags, ...ver(DB, ACTOR, 'bloqueios').filter(b => b.data === D)];
   const H0 = Math.min(480, ...dia.map(x => Math.floor(toMin(x.inicio) / 60) * 60)), H1 = Math.min(1440, Math.max(1200, ...dia.map(x => Math.ceil(toMin(x.fim) / 60) * 60))), rows = (H1 - H0) / 30;
   // agenda só da própria profissional: compacta, o dia inteiro cabe numa tela
@@ -9620,13 +10061,31 @@ function agDia() {
   const times = Array.from({ length: rows }, (_, i) => `<div class="dg-t${i % 2 ? ' meia' : ''}">${fromMin(H0 + i * 30)}</div>`).join('');
   const free = funcs.map(f => { const ls = horariosLivres(DB, f.id, D, D === TODAY ? nm : 0); return `<div><div class="b small" style="margin-bottom:6px">${esc(f.nome)} · ${ls.length} horários livres</div><div class="slots">${ls.length ? ls.map(m => `<button class="slot" data-slot="${f.id}|${fromMin(m)}">${fromMin(m)}</button>`).join('') : '<span class="muted small">Sem horários livres</span>'}</div></div>`; }).join('');
   return `${funcs.length > 2 ? `<div class="dg-dica">Deslize para o lado para ver as ${funcs.length} profissionais →</div>` : ''}<div class="dg-wrap${compacta ? ' dg-compacta' : ''}" style="--rh:${RH}px"><div class="dg"><div class="dg-time"><div class="dg-h"></div>${times}</div>${cols}</div></div>
+    ${canceladosDoDiaHTML(cancelados)}
     ${pode(DB, ACTOR, 'agendar') ? `<div class="panel"><h2>Horários livres · toque para agendar</h2><div class="stack" style="gap:14px">${free}</div></div>` : ''}`;
+}
+const MOTIVOS_CANCEL = ['Cliente desmarcou', 'Cliente pediu reagendamento', 'Cliente doente ou imprevisto', 'Profissional indisponível', 'Lançado por engano', 'Outro'];
+/* agendamentos cancelados do dia: fora da grade de horários, num quadro próprio abaixo da agenda */
+function canceladosDoDiaHTML(L) {
+  if (!L.length) return '';
+  return `<div class="panel ag-canc"><div class="split" style="flex-wrap:wrap;gap:6px"><h2 style="margin:0">Cancelados do dia · ${L.length}</h2><span class="muted small">Saíram da agenda. O horário ficou livre.</span></div>
+    <div class="ag-canc-l">${L.map(x => { const h = (x.historico || []).slice().reverse().find(y => /→ Cancelado/.test(y.texto || '') || /→ Cancelado/.test(y.det || ''));
+      const por = x.canceladoPor || h?.usuario || '', em = x.canceladoEm || h?.quando || '';
+      return `<button class="ev s-cancelado ag-canc-i" data-ag="${x.id}"><span class="ag-canc-t"><b>${cliNome(x.clienteId, 'mini')}</b>${pill('Cancelado', 'bad')}</span>
+        <span class="ag-canc-d">${esc(SV(x.servicoId)?.nome || '')} · com ${esc(first(x.funcId))}</span>
+        <span class="ag-canc-d">Era às <s>${x.inicio}–${x.fim}</s></span>
+        <span class="ag-canc-m"><b>Motivo:</b> ${esc(x.motivoCancel || 'não informado')}</span>
+        ${por ? `<span class="ag-canc-p">Cancelado por ${esc(String(por).split(' ')[0])}${em ? ` · ${esc(em)}` : ''}</span>` : ''}</button>`; }).join('')}</div></div>`;
 }
 function agSemana() {
   const w = weekStart(UI.agDate), ags = agFiltrados();
-  return `<div class="wk">${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(w, i); const l = ags.filter(x => x.data === d).sort((a, b) => a.inicio.localeCompare(b.inicio));
+  // bloqueios da profissional também aparecem na semana (antes só apareciam no dia)
+  const bls = ver(DB, ACTOR, 'bloqueios').filter(b => b.data >= w && b.data <= addDays(w, 6) && (!UI.agFunc || b.funcId === UI.agFunc) && (!b.funcId || DB.funcionarios.some(f => f.id === b.funcId && f.ativo)));
+  return `<div class="wk">${[0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(w, i); const l = ags.filter(x => x.data === d);
+    const itens = [...l.map(x => ({ t: x.inicio, h: `<button class="ev s-${x.status}${evAl(x)[0]}" data-ag="${x.id}">${evAl(x)[1]}<b>${x.inicio} ${cliNome(x.clienteId, 'mini')}</b><span>${esc(first(x.funcId))} · ${esc(SV(x.servicoId)?.nome)}</span></button>` })),
+      ...bls.filter(b => b.data === d).map(b => ({ t: b.inicio, h: `<button class="wk-blk" data-bl="${b.id}"><b>Bloqueado ${b.inicio}–${b.fim}</b><span>${b.funcId ? esc(first(b.funcId)) : 'Todas'}${b.motivo ? ' · ' + esc(b.motivo) : ''}</span></button>` }))].sort((a, b) => a.t.localeCompare(b.t));
     return `<div class="wkd ${d === TODAY ? 'today' : ''}"><h4 data-goday="${d}"><span style="text-transform:capitalize">${WD[fromIso(d).getDay()]} ${dBR(d).slice(0, 5)}</span><span class="muted">${l.filter(x => !INATIVOS.includes(x.status)).length}</span></h4>
-    ${l.map(x => `<button class="ev s-${x.status}${evAl(x)[0]}" data-ag="${x.id}">${evAl(x)[1]}<b>${x.inicio} ${cliNome(x.clienteId, 'mini')}</b><span>${esc(first(x.funcId))} · ${esc(SV(x.servicoId)?.nome)}</span></button>`).join('') || '<span class="muted small">Sem agendamentos</span>'}</div>`; }).join('')}</div>`;
+    ${itens.map(x => x.h).join('') || '<span class="muted small">Sem agendamentos</span>'}</div>`; }).join('')}</div>`;
 }
 function agMes() {
   const d0 = fromIso(UI.agDate), m = d0.getMonth();
@@ -9746,9 +10205,9 @@ function modalAgendamento(pref = {}) {
   const itensPedido = ped ? ped.itens.map(it => { const sv = SV(it.servicoId); const f = it.funcId && funcsAt.some(x => x.id === it.funcId) ? it.funcId : (funcsAt.find(x => sv && sv.funcs.includes(x.id))?.id || '');
     return { servicoId: it.servicoId, funcId: own ? ACTOR.funcId : f, dur: sv ? sv.duracao : 0, preco: sv ? sv.preco : 0, modo: 'seq' }; }) : null;
   let itens = itensPedido ? itensPedido : editaveis.length ? editaveis.map((x, i) => ({ id: x.id, servicoId: x.servicoId, funcId: x.funcId, dur: toMin(x.fim) - toMin(x.inicio), preco: x.preco || 0, modo: 'seq', manual: true, st: toMin(x.inicio), fim: toMin(x.fim) }))
-    : [{ servicoId: '', funcId: fid0, dur: 0, preco: 0, modo: 'seq' }];
+    : [{ servicoId: pref.servicoId || '', funcId: fid0, dur: pref.servicoId ? (SV(pref.servicoId)?.duracao || 0) : 0, preco: pref.servicoId ? (SV(pref.servicoId)?.preco || 0) : 0, modo: 'seq' }];
   const d = ag ? { clienteId: ag.clienteId, data: ag.data, inicio: (editaveis[0] || ag).inicio, canal: ag.canal, status: ag.status, obs: ag.obs || '' }
-    : { clienteId: pref.clienteId || '', data: pref.data || UI.agDate, inicio: pref.inicio || '09:00', canal: ped ? 'formulario' : 'whatsapp', status: ped ? 'confirmado' : 'aguardando', obs: ped ? [ped.obs, `Pedido ${ped.codigo}`].filter(Boolean).join(' · ') : '' };
+    : { clienteId: pref.clienteId || '', data: pref.data || UI.agDate, inicio: pref.inicio || '09:00', canal: ped ? 'formulario' : 'whatsapp', status: ped ? 'confirmado' : 'aguardando', obs: ped ? [ped.obs, `Pedido ${ped.codigo}`].filter(Boolean).join(' · ') : (pref.obs || '') };
   const statusOpts = Object.entries(AG_STATUS).filter(([k]) => k !== 'concluido');
   const hist = grupo.flatMap(x => x.historico.map(h => ({ ...h, sv: SV(x.servicoId)?.nome }))).sort((a, b) => a.quando.localeCompare(b.quando));
   const ov = openModal(ag ? 'Editar agendamento' : ped ? `Agendar pedido ${ped.codigo}` : 'Novo agendamento', `
@@ -9871,6 +10330,7 @@ function modalAgendamento(pref = {}) {
     if (itens._fim.some(m => m > 24 * 60)) throw new Error('Os serviços passam da meia-noite. Ajuste o horário de início.');
     const salvar = () => salvarAgendamentoGrupo(DB, ACTOR, { grupo: ag?.grupo, clienteId, data: val('a-dt'), canal: val('a-cn'), status: val('a-st'), obs: val('a-ob'),
       itens: [...travados.map(x => ({ id: x.id, travado: true })), ...itens.map((x, i) => ({ id: x.id, servicoId: x.servicoId, funcId: x.funcId, inicio: fromMin(itens._st[i]), fim: fromMin(itens._fim[i]), preco: x.preco }))] });
+    if (pref.tratamentoId && !ag) return transacao(DB, () => { const ids = salvar(); vincularTratamento(DB, pref.tratamentoId, ids); return ids; });
     if (!ped) return salvar();
     return transacao(DB, () => { const ids = salvar(); vincularPedido(DB, ACTOR, ped.id, ids); return ids; });
   }, ids => ped ? `Pedido ${ped.codigo} agendado` : ag ? 'Agendamento atualizado' : ids.length > 1 ? `Agendamento criado com ${ids.length} serviços` : 'Agendamento criado').ok && closeModal();
@@ -9903,7 +10363,11 @@ function modalAgDetalhe(id) {
   ov.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
     const st = b.dataset.st;
     const todos = gr.length > 1;
-    if (st === 'cancelado' || st === 'faltou') return confirmar(ov, `Marcar ${todos ? `os <b>${gr.filter(y => !INATIVOS.includes(y.status) && y.status !== 'concluido').length} serviços</b> deste atendimento` : ''} como <b>${AG_STATUS[st]}</b>? O horário fica livre e o histórico é mantido.`, () => run(() => todos ? mudarStatusGrupo(DB, ACTOR, id, st) : mudarStatusAgendamento(DB, ACTOR, id, st), 'Situação atualizada').ok && closeModal());
+    if (st === 'cancelado') return confirmar(ov, `Cancelar ${todos ? `os <b>${gr.filter(y => !INATIVOS.includes(y.status) && y.status !== 'concluido').length} serviços</b> deste atendimento` : 'este agendamento'}? Ele sai da agenda, o horário fica livre e vai para o quadro <b>Cancelados do dia</b>, abaixo da agenda.
+      <div class="form" style="margin-top:10px"><label class="f full">Motivo do cancelamento<select id="cn-m">${opt(MOTIVOS_CANCEL.map(m => [m, m]), MOTIVOS_CANCEL[0])}</select></label><label class="f full">Detalhe (opcional)<input id="cn-o" maxlength="120" placeholder="Ex.: vai viajar, remarca em janeiro"></label></div>`,
+      () => { const m = ov.querySelector('#cn-m')?.value || '', o = (ov.querySelector('#cn-o')?.value || '').trim(), motivo = o ? `${m} · ${o}` : m;
+        run(() => todos ? mudarStatusGrupo(DB, ACTOR, id, st, motivo) : mudarStatusAgendamento(DB, ACTOR, id, st, motivo), 'Agendamento cancelado').ok && closeModal(); }, 'Cancelar agendamento');
+    if (st === 'faltou') return confirmar(ov, `Marcar ${todos ? `os <b>${gr.filter(y => !INATIVOS.includes(y.status) && y.status !== 'concluido').length} serviços</b> deste atendimento` : ''} como <b>${AG_STATUS[st]}</b>? O horário fica livre e o histórico é mantido.`, () => run(() => todos ? mudarStatusGrupo(DB, ACTOR, id, st) : mudarStatusAgendamento(DB, ACTOR, id, st), 'Situação atualizada').ok && closeModal());
     run(() => todos ? mudarStatusGrupo(DB, ACTOR, id, st) : mudarStatusAgendamento(DB, ACTOR, id, st), 'Situação atualizada').ok && modalAgDetalhe(id);
   });
   ov.querySelector('[data-edit]')?.addEventListener('click', () => modalAgendamento({ id }));
@@ -10544,7 +11008,7 @@ function modalAcerto(parcelaId) {
 
 /* comissões que ficaram fora do fechamento da própria semana: avisa e leva para a próxima semana aberta */
 function proximaSemanaAberta(funcId, data) {
-  const f = DB.fechamentos.find(x => x.funcId === funcId && x.inicio <= data && x.fim >= data); let w = f ? addDays(f.inicio, 7) : semanaAPagar()[0];
+  const f = DB.fechamentos.find(x => x.funcId === funcId && !ehFechConv(x) && x.inicio <= data && x.fim >= data); let w = f ? addDays(f.inicio, 7) : semanaAPagar()[0];
   for (let i = 0; i < 60 && fechamentoDaSemana(DB, funcId, w, addDays(w, 6)); i++) w = addDays(w, 7);
   return w;
 }
@@ -10576,14 +11040,16 @@ function pgFechamento() {
   const fid = UI.fechFunc || equipeComissao(DB).find(f => f.ativo)?.id;
   const R = resumoFechamento(DB, ACTOR, fid, UI.fechIni, UI.fechFim);
   const t = R.t;
-  const lista = DB.fechamentos.filter(f => f.funcId === fid).sort((a, b) => b.inicio.localeCompare(a.inicio));
+  const lista = DB.fechamentos.filter(f => f.funcId === fid && !ehFechConv(f)).sort((a, b) => b.inicio.localeCompare(a.inicio));
+  const convLib = resumoFechamentoConv(DB, ACTOR, fid, compFechConv()).t.totalFechar;
+  const aPagarPrev = UI.fechAbater !== false ? Math.max(0, t.totalFechar - saldoDevedor(DB, fid)) : t.totalFechar;
   const jaFe = fechamentoDaSemana(DB, fid, UI.fechIni, UI.fechFim);
   const agAb = agendaAbertaNoFechamento(DB, fid, UI.fechIni, UI.fechFim);
   const pgSem = r => r.p.forma === 'convenio' ? (DB.acertos || []).filter(x => x.parcelaId === r.p.id && x.data >= UI.fechIni && x.data <= UI.fechFim).map(x => dBR(x.data).slice(0, 5)) : [];
   const linha = r => `<tr class="${r.p.forma === 'convenio' && r.p.data < UI.fechIni && r.bloqueado > 0 ? 'pend-pg' : ''}"><td class="code">${r.at.codigo}</td><td>${dBR(r.p.data)}</td><td>${esc(SV(r.at.servicoId)?.nome)}</td><td>${FORMAS[r.p.forma] || (r.p.saldo ? 'Saldo (pago antes)' : '')}${r.p.forma === 'convenio' && (r.p.nParcelas || 1) > 1 ? ` ${r.p.nParcelas}x` : ''}</td><td class="r">${brl(r.p.valor)}</td><td class="r">${brl(r.comissao)}</td><td class="r">${brl(r.liberado)}</td><td class="r">${brl(r.pago)}</td><td class="r b">${brl(r.aFechar)}</td><td>${r.p.forma === 'convenio' && r.p.data < UI.fechIni && (r.bloqueado > 0 || pgSem(r).length) ? (pgSem(r).length && r.aFechar > 0 ? pill(`Liberada · convênio pago ${pgSem(r).join(', ')}`, 'info') : r.bloqueado > 0 ? pill('Bloqueada · de semana anterior', 'warn') : pill(...situacaoComissao(r))) : pill(...situacaoComissao(r))}</td></tr>`;
   const tabela = rows => rows.length ? `<div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Serviço</th><th>Forma</th>${veFaturamento() ? '<th class="r">Valor</th>' : ''}<th class="r">Comissão</th><th class="r">Liberada</th><th class="r">Paga</th><th class="r">A fechar</th><th>Situação</th></tr></thead><tbody>${rows.slice(0, LIM('feMax', 150)).map(linha).join('')}</tbody></table></div>${rows.length > LIM('feMax', 150) ? `<div class="mais-linhas"><span class="muted small">Mostrando ${LIM('feMax', 150)} de ${rows.length}. Os totais acima consideram todos.</span><button class="btn" data-mais="feMax">Mostrar mais</button></div>` : ''}` : '<div class="muted small">Nada nesta seção.</div>';
   return `
-  <div class="ph"><div><h1>Fechamento Semanal</h1><p>Um único fechamento por profissional e por semana, somando tudo o que já foi liberado: Pix, cartão e convênio acertado. O que for liberado depois entra no mesmo fechamento, e o pagamento é feito de uma vez.</p></div></div>
+  <div class="ph"><div><h1>Fechamento Semanal</h1><p>Serviços normais (Pix, cartão e dinheiro), de sábado a sexta. Um único fechamento por profissional e por semana. Convênio tem fechamento próprio, na aba <a href="#" data-go="fechconv">Fechamento de Convênios</a>.</p></div></div>
   <div class="stack">
     ${avisoDuplicadosHTML()}${avisoForaFechamentoHTML()}${avisoFechSemPagamentoHTML()}
     <div class="panel"><div class="bar">
@@ -10605,23 +11071,104 @@ function pgFechamento() {
     ${R.atr.length ? `<div class="sec">Comissões de semanas anteriores</div>
     <div class="note warn small">${jaFe ? 'Estes serviços eram de semanas já fechadas e entraram neste fechamento.' : `<b>${R.atr.length} serviço(s) de semanas que já estavam fechadas</b> (registrados depois do fechamento, ex.: serviço de sexta lançado no sábado). A comissão de <b>${brl(t.atrasado)}</b> entra neste fechamento. Se esta semana for fechada sem eles, passam para a seguinte, até serem fechados.`}</div>
     ${tabela(R.atr)}` : ''}
-    <div class="sec">Convênios</div>
-    <div class="muted small">Convênio em aberto aparece aqui em todas as semanas (bloqueado) até o convênio pagar. A comissão é liberada na semana em que o pagamento foi registrado.</div>
-    <div class="grid g4">${kpi('7 · Serviços por convênio', brl(t.conv), `comissão calculada ${brl(t.comConv)}`, 'info')}${kpi('8 · Comissão bloqueada', brl(t.convBloq), 'saldo ainda não acertado', 'warn')}${kpi('9 · Liberada após acerto', brl(t.convLib), `${brl(t.convAFechar)} ainda não fechada`, 'ok')}</div>
-    ${tabela(R.cv)}
+    <div class="note small fe-cvlink"><span>${icon('convenios')}</span><span>A comissão de <b>convênio</b> não entra aqui: ela tem fechamento próprio.${convLib ? ` ${esc(first(fid))} tem <b>${brl(convLib)}</b> de convênio já pago aguardando fechamento.` : ''}</span><button class="btn sm" data-go="fechconv">Fechamento de Convênios</button></div>
     <div class="panel" style="border-color:var(--accent)">
       <div class="split" style="flex-wrap:wrap"><div><h3 style="margin:0">Total deste fechamento: ${brl(t.totalFechar)}</h3>${saldoDevedor(DB, fid) > 0 && t.totalFechar > 0 ? `<div class="note warn small fe-adi" style="margin:8px 0"><div>${esc(fn(fid).split(' ')[0])} tem <b>${brl(saldoDevedor(DB, fid))}</b> de adiantamento em aberto. O que fazer neste fechamento?</div>
         <label class="fe-op"><input type="radio" name="fe-adi" value="1" ${UI.fechAbater !== false ? 'checked' : ''}><span><b>Descontar do adiantamento</b> · desconta ${brl(Math.min(saldoDevedor(DB, fid), t.totalFechar))} e fica ${brl(Math.max(0, t.totalFechar - saldoDevedor(DB, fid)))} a pagar</span></label>
         <label class="fe-op"><input type="radio" name="fe-adi" value="0" ${UI.fechAbater === false ? 'checked' : ''}><span><b>Pagar sem descontar</b> · paga ${brl(t.totalFechar)} e o adiantamento continua em aberto para outra semana</span></label></div>` : ''}<div class="muted small">${R.elegiveis.length} parcela(s) elegível(eis) de ${esc(fn(fid))} · ${dBR(UI.fechIni)} a ${dBR(UI.fechFim)}</div></div>
       ${jaFe ? `<div class="note small" style="margin-top:8px">Esta semana já tem o fechamento <b>${jaFe.codigo}</b> (${brl(jaFe.total)}${jaFe.pago ? `, ${brl(jaFe.pago)} pago` : ''}). ${t.totalFechar ? `Os <b>${brl(t.totalFechar)}</b> liberados depois serão somados a ele.` : 'Não há valores novos para somar.'}</div>` : ''}</div>
-      <div id="fe-box" style="margin-top:12px">${UI.fechRev ? `<div class="note warn" style="margin-bottom:10px">Confira as parcelas acima. Ao confirmar, o fechamento grava os serviços e valores, recebe um código único e essas parcelas não podem entrar em outro fechamento.</div><div class="bar"><button class="btn" id="fe-back">Voltar</button><button class="btn pri" id="fe-ok" ${agAb.length ? 'disabled' : ''}>${jaFe ? `Somar ${brl(t.totalFechar)} ao ${jaFe.codigo}` : `Confirmar fechamento de ${brl(t.totalFechar)}`}</button></div>`
-        : `<div class="bar" style="align-items:center"><button class="btn pri" id="fe-rev" ${R.elegiveis.length && !agAb.length ? '' : 'disabled'} style="flex:0 0 auto">Conferir e fechar</button>${agAb.length ? `<span class="muted small" style="flex:1 1 200px;min-width:0">Bloqueado: ${agAb.length === 1 ? 'há 1 serviço' : `há ${agAb.length} serviços`} em aberto na agenda desta semana (veja o aviso acima).</span>` : R.elegiveis.length ? '' : '<span class="muted small" style="flex:1 1 200px;min-width:0">Não há comissões elegíveis e ainda não fechadas neste período.</span>'}</div>`}</div>
+      <div id="fe-box" style="margin-top:12px">${UI.fechRev ? `<div class="note warn" style="margin-bottom:10px">Confira as parcelas acima. Ao confirmar, o fechamento grava os serviços e valores, recebe um código único${aPagarPrev ? ` e o pagamento de <b>${brl(aPagarPrev)}</b> já fica registrado` : ''}. Essas parcelas não podem entrar em outro fechamento.</div>${aPagarPrev ? campoPagFech('fe') : ''}<div class="bar"><button class="btn" id="fe-back">Voltar</button><button class="btn" data-pdf="fprev:sem">${icon('pdf')}<span>Gerar PDF</span></button><button class="btn pri" id="fe-ok" ${agAb.length ? 'disabled' : ''}>${jaFe ? `Somar ${brl(t.totalFechar)} ao ${jaFe.codigo}` : 'Fechar'}${aPagarPrev ? ` e registrar pagamento de ${brl(aPagarPrev)}` : jaFe ? '' : ` ${brl(t.totalFechar)}`}</button></div>`
+        : `<div class="bar" style="align-items:center"><button class="btn pri" id="fe-rev" ${R.elegiveis.length && !agAb.length ? '' : 'disabled'} style="flex:0 0 auto">Conferir e fechar</button><button class="btn" data-pdf="fprev:sem" ${R.elegiveis.length ? '' : 'disabled'} style="flex:0 0 auto">${icon('pdf')}<span>Gerar PDF</span></button>${agAb.length ? `<span class="muted small" style="flex:1 1 200px;min-width:0">Bloqueado: ${agAb.length === 1 ? 'há 1 serviço' : `há ${agAb.length} serviços`} em aberto na agenda desta semana (veja o aviso acima).</span>` : R.elegiveis.length ? '' : '<span class="muted small" style="flex:1 1 200px;min-width:0">Não há comissões elegíveis e ainda não fechadas neste período.</span>'}</div>`}</div>
     </div>
     <div class="sec">Fechamentos semanais de ${esc(fn(fid))}</div>
     ${lista.length ? `<div class="tw"><table><thead><tr><th>Código</th><th>Funcionário</th><th>Período</th><th class="r">Total</th><th class="r">Abatido</th><th class="r">Pago</th><th class="r">Saldo</th><th>Situação</th><th>Confirmado por</th><th></th></tr></thead><tbody>
     ${lista.map(f => `<tr class="${aPagarFech(f) > 0 ? 'pend-pg' : ''}"><td class="code">${f.codigo}</td><td>${esc(fn(f.funcId))}</td><td><span style="white-space:nowrap">${dBR(f.inicio)} a</span> <span style="white-space:nowrap">${dBR(f.fim)}</span>${f.atualizadoEm ? `<div class="muted small">somado em ${esc(f.atualizadoEm)}</div>` : ''}</td><td class="r">${brl(f.total)}</td><td class="r">${f.abatido ? '−' + brl(f.abatido) : '—'}</td><td class="r">${brl(f.pago)}</td><td class="r b">${brl(aPagarFech(f))}</td><td>${pill({ aberto: 'A pagar', parcial: 'Pago parcialmente', pago: f.abatido && !f.pago ? 'Quitado com adiantamento' : 'Pago' }[f.status], { aberto: 'warn', parcial: 'accent', pago: 'ok' }[f.status])}</td><td class="small">${esc(f.criadoPor)}<div class="muted">${esc(f.criadoEm)}</div></td>
       <td><div class="bar" style="flex-wrap:nowrap"><button class="btn sm" data-fe-ver="${f.id}">Ver</button><button class="btn sm" data-pdf="fe:${f.id}" aria-label="Extrato em PDF de ${f.codigo}">PDF</button>${aPagarFech(f) > 0 && saldoDevedor(DB, f.funcId) > 0 ? `<button class="btn sm" data-abater="${f.id}">Abater adiantamento</button>` : ''}${aPagarFech(f) > 0 ? `<button class="btn sm pri" data-pagar="${f.id}">Registrar pagamento</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>` : `<div class="panel">${empty('Nenhum fechamento ainda', 'Escolha funcionário e período acima.')}</div>`}
   </div>`;
+}
+/* campos do pagamento que é registrado junto com o fechamento */
+const campoPagFech = pre => `<div class="form fe-pag"><label class="f">Data do pagamento<input type="date" id="${pre}-pd" value="${TODAY}" max="${TODAY}"></label>${campoHora(pre + '-ph')}<label class="f">Método<select id="${pre}-pm">${opt([['Pix', 'Pix'], ['Dinheiro', 'Dinheiro'], ['Transferência', 'Transferência']], 'Pix')}</select></label><label class="f">Comprovante ou referência<input id="${pre}-pr"></label></div>`;
+function lerPagFech(pre) {
+  if (!document.getElementById(pre + '-pd')) return null;
+  const d = { data: val(pre + '-pd'), hora: val(pre + '-ph'), metodo: val(pre + '-pm'), referencia: val(pre + '-pr') };
+  if (!d.data) throw new Error('Informe a data do pagamento.');
+  if (d.data > TODAY) throw new Error('A data do pagamento não pode ser no futuro.');
+  return d;
+}
+/* mês do convênio: vira no dia 28 e é pago no dia 10 do mês seguinte */
+function mesConvInfo(comp) {
+  const [y, m] = comp.split('-').map(Number);
+  return { nome: `${MESES[m - 1]}/${y}`, ini: iso(new Date(y, m - 2, CONV_VIRA)), fim: iso(new Date(y, m - 1, CONV_VIRA - 1)), venc: iso(new Date(y, m, CONV_VENCE)) };
+}
+/* =================== FECHAMENTO DE CONVÊNIOS =================== */
+const fcAte = () => UI.fcMes || compFechConv();
+function pgFechConv() {
+  const equipe = equipeComissao(DB), ate = fcAte();
+  const porFunc = equipe.map(f => ({ f, R: resumoFechamentoConv(DB, ACTOR, f.id, ate) }));
+  const fid = UI.fcFunc || UI.fechFunc || (porFunc.find(x => x.R.elegiveis.length) || {}).f?.id || equipe.find(f => f.ativo)?.id;
+  const R = resumoFechamentoConv(DB, ACTOR, fid, ate), t = R.t, dev = saldoDevedor(DB, fid);
+  const mesesOp = [...new Set([compFechConv(), ate, ...resumoFechamentoConv(DB, ACTOR, fid).elegiveis.map(r => r.comp)])].sort().reverse();
+  const mi = mesConvInfo(ate), futMeses = [...new Set(R.futuros.map(r => r.comp))].sort().map(c => mesConvInfo(c).nome);
+  const aPagarPrev = dev > 0 && UI.fcAbater !== false ? Math.max(0, t.totalFechar - dev) : t.totalFechar;
+  const lista = DB.fechamentos.filter(f => f.funcId === fid && ehFechConv(f)).sort((a, b) => (b.criadoEm || '').localeCompare(a.criadoEm || '') || b.codigo.localeCompare(a.codigo));
+  const comFC = porFunc.filter(x => x.R.elegiveis.length);
+  const linha = r => `<tr><td class="code">${r.at.codigo}</td><td>${dBR(r.p.data)}</td><td>${esc(CL(r.at.clienteId)?.nome || '—')}</td><td>${esc(SV(r.at.servicoId)?.nome || '')}</td><td>${esc(CV(r.p.convenioId)?.nome || 'Convênio')}</td><td style="white-space:nowrap">${r.pq.rot}${r.pq.faltam ? `<div class="muted small">faltam ${r.pq.faltam}</div>` : ''}</td><td>${dBR(r.pq.venc)}</td><td class="r">${brl(r.comissao)}</td><td class="r b">${brl(r.aFechar)}</td></tr>`;
+  const thead = `<thead><tr><th>Atend.</th><th>Data</th><th>Cliente</th><th>Serviço</th><th>Convênio</th><th>Parcela</th><th>Vencimento</th><th class="r">Comissão total</th><th class="r">A pagar</th></tr></thead>`;
+  const sit = f => pill({ aberto: 'A pagar', parcial: 'Pago parcialmente', pago: f.abatido && !f.pago ? 'Quitado com adiantamento' : 'Pago' }[f.status], { aberto: 'warn', parcial: 'accent', pago: 'ok' }[f.status]);
+  return `
+  <div class="ph"><div><h1>Fechamento de Convênios</h1><p>Separado do fechamento semanal. Fecha a comissão de convênio que o convênio <b>já pagou</b> no mês escolhido, mais o que ficou para trás de meses anteriores. O mês do convênio vira no dia <b>${CONV_VIRA}</b> e é pago no dia <b>${CONV_VENCE}</b>.</p></div></div>
+  <div class="stack">
+    ${avisoDuplicadosHTML()}
+    <div class="panel"><div class="bar">
+      <label class="f">Profissional<select id="fc-f">${opt(equipe.map(f => [f.id, f.nome]), fid)}</select></label>
+      <label class="f">Mês do convênio<select id="fc-m">${opt(mesesOp.map(c => { const i = mesConvInfo(c); return [c, `${i.nome} · vence ${dBR(i.venc)}${c === compFechConv() ? ' (atual)' : ''}`]; }), ate)}</select></label>
+      ${comFC.length ? `<div class="fc-chips" style="align-self:flex-end"><span class="muted small">Com convênio a fechar:</span>${comFC.map(x => `<button class="btn sm ${x.f.id === fid ? 'pri' : ''}" data-fcf="${x.f.id}">${esc(first(x.f.id))} · ${brl(x.R.t.totalFechar)}</button>`).join('')}</div>` : '<span class="muted small" style="align-self:flex-end">Nenhum profissional com convênio liberado a fechar.</span>'}
+    </div></div>
+    <div class="muted small">Entram neste fechamento: <b>${mi.nome}</b> (serviços de ${dBR(mi.ini).slice(0, 5)} a ${dBR(mi.fim).slice(0, 5)}, vencimento ${dBR(mi.venc)}) e parcelas de meses anteriores que ficaram para trás.</div>
+    ${R.futuros.length ? `<div class="note small">O convênio já pagou <b>${brl(t.futuro)}</b> de ${futMeses.join(', ')}. ${R.futuros.length === 1 ? 'Essa parcela entra' : 'Essas parcelas entram'} no fechamento do mês dela${futMeses.length === 1 ? ` (${futMeses[0]})` : ''}, não neste.</div>` : ''}
+    <div class="grid g4">${kpi('Liberada a fechar', brl(t.totalFechar), `${R.elegiveis.length} serviço(s) já pago(s) pelo convênio`, 'ok')}${kpi('Aguardando o convênio pagar', brl(t.bloqueado), t.servAguardando ? `${t.servAguardando} serviço(s) · entram aqui quando o convênio pagar` : 'nada aguardando', 'warn')}${dev ? kpi('Adiantamento em aberto', '−' + brl(dev), 'pode ser descontado neste fechamento', 'bad') : ''}</div>
+    ${R.meses.length ? R.meses.map(m => { const i = mesConvInfo(m.comp); return `<div class="sec fc-mes"><span>Convênio de ${i.nome}</span><span class="muted small">serviços de ${dBR(i.ini).slice(0, 5)} a ${dBR(i.fim).slice(0, 5)} · pago em ${dBR(i.venc)} · <b>${brl(m.total)}</b></span></div>
+      <div class="tw"><table>${thead}<tbody>${m.rows.map(linha).join('')}</tbody></table></div>`; }).join('')
+      : `<div class="panel">${empty('Nada de convênio para fechar', t.bloqueado ? `${esc(fn(fid))} tem ${brl(t.bloqueado)} de comissão de convênio aguardando o convênio pagar.` : `${esc(fn(fid))} não tem comissão de convênio liberada e ainda não fechada.`)}</div>`}
+    <div class="panel" style="border-color:var(--accent)">
+      <div><h3 style="margin:0">Total do fechamento de convênio: ${brl(t.totalFechar)}</h3>${dev > 0 && t.totalFechar > 0 ? `<div class="note warn small fe-adi" style="margin:8px 0"><div>${esc(first(fid))} tem <b>${brl(dev)}</b> de adiantamento em aberto. O que fazer neste fechamento?</div>
+        <label class="fe-op"><input type="radio" name="fc-adi" value="1" ${UI.fcAbater !== false ? 'checked' : ''}><span><b>Descontar do adiantamento</b> · desconta ${brl(Math.min(dev, t.totalFechar))} e fica ${brl(Math.max(0, t.totalFechar - dev))} a pagar</span></label>
+        <label class="fe-op"><input type="radio" name="fc-adi" value="0" ${UI.fcAbater === false ? 'checked' : ''}><span><b>Pagar sem descontar</b> · paga ${brl(t.totalFechar)} e o adiantamento continua em aberto</span></label></div>` : ''}<div class="muted small">${R.elegiveis.length} serviço(s) de ${esc(fn(fid))}${R.meses.length ? ` · ${R.meses.map(m => mesConvInfo(m.comp).nome).join(', ')}` : ''}</div></div>
+      <div style="margin-top:12px">${UI.fcRev ? `<div class="note warn" style="margin-bottom:10px">Confira os serviços acima. Ao confirmar, o fechamento de convênio recebe um código único (FC)${aPagarPrev ? ` e o pagamento de <b>${brl(aPagarPrev)}</b> já fica registrado` : ''}. Esses serviços não entram em outro fechamento.</div>${aPagarPrev ? campoPagFech('fc') : ''}<div class="bar"><button class="btn" id="fc-back">Voltar</button><button class="btn" data-pdf="fprev:conv">${icon('pdf')}<span>Gerar PDF</span></button><button class="btn pri" id="fc-ok">Fechar convênio${aPagarPrev ? ` e registrar pagamento de ${brl(aPagarPrev)}` : ` ${brl(t.totalFechar)}`}</button></div>`
+        : `<div class="bar" style="align-items:center"><button class="btn pri" id="fc-rev" ${R.elegiveis.length ? '' : 'disabled'} style="flex:0 0 auto">Conferir e fechar convênio</button><button class="btn" data-pdf="fprev:conv" ${R.elegiveis.length ? '' : 'disabled'} style="flex:0 0 auto">${icon('pdf')}<span>Gerar PDF</span></button></div>`}</div>
+    </div>
+    <div class="sec">Fechamentos de convênio de ${esc(fn(fid))}</div>
+    ${lista.length ? `<div class="tw"><table><thead><tr><th>Código</th><th>Meses do convênio</th><th>Serviços</th><th class="r">Total</th><th class="r">Abatido</th><th class="r">Pago</th><th class="r">Saldo</th><th>Situação</th><th>Confirmado por</th><th></th></tr></thead><tbody>
+    ${lista.map(f => `<tr class="${aPagarFech(f) > 0 ? 'pend-pg' : ''}"><td class="code">${f.codigo}</td><td class="small">${esc((f.meses || []).map(m => mesConvInfo(m).nome).join(', ') || '—')}</td><td class="small">${f.itens.length} · <span style="white-space:nowrap">${dBR(f.inicio).slice(0, 5)} a ${dBR(f.fim).slice(0, 5)}</span></td><td class="r">${brl(f.total)}</td><td class="r">${f.abatido ? '−' + brl(f.abatido) : '—'}</td><td class="r">${brl(f.pago)}</td><td class="r b">${brl(aPagarFech(f))}</td><td>${sit(f)}</td><td class="small">${esc(f.criadoPor)}<div class="muted">${esc(f.criadoEm)}</div></td>
+      <td><div class="bar" style="flex-wrap:nowrap"><button class="btn sm" data-fe-ver="${f.id}">Ver</button><button class="btn sm" data-pdf="fe:${f.id}" aria-label="Extrato em PDF de ${f.codigo}">PDF</button>${aPagarFech(f) > 0 ? `<button class="btn sm pri" data-pagar="${f.id}">Registrar pagamento</button>` : ''}</div></td></tr>`).join('')}</tbody></table></div>` : `<div class="panel">${empty('Nenhum fechamento de convênio ainda', 'Quando o convênio pagar, a comissão aparece acima para fechar.')}</div>`}
+  </div>`;
+}
+/* seção do PDF de convênio: um mês do convênio, com as parcelas pagas nele. Só comissão (sem valor do serviço). */
+function secaoConvPDF(comp, itens) {
+  const i = mesConvInfo(comp), tot = sum(itens.map(x => x.valor)), nServ = new Set(itens.map(x => x.codigo)).size;
+  return { titulo: `Convênio de ${i.nome} · vencimento ${dBR(i.venc)}`,
+    cols: ['Vencimento', 'Atendimento', 'Cliente', 'Serviço', 'Data do serviço', 'Comissão total', 'Parcela', 'Faltam', 'Valor da parcela'],
+    rows: itens.map(x => [x.venc ? dBR(x.venc) : '-', x.codigo, x.cli, x.sv, dBR(x.data), x.comissao != null ? brl(x.comissao) : '-', x.parcela || '-', x.faltam != null ? (x.faltam ? String(x.faltam) : 'Nenhuma') : '-', brl(x.valor)]),
+    foot: [`Total de ${i.nome}`, `${nServ} serviço(s)`, `${itens.length} parcela(s)`, '', '', '', '', '', brl(tot)] };
+}
+/* PDF da conferência: tudo o que vai ser pago, antes de fechar */
+function pdfConferencia(tipo) {
+  const conv = tipo === 'conv';
+  const fid = conv ? (UI.fcFunc || UI.fechFunc || equipeComissao(DB).find(f => f.ativo)?.id) : (UI.fechFunc || equipeComissao(DB).find(f => f.ativo)?.id);
+  const R = conv ? resumoFechamentoConv(DB, ACTOR, fid, fcAte()) : resumoFechamento(DB, ACTOR, fid, UI.fechIni, UI.fechFim);
+  const dev = saldoDevedor(DB, fid), ab = conv ? UI.fcAbater !== false : UI.fechAbater !== false;
+  const desc = dev > 0 && ab ? Math.min(dev, R.t.totalFechar) : 0;
+  const cli = r => CL(r.at.clienteId)?.nome || '', sv = r => SV(r.at.servicoId)?.nome || '';
+  const secoes = conv
+    ? R.meses.map(m => secaoConvPDF(m.comp, m.rows.map(r => ({ venc: r.pq.venc, codigo: r.at.codigo, cli: cli(r), sv: sv(r), data: r.p.data, comissao: r.comissao, parcela: r.pq.rot, faltam: r.pq.faltam, valor: r.aFechar }))))
+    : [{ titulo: 'Serviços incluídos', cols: ['Atendimento', 'Data', 'Cliente', 'Serviço', 'Forma', 'Valor da parcela', 'Comissão'],
+        rows: R.elegiveis.map(r => [r.at.codigo, dBR(r.p.data), cli(r), sv(r), FORMAS[r.p.forma] || (r.p.saldo ? 'Saldo' : ''), brl(r.p.valor), brl(r.aFechar)]), foot: ['Total', '', '', '', '', brl(sum(R.elegiveis.map(r => r.p.valor))), brl(R.t.totalFechar)] }];
+  const titulo = conv ? 'Conferência · Fechamento de convênio' : 'Conferência · Fechamento semanal';
+  const spec = { titulo, salao: DB.config.nome, tagline: 'Salão de beleza e podologia', geradoPor: geradoPor(),
+    meta: [['Profissional', fn(fid)], conv ? ['Meses do convênio', R.meses.map(m => mesConvInfo(m.comp).nome).join(', ') || '-'] : ['Semana', `${dBR(UI.fechIni)} a ${dBR(UI.fechFim)}`], ['Serviços', String(R.elegiveis.length)], ['Situação', 'Conferência (antes de fechar)']],
+    resumo: [['Total das comissões', brl(R.t.totalFechar)], ...(desc ? [['Desconto de adiantamento', '-' + brl(desc)]] : []), ['Valor a pagar', brl(R.t.totalFechar - desc)]],
+    secoes, assinatura: fn(fid) };
+  return baixar(`conferencia-${conv ? 'convenio' : 'semanal'}-${nomeArq(fn(fid))}-${TODAY}.pdf`, gerarPDF(spec), 'PDF');
 }
 function csvDe(rows) { return rows.map(r => r.map(c => { const s = String(c ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\n'); }
 function modalCSV(titulo, csv) {
@@ -10636,7 +11183,7 @@ function modalFechamento(id) {
   const csv = csvDe([['Fechamento', f.codigo], ['Funcionário', fn(f.funcId)], ['Período', `${dBR(f.inicio)} a ${dBR(f.fim)}`], [], ['Atendimento', 'Data', 'Cliente', 'Serviço', 'Forma', 'Valor da parcela', 'Comissão no fechamento'],
     ...f.itens.map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId); return [i.codigo, dBR(i.data), CL(at?.clienteId)?.nome || '', SV(at?.servicoId)?.nome || '', FORMAS[i.forma], centsInput(i.base), centsInput(i.valor)]; }), [], ['Total', '', '', '', centsInput(f.total)], ['Abatido de adiantamento', '', '', '', centsInput(f.abatido || 0)], ['Pago', '', '', '', centsInput(f.pago)], ['Saldo', '', '', '', centsInput(aPagarFech(f))]]);
   const ov = openModal(`Fechamento ${f.codigo}`, `
-    <dl class="dl"><dt>Funcionário</dt><dd>${esc(fn(f.funcId))}</dd><dt>Período</dt><dd>${dBR(f.inicio)} a ${dBR(f.fim)}</dd><dt>Confirmado por</dt><dd>${esc(f.criadoPor)} · ${esc(f.criadoEm)}</dd><dt>Total</dt><dd>${brl(f.total)}</dd>${f.abatido ? `<dt>Abatido de adiantamento</dt><dd>−${brl(f.abatido)}</dd>` : ''}<dt>Pago</dt><dd>${brl(f.pago)}</dd><dt>Saldo</dt><dd>${brl(aPagarFech(f))}</dd></dl>
+    <dl class="dl"><dt>Funcionário</dt><dd>${esc(fn(f.funcId))}</dd>${ehFechConv(f) ? `<dt>Tipo</dt><dd>Fechamento de convênio</dd><dt>Meses do convênio</dt><dd>${esc((f.meses || []).map(m => mesConvInfo(m).nome).join(', '))}</dd>` : `<dt>Período</dt><dd>${dBR(f.inicio)} a ${dBR(f.fim)}</dd>`}<dt>Confirmado por</dt><dd>${esc(f.criadoPor)} · ${esc(f.criadoEm)}</dd><dt>Total</dt><dd>${brl(f.total)}</dd>${f.abatido ? `<dt>Abatido de adiantamento</dt><dd>−${brl(f.abatido)}</dd>` : ''}<dt>Pago</dt><dd>${brl(f.pago)}</dd><dt>Saldo</dt><dd>${brl(aPagarFech(f))}</dd></dl>
     <div class="tw"><table><thead><tr><th>Atend.</th><th>Data</th><th>Cliente</th><th>Serviço</th><th>Forma</th><th class="r">Parcela</th><th class="r">Comissão</th></tr></thead><tbody>${f.itens.map(i => { const at = DB.atendimentos.find(x => x.id === i.atendimentoId); return `<tr><td class="code">${i.codigo}</td><td>${dBR(i.data)}</td><td>${esc(CL(at?.clienteId)?.nome || '—')}</td><td>${esc(SV(at?.servicoId)?.nome || '—')}</td><td>${FORMAS[i.forma]}</td><td class="r">${brl(i.base)}</td><td class="r b">${brl(i.valor)}</td></tr>`; }).join('')}</tbody></table></div>
     <div><div class="sec" style="margin:0 0 6px">Pagamentos</div>${pgs.length ? pgs.map(p => `<div class="split small"><span>${dataHora(p.data, p.hora)} · ${esc(p.metodo)} ${p.referencia ? '· ' + esc(p.referencia) : ''}</span><b>${brl(p.valor)}</b></div>`).join('') : '<span class="muted small">Nenhum pagamento registrado.</span>'}</div>
     <div class="note small">Valores preservados. Correções posteriores entram como ajuste ou estorno auditável, nunca editando este fechamento.</div>`,
@@ -10849,7 +11396,7 @@ function pgPagamentos() {
     ${recepcaoPagamentosHTML(own)}
     <div class="sec">Histórico</div>
     ${pgs.length ? `<div class="tw"><table><thead><tr><th>Data e hora</th><th>Tipo</th><th>Funcionário</th><th>Fechamento</th><th>Período</th><th>Método</th><th class="r">Valor</th><th>Referência</th><th>Registrado por</th></tr></thead><tbody>
-    ${pgs.map(p => { const fe = p.fechamentoId ? DB.fechamentos.find(x => x.id === p.fechamentoId) : null; return `<tr><td>${dataHora(p.data, p.hora)}</td><td>${p.tipo === 'adiantamento' ? pill('Adiantamento', 'info') + (own ? '' : `<div class="bar" style="flex-wrap:nowrap;margin-top:6px"><button class="btn sm" data-ad-ed="${p.id}">Editar</button><button class="btn sm ghost bad-t" data-ad-ex="${p.id}">Excluir</button></div>`) : pill('Fechamento', 'ok')}</td><td>${esc(fn(p.funcId))}</td><td>${p.fechamentoId ? `<span class="code" data-fe-ver="${p.fechamentoId}" style="cursor:pointer">${p.codigo}</span><button class="btn sm pg-ext" data-fe-ver="${p.fechamentoId}" title="Serviços que geraram este pagamento">${icon('auditoria')}<span>Extrato</span></button>` : '<span class="muted">—</span>'}</td><td class="small" style="white-space:nowrap">${fe ? `<b>${dBR(fe.inicio)} a ${dBR(fe.fim)}</b><div class="muted">semana trabalhada</div>` : p.tipo === 'adiantamento' ? '<span class="muted">Antecipação · desconta<br>no próximo fechamento</span>' : '<span class="muted">—</span>'}</td><td>${esc(p.metodo)}</td><td class="r b">${brl(p.valor)}</td><td class="small">${esc(p.referencia) || '—'}${p.obs ? `<div class="muted">${esc(p.obs)}</div>` : ''}</td><td class="small">${esc(p.responsavel)}<div class="muted">${esc(p.criadoEm)}</div>${p.editadoEm ? `<div class="muted">corrigido ${esc(p.editadoEm)}</div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`
+    ${pgs.map(p => { const fe = p.fechamentoId ? DB.fechamentos.find(x => x.id === p.fechamentoId) : null; return `<tr><td>${dataHora(p.data, p.hora)}</td><td>${p.tipo === 'adiantamento' ? pill('Adiantamento', 'info') + (own ? '' : `<div class="bar" style="flex-wrap:nowrap;margin-top:6px"><button class="btn sm" data-ad-ed="${p.id}">Editar</button><button class="btn sm ghost bad-t" data-ad-ex="${p.id}">Excluir</button></div>`) : pill('Fechamento', 'ok')}</td><td>${esc(fn(p.funcId))}</td><td>${p.fechamentoId ? `<span class="code" data-fe-ver="${p.fechamentoId}" style="cursor:pointer">${p.codigo}</span><button class="btn sm pg-ext" data-fe-ver="${p.fechamentoId}" title="Serviços que geraram este pagamento">${icon('auditoria')}<span>Extrato</span></button>` : '<span class="muted">—</span>'}</td><td class="small" style="white-space:nowrap">${fe ? (ehFechConv(fe) ? `<b>${esc((fe.meses || []).map(m => mesConvInfo(m).nome).join(', '))}</b><div class="muted">convênio</div>` : `<b>${dBR(fe.inicio)} a ${dBR(fe.fim)}</b><div class="muted">semana trabalhada</div>`) : p.tipo === 'adiantamento' ? '<span class="muted">Antecipação · desconta<br>no próximo fechamento</span>' : '<span class="muted">—</span>'}</td><td>${esc(p.metodo)}</td><td class="r b">${brl(p.valor)}</td><td class="small">${esc(p.referencia) || '—'}${p.obs ? `<div class="muted">${esc(p.obs)}</div>` : ''}</td><td class="small">${esc(p.responsavel)}<div class="muted">${esc(p.criadoEm)}</div>${p.editadoEm ? `<div class="muted">corrigido ${esc(p.editadoEm)}</div>` : ''}</td></tr>`; }).join('')}</tbody></table></div>`
       : `<div class="panel">${empty('Nenhum pagamento registrado', own ? 'Seus pagamentos aparecem aqui depois do fechamento semanal.' : 'Confirme um fechamento e registre o pagamento, ou lance um adiantamento.')}</div>`}
   </div>`;
 }
@@ -10909,14 +11456,125 @@ async function apagarArquivo(ax) {
 /* =================== PODOLOGIA =================== */
 function pgPodologia() {
   // financeiro da podologia: só proprietários. A recepção vê só pacientes e exames.
-  const dono = isOwner(ACTOR), aba = dono ? (UI.podoAba || 'fin') : (UI.podoAba === 'alertas' ? 'alertas' : 'pac');
+  const dono = isOwner(ACTOR), aba = dono ? (UI.podoAba || 'fin') : (['alertas', 'trat', 'hist'].includes(UI.podoAba) ? UI.podoAba : 'pac');
+  const nRet = retornosVisiveis().length;
   return `
   <div class="ph"><div><h1>Podologia</h1><p>${dono ? 'Financeiro da podologia separado do salão, os serviços que a Claudia realizou, como foram pagos, e o cadastro das pacientes com os exames anexados.' : 'Cadastro das pacientes da podologia, fichas e exames anexados.'}</p></div>
     <div class="act">${aba === 'fin' ? `<button class="btn" id="po-csv">Baixar CSV</button><button class="btn" data-pdf="podo">${icon('pdf')}<span>Gerar PDF</span></button><button class="btn" data-mov="saida" data-mov-centro="podologia">− Saída da podologia</button>` : ''}<button class="btn pri" data-podo-nova>+ Nova paciente</button></div></div>
   <div class="stack">
-    <div class="seg po-abas">${(dono ? [['fin', 'Financeiro'], ['pac', 'Pacientes e exames'], ['alertas', 'Alertas']] : [['pac', 'Pacientes e exames'], ['alertas', 'Alertas']]).map(([k, t]) => `<button data-podo-aba="${k}" class="${aba === k ? 'on' : ''}">${t}</button>`).join('')}</div>
-    ${aba === 'fin' ? podoFinanceiroHTML() : aba === 'alertas' ? podoAlertasHTML() : podoPacientesHTML()}
+    <div class="seg po-abas">${[...(dono ? [['fin', 'Financeiro']] : []), ['pac', 'Pacientes e exames'], ['trat', 'Tratamentos'], ['hist', 'Histórico de procedimentos'], ['alertas', 'Alertas']].map(([k, t]) => `<button data-podo-aba="${k}" class="${aba === k ? 'on' : ''}">${t}${k === 'trat' && nRet ? `<span class="navc">${nRet}</span>` : ''}</button>`).join('')}</div>
+    ${aba === 'fin' ? podoFinanceiroHTML() : aba === 'alertas' ? podoAlertasHTML() : aba === 'trat' ? podoTratamentosHTML() : aba === 'hist' ? podoHistoricoHTML() : podoPacientesHTML()}
   </div>`;
+}
+/* =================== TRATAMENTOS DE PODOLOGIA =================== */
+const podeTratar = () => isOwner(ACTOR) || pode(DB, ACTOR, 'agendar') || pode(DB, ACTOR, 'podologia');
+function retornosVisiveis() { return podeTratar() ? retornosTratamento(DB) : []; }
+const diasTxt = d => d === 0 ? 'hoje' : d === 1 ? 'amanhã' : d > 0 ? `em ${d} dias` : d === -1 ? 'era ontem' : `atrasado ${-d} dias`;
+const ETAPA_TRAT = { aviso: ['Aviso de 10 dias', 'warn'], lembrete: ['Lembrete de 5 dias', 'warn'], atrasado: ['Retorno atrasado', 'bad'] };
+function linhaRetorno({ t, st }) {
+  const p = st.proxima, ult = (t.avisos || []).slice(-1)[0];
+  return `<div class="alr ${p.etapa === 'atrasado' ? 'r' : 'a'} tr-ret"><div class="when"><b>${dBR(p.data).slice(0, 5)}</b><span>${p.dias === 0 ? 'hoje' : p.dias > 0 ? `em ${p.dias}d` : `há ${-p.dias}d`}</span></div>
+    <div style="min-width:0;flex:1"><div class="b ell">${cliNome(t.clienteId, 'nome')}</div><div class="muted small ell">${esc(SV(t.servicoId)?.nome || '')} · ${p.n}ª de ${t.total} sessões · ${esc(freqTratTxt(t.intervalo).toLowerCase())}</div>
+      <div class="small" style="margin-top:3px">${pill(...ETAPA_TRAT[p.etapa])} <span class="muted">${ult ? `WhatsApp enviado ${esc(ult.quando)} por ${esc(String(ult.usuario).split(' ')[0])}` : 'Paciente ainda não foi avisada'}</span></div></div>
+    <div class="alr-act"><button class="btn sm pri" data-tr-marcar="${t.id}">Marcar sessão</button>${waBtn(`data-wa-trat="${t.id}"`, 'Lembrar', 'tratamento')}<button class="btn sm ghost" data-tr-ver="${t.id}">Abrir</button></div></div>`;
+}
+/* datas da linha do tempo: feitas, marcadas e as previstas (a partir da última, somando o intervalo) */
+function linhaTempoTrat(t, st) {
+  const out = []; st.feitas.forEach(x => out.push({ k: x.status === 'faltou' ? 'faltou' : 'feita', data: x.data, ag: x }));
+  st.marcadas.forEach(x => out.push({ k: 'marcada', data: x.data, ag: x }));
+  let base = st.proxima && st.proxima.tipo === 'prevista' ? st.proxima.data : '';
+  const ultData = out.length ? out[out.length - 1].data : t.inicio;
+  if (!base && out.length < t.total) base = addDays(ultData, t.intervalo);
+  for (let i = out.length; i < t.total && !st.concluido; i++) { out.push({ k: 'prevista', data: base }); base = addDays(base, t.intervalo); }
+  while (out.length < t.total) out.push({ k: 'nao', data: '' });
+  return out;
+}
+function cardTratamento(t) {
+  const st = situacaoTratamento(DB, t), lt = linhaTempoTrat(t, st), p = st.proxima;
+  const rot = { feita: 'Feita', faltou: 'Faltou', marcada: 'Marcada', prevista: 'Prevista', nao: 'Não feita' };
+  return `<article class="panel tr-card ${p && p.etapa ? (p.etapa === 'atrasado' ? 'tr-atr' : 'tr-av') : ''}${st.concluido ? ' tr-fim' : ''}">
+    <div class="tr-h"><div style="min-width:0"><b>${cliNome(t.clienteId, 'nome')}</b><div class="muted small">${esc(SV(t.servicoId)?.nome || '')} · ${t.total} sessões · ${esc(freqTratTxt(t.intervalo).toLowerCase())}${t.funcId ? ` · com ${esc(first(t.funcId))}` : ''}</div>
+      <div class="tr-tags">${t.pago === 'antes' ? pill(`Pago antes${st.pv ? ' · ' + st.pv.codigo : ''}`, 'ok') : pill('Pago por sessão', 'info')}${st.concluido ? pill(t.encerrado ? 'Encerrado' : 'Concluído', 'ok') : ''}</div></div>
+      <div class="pk-cont"><b>${st.feitas.length}</b>/${t.total}<span>feitas</span></div></div>
+    <div class="tr-lt">${lt.map((x, i) => `<${x.ag ? `button data-ag="${x.ag.id}"` : 'div'} class="tr-s tr-${x.k}${x.k === 'prevista' && p && p.tipo === 'prevista' && x.data === p.data ? ' tr-prox' : ''}"><b>${i + 1}ª</b><span>${x.data ? dataCurta(x.data) : '—'}</span><em>${rot[x.k]}</em></${x.ag ? 'button' : 'div'}>`).join('')}</div>
+    ${!st.concluido && p ? `<div class="tr-prox-t small">${p.tipo === 'marcada' ? `Próxima sessão marcada: <b>${dataCurta(p.data)} às ${p.ag.inicio}</b>` : `Próximo retorno previsto: <b>${dataCurta(p.data)}</b> (${diasTxt(p.dias)}) · ${p.etapa ? `<b>${ETAPA_TRAT[p.etapa][0]}</b>` : `aviso ${avisoTratDias(t.intervalo)} dias antes`}`}</div>` : ''}
+    ${t.obs ? `<div class="small tr-obs"><b>Análise / observações:</b> ${esc(t.obs)}</div>` : ''}
+    ${t.encerrado ? `<div class="note small">Encerrado em ${dBR(t.encerrado.data)} por ${esc(String(t.encerrado.por).split(' ')[0])} · ${esc(t.encerrado.motivo)}</div>` : ''}
+    ${!st.concluido && podeTratar() ? `<div class="bar">${p && p.tipo === 'prevista' ? `<button class="btn sm pri" data-tr-marcar="${t.id}">Marcar ${p.n}ª sessão</button>` : ''}${waBtn(`data-wa-trat="${t.id}"`, 'Lembrar no WhatsApp', 'tratamento')}<button class="btn sm" data-tr-edit="${t.id}">Editar</button><button class="btn sm ghost" data-tr-fim="${t.id}">Encerrar</button></div>` : ''}
+  </article>`;
+}
+function podoTratamentosHTML() {
+  const f = UI.trFiltro || 'ativos', q = nomeChave(UI.trBusca || ''), ret = retornosVisiveis();
+  const todos = (DB.tratamentos || []).map(t => ({ t, st: situacaoTratamento(DB, t) }));
+  const L = todos.filter(x => (f === 'ativos' ? !x.st.concluido : x.st.concluido) && (!q || nomeChave(CL(x.t.clienteId)?.nome || '').includes(q)))
+    .sort((a, b) => ((a.st.proxima?.data || '9') + a.t.id).localeCompare((b.st.proxima?.data || '9') + b.t.id));
+  return `<div class="bar" style="justify-content:space-between"><span class="muted small" style="flex:1 1 260px">Tratamentos com várias sessões. O sistema calcula a data de cada retorno e avisa <b>10 dias antes</b> (retornos a cada 20 dias ou mais) e <b>5 dias antes</b>.</span>${podeTratar() ? '<button class="btn pri" data-tr-novo>+ Novo tratamento</button>' : ''}</div>
+    ${ret.length ? `<div class="panel tr-retornos"><div class="split" style="flex-wrap:wrap;gap:6px"><h2 style="margin:0">Retornos para marcar · ${ret.length}</h2><span class="muted small">Some daqui quando a sessão é marcada na agenda.</span></div>${ret.map(linhaRetorno).join('')}</div>` : ''}
+    <div class="bar"><div class="po-busca-c">${icon('lupa')}<input id="tr-b" type="text" autocomplete="off" placeholder="Buscar paciente" value="${esc(UI.trBusca || '')}" aria-label="Buscar paciente"></div>
+      <div class="seg">${[['ativos', `Em andamento · ${todos.filter(x => !x.st.concluido).length}`], ['fim', `Concluídos · ${todos.filter(x => x.st.concluido).length}`]].map(([k, t]) => `<button data-tr-filtro="${k}" class="${f === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+    ${L.length ? `<div class="tr-lista">${L.map(x => cardTratamento(x.t)).join('')}</div>` : `<div class="panel">${empty(q ? 'Nenhum tratamento para essa paciente' : f === 'ativos' ? 'Nenhum tratamento em andamento' : 'Nenhum tratamento concluído', 'Toque em "+ Novo tratamento" para montar o plano de sessões de uma paciente.')}</div>`}`;
+}
+function podoHistoricoHTML() {
+  const q = nomeChave(UI.phBusca || ''), dono = isOwner(ACTOR);
+  const L = historicoPodologia(DB).filter(x => !q || nomeChave(CL(x.ag.clienteId)?.nome || '').includes(q));
+  const pacientes = new Set(L.map(x => x.ag.clienteId)).size;
+  return `<div class="bar"><div class="po-busca-c" style="flex:1 1 260px">${icon('lupa')}<input id="ph-b" type="text" autocomplete="off" placeholder="Buscar paciente" value="${esc(UI.phBusca || '')}" aria-label="Buscar paciente"></div><span class="muted small">${L.length} procedimento(s) · ${pacientes} paciente(s)</span></div>
+    ${L.length ? `<div class="tw"><table><thead><tr><th>Data</th><th>Paciente</th><th>Procedimento</th><th>Profissional</th><th>Tratamento</th>${dono ? '<th class="r">Valor</th>' : ''}<th>Situação</th></tr></thead><tbody>
+      ${L.slice(0, LIM('phMax', 150)).map(x => `<tr class="click" data-ag="${x.ag.id}"><td style="white-space:nowrap">${dBR(x.ag.data)} <span class="muted small">${x.ag.inicio}</span></td><td>${cliNome(x.ag.clienteId)}</td><td>${esc(SV(x.ag.servicoId)?.nome || '')}</td><td>${esc(first(x.ag.funcId))}</td>
+        <td class="small">${x.trat ? `${x.trat.n}ª de ${x.trat.t.total} sessões${x.trat.t.pago === 'antes' ? ' · pago antes' : ''}` : '<span class="muted">Avulso</span>'}</td>${dono ? `<td class="r">${x.at ? brl(x.at.valorFinal) : x.ag.pacoteVendaId ? '<span class="muted small">pacote</span>' : '—'}</td>` : ''}<td>${x.ag.status === 'faltou' ? pill('Faltou', 'bad') : pill('Feito', 'ok')}</td></tr>`).join('')}</tbody></table></div>
+      ${L.length > LIM('phMax', 150) ? `<div class="mais-linhas"><span class="muted small">Mostrando ${LIM('phMax', 150)} de ${L.length}.</span><button class="btn" data-mais="phMax">Mostrar mais</button></div>` : ''}`
+      : `<div class="panel">${empty(q ? 'Nenhum procedimento dessa paciente' : 'Nenhum procedimento de podologia feito ainda', 'Os procedimentos aparecem aqui quando a sessão é concluída na agenda.')}</div>`}`;
+}
+function modalTratamento(id, clienteId) {
+  const t = id ? (DB.tratamentos || []).find(x => x.id === id) : null;
+  const svs = DB.servicos.filter(sv => !sv.excluido && ehPodologia(DB, sv.id)).sort((a, b) => abc(a.nome, b.nome));
+  const sv0 = t ? t.servicoId : (svs[0]?.id || ''), fu = sid => DB.funcionarios.filter(f => f.ativo && (SV(sid)?.funcs || []).includes(f.id));
+  const iv = t ? t.intervalo : 15, padrao = FREQ_TRAT.some(x => x[0] === iv);
+  const ov = openModal(t ? 'Editar tratamento' : 'Novo tratamento de podologia', `
+    ${t ? `<div class="note small"><b>${cliNome(t.clienteId, 'nome')}</b> · ${esc(SV(t.servicoId)?.nome || '')}${t.pago === 'antes' ? ' · pago antes' : ''}</div>` : `<div><div class="sec" style="margin:0 0 6px">Paciente</div>${clientePickerHTML('tr', clienteId || '')}</div>`}
+    <div class="form">
+      ${t ? '' : `<label class="f full">Procedimento<select id="tr-sv">${opt(svs.map(x => [x.id, x.nome]), sv0)}</select></label>`}
+      <label class="f">Profissional<select id="tr-f">${opt(fu(sv0).map(f => [f.id, f.nome]), t ? t.funcId : fu(sv0)[0]?.id)}</select></label>
+      <label class="f">Número de sessões<input id="tr-n" type="number" min="1" max="40" value="${t ? t.total : 4}" ${t && t.pago === 'antes' ? 'readonly' : ''}></label>
+      <label class="f">Retorno<select id="tr-fq">${opt([...FREQ_TRAT.map(([d, x]) => [String(d), x]), ['outro', 'Outro intervalo…']], padrao ? String(iv) : 'outro')}</select></label>
+      <label class="f" id="tr-dw" ${padrao ? 'hidden' : ''}>A cada quantos dias<input id="tr-d" type="number" min="1" max="180" value="${iv}"></label>
+      <label class="f">Data da 1ª sessão<input type="date" id="tr-i" value="${t ? t.inicio : TODAY}"></label>
+      ${t ? '' : `<label class="f full">Pagamento<select id="tr-pg">${opt([['sessao', 'Pago por sessão (cobra cada sessão ao registrar)'], ['antes', 'Pago antes (a paciente paga o tratamento todo agora)']], 'sessao')}</select></label>
+      <div class="full" id="tr-pgb" hidden><div class="form"><label class="f">Valor do tratamento (R$)<input id="tr-v" inputmode="decimal" placeholder="0,00"></label><label class="f">Forma de pagamento<select id="tr-fp">${opt([['pix', 'Pix'], ['debito', 'Cartão de débito'], ['credito', 'Cartão de crédito'], ['dinheiro', 'Dinheiro']], 'pix')}</select></label></div>
+        <div class="muted small" style="margin-top:4px">Vira um pacote: entra no faturamento agora e as sessões não cobram de novo. A comissão vai para quem fizer cada sessão.</div></div>`}
+      <label class="f full">Análise / observações (opcional)<textarea id="tr-o" maxlength="400" placeholder="Ex.: onicocriptose no hálux direito, retorno para curativo e acompanhamento">${esc(t?.obs || '')}</textarea></label>
+    </div><div class="note small" id="tr-prev"></div>`,
+    `<button class="btn" data-close>Cancelar</button><button class="btn pri" id="tr-ok">${t ? 'Salvar' : 'Criar tratamento'}</button>`, true);
+  if (!t) montarClientePicker(ov, 'tr');
+  const q = s => ov.querySelector(s);
+  const intervalo = () => q('#tr-fq').value === 'outro' ? +q('#tr-d').value || 0 : +q('#tr-fq').value;
+  const prev = () => { const n = Math.min(40, +q('#tr-n').value || 0), d = intervalo(), i0 = q('#tr-i').value;
+    q('#tr-prev').innerHTML = n && d && i0 ? `<b>Datas previstas:</b> ${Array.from({ length: Math.min(n, 12) }, (_, k) => dataCurta(addDays(i0, k * d))).join(' · ')}${n > 12 ? ' …' : ''}<br><span class="muted">A data de cada retorno se ajusta conforme a sessão anterior for feita. Aviso ${avisoTratDias(d)} dias antes${avisoTratDias(d) === 10 ? ' e lembrete 5 dias antes' : ''}.</span>` : ''; };
+  q('#tr-fq').onchange = () => { q('#tr-dw').hidden = q('#tr-fq').value !== 'outro'; prev(); };
+  ['#tr-n', '#tr-d', '#tr-i'].forEach(s => q(s).oninput = prev);
+  q('#tr-sv') && (q('#tr-sv').onchange = () => { q('#tr-f').innerHTML = opt(fu(q('#tr-sv').value).map(f => [f.id, f.nome]), fu(q('#tr-sv').value)[0]?.id); });
+  q('#tr-pg') && (q('#tr-pg').onchange = () => { q('#tr-pgb').hidden = q('#tr-pg').value !== 'antes'; });
+  prev();
+  q('#tr-ok').onclick = () => {
+    const pago = q('#tr-pg')?.value || 'sessao', valor = toCents(q('#tr-v')?.value || '');
+    const d = { id: t?.id, clienteId: t ? t.clienteId : lerCliente(ov, 'tr'), servicoId: t ? t.servicoId : q('#tr-sv').value, funcId: q('#tr-f').value, total: q('#tr-n').value, intervalo: intervalo(), inicio: q('#tr-i').value, obs: q('#tr-o').value, pago,
+      ...(pago === 'antes' ? { valor, parcelas: [{ forma: q('#tr-fp').value, valor }] } : {}) };
+    if (!t && pago === 'antes' && !(valor > 0)) return toast('Informe o valor do tratamento.', 'bad');
+    run(() => salvarTratamento(DB, ACTOR, d), t ? 'Tratamento atualizado' : 'Tratamento criado').ok && (closeModal(), UI.podoAba = 'trat', render());
+  };
+}
+function marcarSessaoTratamento(id) {
+  const t = (DB.tratamentos || []).find(x => x.id === id); if (!t) return;
+  const st = situacaoTratamento(DB, t), p = st.proxima, data = p && p.data > TODAY ? p.data : TODAY;
+  if (t.pacoteVendaId) return modalSessaoPacote(t.pacoteVendaId, data);
+  modalAgendamento({ clienteId: t.clienteId, servicoId: t.servicoId, funcId: t.funcId, data, tratamentoId: t.id, obs: `Tratamento · ${p ? p.n : st.feitas.length + 1}ª de ${t.total} sessões` });
+}
+function modalEncerrarTratamento(id) {
+  const t = (DB.tratamentos || []).find(x => x.id === id); if (!t) return;
+  const ov = openModal('Encerrar tratamento', `<p><b>${cliNome(t.clienteId, 'nome')}</b> · ${esc(SV(t.servicoId)?.nome || '')}. O tratamento sai de "Em andamento" e os avisos de retorno param. As sessões já feitas continuam no histórico.</p>
+    <label class="f full">Motivo<input id="tre-m" maxlength="160" placeholder="Ex.: alta clínica antes do previsto · paciente desistiu"></label>`,
+    `<button class="btn" data-close>Voltar</button><button class="btn pri" id="tre-ok">Encerrar tratamento</button>`);
+  ov.querySelector('#tre-ok').onclick = () => run(() => encerrarTratamento(DB, ACTOR, id, val('tre-m')), 'Tratamento encerrado').ok && closeModal();
 }
 function podoFinanceiroHTML() {
   const [ini, fim] = periodo(), R = financeiroPodologia(DB, ini, fim);
@@ -11237,11 +11895,43 @@ function pgPacotes() {
       ${v.cancelado ? `<div class="note bad small"><b>Pacote estornado</b> por ${esc(v.cancelado.por)} em ${esc(v.cancelado.em)} · ${esc(v.cancelado.motivo || '')}</div>` : ''}
       <div class="pk-ses">${Array.from({ length: v.sessoes }, (_, i) => { const ags = st.ags.filter(x => !['cancelado'].includes(x.status)), x = ags[i];
         return x ? `<button class="pk-s s-${x.status}" data-ag="${x.id}"><b>${i + 1}${v.itens && v.itens.length ? ` · ${esc(svCurto(x.servicoId))}` : ''}</b><span>${dataCurta(x.data)} · ${x.inicio}</span><em>${x.status === 'concluido' ? 'Feita' : x.status === 'faltou' ? 'Faltou' : 'Marcada'}</em></button>`
+          : v.finalizado ? `<button class="pk-s livre pk-s-fin" disabled><b>${i + 1}</b><span>Não usada</span><em>Finalizada</em></button>`
           : `<button class="pk-s livre" ${!st.encerrado && pode(DB, ACTOR, 'agendar') ? `data-pk-sessao="${v.id}"` : 'disabled'}><b>${i + 1}</b><span>Sem data</span><em>${pode(DB, ACTOR, 'agendar') ? '+ Marcar' : 'A marcar'}</em></button>`; }).join('')}</div>
       ${st.vencido && !(venceu >= 0) ? '<div class="note warn small">Pacote vencido com sessões ainda sem uso.</div>' : ''}
-      ${v.cancelado ? '' : pkAvisoHTML(v, st)}${dono && !v.cancelado ? `<div class="bar"><button class="btn sm" data-pk-corrigir="${v.id}">Editar pacote</button></div>` : ''}</article>`).join('')}</div>`
+      ${v.finalizado ? `<div class="note small pk-fin"><b>Pacote finalizado</b> em ${dBR(v.finalizado.data)} por ${esc(String(v.finalizado.por).split(' ')[0])} · ${sum(v.finalizado.sessoes.map(x => x.qtd))} sessão(ões) sem uso.<br><b>Motivo:</b> ${esc(v.finalizado.motivo)}${v.finalizado.sessoes.some(x => x.funcId) ? `<br><b>Comissão das sessões que faltavam:</b> ${v.finalizado.sessoes.filter(x => x.funcId).map(x => `${x.qtd}x ${esc(SV(x.servicoId)?.nome || '')} para ${esc(first(x.funcId))} (${brl(x.comissao)})`).join(' · ')}` : ''}</div>` : ''}
+      ${v.cancelado || v.finalizado ? '' : pkAvisoHTML(v, st)}${dono && !v.cancelado && !v.finalizado ? `<div class="bar"><button class="btn sm" data-pk-corrigir="${v.id}">Editar pacote</button>${sessoesAFinalizar(DB, v).length ? `<button class="btn sm${st.vencido ? ' pri' : ''}" data-pk-finalizar="${v.id}">Finalizar pacote</button>` : ''}</div>` : ''}</article>`).join('')}</div>`
       : `<div class="panel">${empty(pb ? 'Nenhum pacote encontrado' : filtro === 'encerrados' ? 'Nenhum pacote encerrado' : 'Nenhum pacote em uso', pb ? 'Confira o nome, telefone ou CPF, ou troque o filtro (Em uso, Encerrados, Todos).' : 'Os pacotes vendidos aparecem aqui com as sessões.')}</div>`}
   </div>`;
+}
+/* finalizar o pacote sem usar todas as sessões: motivo obrigatório e, se a comissão é por sessão, para quem vai */
+function modalFinalizarPacote(id) {
+  const v = DB.pacoteVendas.find(x => x.id === id); if (!v) return;
+  const falta = sessoesAFinalizar(DB, v), comissiona = comissaoNaSessao(v), st = situacaoVenda(DB, v);
+  const nMarc = sum(falta.map(f => f.marcadas)), nTot = sum(falta.map(f => f.faltam));
+  // todas as profissionais ativas (inclusive a proprietária): primeiro quem já fez sessões deste pacote, depois quem faz o serviço
+  const opFuncs = f0 => { const sv = SV(f0.servicoId), peso = f => (f0.fezAntes.includes(f.id) ? 2 : 0) + (sv?.funcs.includes(f.id) ? 1 : 0);
+    return DB.funcionarios.filter(f => f.ativo).sort((a, b) => peso(b) - peso(a) || abc(a.nome, b.nome)).map(f => [f.id, f.nome + (f0.fezAntes.includes(f.id) ? ' (fez antes)' : '')]); };
+  const ja = st.usadas;
+  const ov = openModal('Finalizar pacote', `
+    <div class="note small"><b>${cliNome(v.clienteId, 'nome')}</b> · ${esc(v.nome)} · ${esc(v.codigo)}${v.validoAte ? ` · ${v.validoAte < TODAY ? 'venceu' : 'vale até'} ${dBR(v.validoAte)}` : ''}<br>${st.usadas} de ${v.sessoes} sessões usadas · <b>${nTot} ${nTot === 1 ? 'sessão sobrando' : 'sessões sobrando'}</b>${nMarc ? ` (${nMarc} marcada(s) na agenda: ${nMarc === 1 ? 'será cancelada' : 'serão canceladas'})` : ''}.</div>
+    <div class="note ok small">O valor pago (<b>${brl(v.valor)}</b>) continua no faturamento, como já está. Nada é devolvido nem descontado.</div>
+    <div class="stack" style="gap:8px">${(() => { let n = ja; return falta.map(f => `<div class="pkf-g"><div class="pkf-gh"><b>${f.faltam}x ${esc(SV(f.servicoId)?.nome || '')} sobrando</b><span class="muted small">${f.fezAntes.length ? `Feito antes por ${f.fezAntes.map(first).map(esc).join(', ')}` : 'Nenhuma sessão feita ainda'}</span></div>
+      ${Array.from({ length: f.faltam }, () => { n++; return `<div class="pkf-l"><div><b>Sessão ${n} de ${v.sessoes}</b><div class="muted small">${esc(SV(f.servicoId)?.nome || '')} · não usada</div></div>
+        ${comissiona ? `<label class="f">Comissão desta sessão para<select data-pkf-s="${f.servicoId}">${opt(opFuncs(f), f.funcSugerida)}</select></label><div class="pkf-v small"></div>` : ''}</div>`; }).join('')}</div>`).join(''); })()}</div>
+    ${comissiona ? '<div class="pkf-tot small" id="pkf-tot"></div>' : ''}
+    ${comissiona ? '<div class="muted small">A comissão das sessões que faltavam entra no fechamento semanal desta semana, como se tivessem sido feitas hoje.</div>' : '<div class="muted small">A comissão deste pacote já foi paga na venda: nada muda no fechamento.</div>'}
+    <label class="f full">Motivo da finalização (obrigatório)<textarea id="pkf-m" maxlength="200" placeholder="Ex.: pacote vendido antes do sistema, sessões já feitas e não registradas · cliente não vai mais fazer"></textarea></label>`,
+    `<button class="btn" data-close>Voltar</button><button class="btn pri" id="pkf-ok">Finalizar pacote</button>`, true);
+  const prev = () => { if (!comissiona) return; const por = new Map();
+    ov.querySelectorAll('[data-pkf-s]').forEach(sel => { const c = comissaoPrevistaSessao(DB, v, sel.dataset.pkfS, sel.value); sel.closest('.pkf-l').querySelector('.pkf-v').innerHTML = `Comissão: <b>${brl(c)}</b>`;
+      por.set(sel.value, (por.get(sel.value) || 0) + c); });
+    ov.querySelector('#pkf-tot').innerHTML = `<b>Vai para o fechamento desta semana:</b> ${[...por].map(([fid, c]) => `${esc(first(fid))} ${brl(c)}`).join(' · ')}`; };
+  ov.querySelectorAll('[data-pkf-s]').forEach(s => s.onchange = prev); prev();
+  ov.querySelector('#pkf-ok').onclick = () => { const motivo = ov.querySelector('#pkf-m').value.trim();
+    if (motivo.length < 5) { toast('Escreva o motivo da finalização.', 'bad'); ov.querySelector('#pkf-m').focus(); return; }
+    const sessoes = [...ov.querySelectorAll('[data-pkf-s]')].map(s => ({ servicoId: s.dataset.pkfS, funcId: s.value }));
+    confirmar(ov, `Finalizar o pacote ${esc(v.codigo)} de ${cliNome(v.clienteId, 'mini')}? ${nTot} sessão(ões) deixam de existir${nMarc ? `, ${nMarc} sai(em) da agenda` : ''}${comissiona ? ' e a comissão entra no fechamento desta semana' : ''}. Não dá para desfazer.`,
+      () => { run(() => finalizarPacote(DB, ACTOR, v.id, { motivo, sessoes }), 'Pacote finalizado').ok && closeModal(); }, 'Finalizar pacote'); };
 }
 /* rodapé do pacote: botão para mandar o saldo no WhatsApp e o registro do último aviso */
 function pkAvisoHTML(v, st) {
@@ -11578,10 +12268,10 @@ function modalEditarVendaPacote(vendaId) {
       if (r.ok) { closeModal(); if (r.r.voltam.length) { UI.route = 'agenda'; UI.agDate = DB.agendamentos.find(x => x.id === r.r.voltam[0]).data; } render(); if (r.r.voltam.length) modalRegistro({ agendamentoId: r.r.voltam[0] }); } }, 'Desfazer pacote'); };
   bind();
 }
-function modalSessaoPacote(vendaId) {
+function modalSessaoPacote(vendaId, dataPref) {
   const v = DB.pacoteVendas.find(x => x.id === vendaId), st = situacaoVenda(DB, v), sv = SV(v.servicoId), misto = !!(v.itens && v.itens.length);
   const fs = DB.funcionarios.filter(f => f.ativo && (misto ? v.itens.some(i => SV(i.servicoId)?.funcs.includes(f.id)) : sv?.funcs.includes(f.id))), ult = st.ags.filter(x => !INATIVOS.includes(x.status)).pop();
-  const sug = ult ? addDays(ult.data, 7) : addDays(TODAY, 1), comSaldo = st.itens.filter(i => i.livres > 0);
+  const sug = dataPref || (ult ? addDays(ult.data, 7) : addDays(TODAY, 1)), comSaldo = st.itens.filter(i => i.livres > 0);
   const ov = openModal(v.tipo === 'credito' ? 'Agendar pelo saldo' : 'Marcar sessão do pacote', `<div class="note small"><b>${esc(CL(v.clienteId)?.nome)}</b> · ${esc(v.nome)} · ${st.usadas + st.marcadas} de ${v.sessoes} sessões usadas ou marcadas${v.validoAte ? ` · vale até ${dBR(v.validoAte)}` : ''}</div>
     ${misto ? `<div><div class="sec" style="margin:0 0 6px">Qual serviço do pacote?</div><div class="pk-esc">${comSaldo.map((i, k) => `<label class="chk"><input type="checkbox" data-ps-sv="${i.servicoId}" ${k === 0 ? 'checked' : ''}> <span>${esc(SV(i.servicoId)?.nome || '')} <small class="muted">· resta(m) ${i.livres}</small></span></label>`).join('')}</div><div class="muted small" style="margin-top:4px">Marque mais de um para fazer no mesmo dia (ex.: a mão e o pé): ficam um depois do outro.</div></div>` : ''}
     <div class="form"><label class="f">Dia<input type="date" id="ps-d" value="${sug < TODAY ? TODAY : sug}"${v.validoAte ? ` max="${v.validoAte}"` : ''}></label><label class="f">Horário<select id="ps-h">${opt(horasCom(ult?.inicio).map(h => [h, h]), ult?.inicio || '10:00')}</select></label>
@@ -12391,7 +13081,7 @@ ${DB.config.producao ? `    <div class="panel"><h2>Sistema do salão</h2>
   </div>`;
 }
 
-const PAGES = { qrcodes: pgQrCodes, pedidos: pgPedidos, whatsapp: pgWhatsApp, painel: pgPainel, agenda: pgAgenda, registro: pgRegistro, clientes: pgClientes, financeiro: pgFinanceiro, convenios: pgConvenios, fechamento: pgFechamento, comissoes: pgComissoes, pagamentos: pgPagamentos, relatorios: pgRelatorios, caixa: pgCaixa, podologia: pgPodologia, pacotes: pgPacotes, avaliacoes: pgAvaliacoes, estoque: pgEstoque, regras: pgRegras, funcionarios: pgEquipe, equipe: pgEquipe, aparencia: pgAparencia, servicos: pgServicos, auditoria: pgAuditoria, testes: pgTestes, ajustes: pgAjustes };
+const PAGES = { qrcodes: pgQrCodes, pedidos: pgPedidos, whatsapp: pgWhatsApp, painel: pgPainel, agenda: pgAgenda, registro: pgRegistro, clientes: pgClientes, financeiro: pgFinanceiro, convenios: pgConvenios, fechamento: pgFechamento, fechconv: pgFechConv, comissoes: pgComissoes, pagamentos: pgPagamentos, relatorios: pgRelatorios, caixa: pgCaixa, podologia: pgPodologia, pacotes: pgPacotes, avaliacoes: pgAvaliacoes, estoque: pgEstoque, regras: pgRegras, funcionarios: pgEquipe, equipe: pgEquipe, aparencia: pgAparencia, servicos: pgServicos, auditoria: pgAuditoria, testes: pgTestes, ajustes: pgAjustes };
 /* campo de data: enquanto a pessoa digita o ano (2, 20, 202…) o navegador já dispara "change" com um ano incompleto.
    Só aplica quando o ano estiver completo (ou o campo vazio), senão a tela redesenha e o ano para em 2 dígitos */
 const dataCompleta = v => !v || /^(19|20)\d\d-\d\d-\d\d$/.test(v);
@@ -12399,7 +13089,7 @@ const bindSel = (id, k, fnc) => { const el = document.getElementById(id); if (el
 const AFTER = {
   estoque() { afterEstoque(); },
   regras() { afterRegras(); },
-  pedidos() { bindSel('pd-st', 'pedStatus'); },
+  pedidos() { bindSel('pd-st', 'pedStatus'); bindSel('ac-d', 'acompDias'); },
   qrcodes() {
     document.querySelectorAll('[data-sel]').forEach(el => el.onfocus = () => el.select());
     const b = document.getElementById('pf-url-ok');
@@ -12447,10 +13137,20 @@ const AFTER = {
     document.querySelectorAll('[data-cvsit-com]').forEach(s => s.onchange = () => run(() => transacao(DB, () => s.dataset.cvsitCom.split(',').forEach(id => mudarSituacaoConvenio(DB, ACTOR, id, s.value))), 'Situação atualizada')); },
   fechamento() {
     bindSel('fe-f', 'fechFunc', () => UI.fechRev = false); bindSel('fe-i', 'fechIni', () => UI.fechRev = false); bindSel('fe-e', 'fechFim', () => UI.fechRev = false);
-    document.querySelectorAll('[name="fe-adi"]').forEach(r => r.onchange = () => { UI.fechAbater = r.value === '1'; });
+    document.querySelectorAll('[name="fe-adi"]').forEach(r => r.onchange = () => { UI.fechAbater = r.value === '1'; render(); });
     document.getElementById('fe-rev')?.addEventListener('click', () => { UI.fechRev = true; render(); });
     document.getElementById('fe-back')?.addEventListener('click', () => { UI.fechRev = false; render(); });
-    document.getElementById('fe-ok')?.addEventListener('click', () => { UI.fechRev = false; const r = run(() => confirmarFechamento(DB, ACTOR, UI.fechFunc || equipeComissao(DB).find(f => f.ativo).id, UI.fechIni, UI.fechFim, { abater: UI.fechAbater !== false }), f => `Fechamento ${f.codigo} · total da semana ${brl(f.total)}`); if (r.ok) avisoPagarFechamento(r.r); });
+    document.getElementById('fe-ok')?.addEventListener('click', () => { let pg; try { pg = lerPagFech('fe'); } catch (e) { return toast(e.message, 'bad'); }
+      UI.fechRev = false; const r = run(() => transacao(DB, () => confirmarFechamento(DB, ACTOR, UI.fechFunc || equipeComissao(DB).find(f => f.ativo).id, UI.fechIni, UI.fechFim, { abater: UI.fechAbater !== false, pagamento: pg })), f => `Fechamento ${f.codigo} · ${brl(f.total)}${aPagarFech(f) <= 0 ? ' · pago' : ''}`); if (r.ok && aPagarFech(r.r) > 0) avisoPagarFechamento(r.r); });
+  },
+  fechconv() {
+    bindSel('fc-f', 'fcFunc', () => UI.fcRev = false); bindSel('fc-m', 'fcMes', () => UI.fcRev = false);
+    document.querySelectorAll('[name="fc-adi"]').forEach(r => r.onchange = () => { UI.fcAbater = r.value === '1'; render(); });
+    document.getElementById('fc-rev')?.addEventListener('click', () => { UI.fcRev = true; render(); });
+    document.getElementById('fc-back')?.addEventListener('click', () => { UI.fcRev = false; render(); });
+    document.getElementById('fc-ok')?.addEventListener('click', () => { let pg; try { pg = lerPagFech('fc'); } catch (e) { return toast(e.message, 'bad'); }
+      const fid = UI.fcFunc || UI.fechFunc || equipeComissao(DB).find(f => resumoFechamentoConv(DB, ACTOR, f.id, fcAte()).elegiveis.length)?.id || equipeComissao(DB).find(f => f.ativo).id;
+      UI.fcRev = false; const r = run(() => transacao(DB, () => confirmarFechamentoConv(DB, ACTOR, fid, { abater: UI.fcAbater !== false, pagamento: pg, ate: fcAte() })), f => `Fechamento de convênio ${f.codigo} · ${brl(f.total)}${aPagarFech(f) <= 0 ? ' · pago' : ''}`); if (r.ok && aPagarFech(r.r) > 0) avisoPagarFechamento(r.r); });
   },
   relatorios() {
     bindSel('rl-t', 'relTipo'); bindSel('rl-f', 'relFunc'); bindSel('rl-c', 'relConv');
@@ -12471,6 +13171,7 @@ const AFTER = {
   },
   podologia() {
     ligarPodoAlertas();
+    [['tr-b', 'trBusca'], ['ph-b', 'phBusca']].forEach(([id, k]) => { const b = document.getElementById(id); if (b) b.oninput = () => { clearTimeout(b._t); b._t = setTimeout(() => { UI[k] = b.value; render(); const nb = document.getElementById(id); if (nb) { nb.focus(); nb.setSelectionRange(nb.value.length, nb.value.length); } }, 200); }; });
     document.getElementById('po-csv')?.addEventListener('click', () => { const [i, f] = periodo(); csvBaixar('CSV · Podologia', linhasPodoCSV(), `podologia-${i}-a-${f}.csv`); });
     const b = document.getElementById('po-b'); if (b) b.oninput = () => { clearTimeout(b._t); b._t = setTimeout(() => { UI.podoBusca = b.value; render(); const nb = document.getElementById('po-b'); nb.focus(); nb.setSelectionRange(nb.value.length, nb.value.length); }, 200); };
   },
@@ -12494,7 +13195,7 @@ const AFTER = {
 
 /* ---------- eventos globais (delegação) ---------- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-fe-ir],[data-al-todos],[data-pkv-limpa],[data-online],[data-pg-dup],[data-wa-pk],[data-pk-limpa],[data-sv-limpa],[data-del-cat],[data-po-limpa],[data-ct-todos],[data-del],[data-dono-novo],[data-dono-edit],[data-podo-aba],[data-podo-nova],[data-podo-ficha],[data-cxcentro],[data-comanda],[data-av-teste],[data-av-qr],[data-av-copiar],[data-av-dl],[data-av-nota],[data-pk-novo],[data-pk-corrigir],[data-trocar-pk],[data-vender-sv],[data-pg-rec],[data-ad-ed],[data-ad-ex],[data-rec-ed],[data-usar-saldo],[data-pk-edit],[data-pk-vender],[data-pk-filtro],[data-pk-sessao],[data-cli-nivel],[data-dona-serv],[data-mov],[data-mov-ed],[data-mov-ex],[data-cxper],[data-cxnav],[data-cxtipo],[data-cli-acao],[data-conv-membros],[data-conv-pagar],[data-receb-com],[data-conf-com],[data-acerto-com],[data-pagar-cli],[data-cvst],[data-liberar],[data-conta],[data-sair],[data-codigo],[data-repasse],[data-adiant],[data-extrato],[data-abater],[data-conv-novo],[data-conv-edit],[data-conv-filtro],[data-alertas],[data-fechar],[data-faltou],[data-chegou],[data-tema],[data-pdf],[data-wa-ag],[data-wa-cli],[data-wa-cob],[data-wa-at],[data-fab],[data-go],[data-menu],[data-per],[data-agv],[data-agnav],[data-ag],[data-bl],[data-slot],[data-goday],[data-new-ag],[data-new-bl],[data-new-reg],[data-at-open],[data-receb],[data-conf],[data-acerto],[data-fesem],[data-fe-ver],[data-pagar],[data-new-cli],[data-cli],[data-new-func],[data-func],[data-new-serv],[data-serv],[data-new-cat],[data-mais],[data-pub-abrir],[data-pub-cliente],[data-origem-nova],[data-origem],[data-ped-agendar],[data-ped-recusar],[data-qr-copiar],[data-qr-dl],[data-qr-ver],[data-ped-dia]');
+  const t = e.target.closest('[data-tr-novo],[data-tr-edit],[data-tr-fim],[data-tr-marcar],[data-tr-ver],[data-tr-filtro],[data-wa-trat],[data-ir-trat],[data-pk-finalizar],[data-fcf],[data-fe-ir],[data-al-todos],[data-pkv-limpa],[data-online],[data-pg-dup],[data-wa-pk],[data-pk-limpa],[data-sv-limpa],[data-del-cat],[data-po-limpa],[data-ct-todos],[data-del],[data-dono-novo],[data-dono-edit],[data-podo-aba],[data-podo-nova],[data-podo-ficha],[data-cxcentro],[data-comanda],[data-av-teste],[data-av-qr],[data-av-copiar],[data-av-dl],[data-av-nota],[data-pk-novo],[data-pk-corrigir],[data-trocar-pk],[data-vender-sv],[data-pg-rec],[data-ad-ed],[data-ad-ex],[data-rec-ed],[data-usar-saldo],[data-pk-edit],[data-pk-vender],[data-pk-filtro],[data-pk-sessao],[data-cli-nivel],[data-dona-serv],[data-mov],[data-mov-ed],[data-mov-ex],[data-cxper],[data-cxnav],[data-cxtipo],[data-cli-acao],[data-conv-membros],[data-conv-pagar],[data-receb-com],[data-conf-com],[data-acerto-com],[data-pagar-cli],[data-cvst],[data-liberar],[data-conta],[data-sair],[data-codigo],[data-repasse],[data-adiant],[data-extrato],[data-abater],[data-conv-novo],[data-conv-edit],[data-conv-filtro],[data-alertas],[data-fechar],[data-faltou],[data-chegou],[data-tema],[data-pdf],[data-wa-ag],[data-wa-cli],[data-wa-cob],[data-wa-at],[data-fab],[data-go],[data-menu],[data-per],[data-agv],[data-agnav],[data-ag],[data-bl],[data-slot],[data-goday],[data-new-ag],[data-new-bl],[data-new-reg],[data-at-open],[data-receb],[data-conf],[data-acerto],[data-fesem],[data-fe-ver],[data-pagar],[data-new-cli],[data-cli],[data-new-func],[data-func],[data-new-serv],[data-serv],[data-new-cat],[data-mais],[data-pub-abrir],[data-pub-cliente],[data-origem-nova],[data-origem],[data-ped-agendar],[data-ped-recusar],[data-qr-copiar],[data-qr-dl],[data-qr-ver],[data-ped-dia]');
   if (!t) return;
   const ds = t.dataset;
   if ('waAg' in ds) { e.stopPropagation(); const x = DB.agendamentos.find(a => a.id === ds.waAg); return modalWhatsApp({ agendamentoId: ds.waAg }, ds.waM || waModeloPadrao(x)); }
@@ -12506,7 +13207,7 @@ document.addEventListener('click', e => {
     ov.querySelector('.quick').onclick = ev => { const b = ev.target.closest('[data-q]'); if (!b) return; ({ ag: () => modalAgendamento(), reg: () => modalRegistro(), vp: () => modalVendaProduto(), wa: () => modalWhatsApp({}), cli: () => modalCliente() })[b.dataset.q](); };
     return; }
   if (t.tagName === 'A') e.preventDefault();
-  if ('go' in ds) { closeModal(); if (ds.go === UI.route) return; SCROLL[UI.route] = window.scrollY; UI.route = ds.go; UI.fechRev = false; UI.regMax = UI.finMax = UI.cvMax = UI.cliMax = UI.audMax = UI.relMax = UI.feMax = UI.estMovMax = UI.poMax = 0; render(); return; }
+  if ('go' in ds) { closeModal(); if (ds.go === UI.route) return; SCROLL[UI.route] = window.scrollY; UI.route = ds.go; UI.fechRev = false; UI.fcRev = false; UI.regMax = UI.finMax = UI.cvMax = UI.cliMax = UI.audMax = UI.relMax = UI.feMax = UI.estMovMax = UI.poMax = 0; render(); return; }
   if ('avTeste' in ds) { abrirFormularioCliente(''); UI.pubTipo = 'avaliar'; render(); return; }
   if ('avQr' in ds) return modalAvQr();
   if ('avCopiar' in ds) return copiarLinkAvaliacao();
@@ -12559,7 +13260,16 @@ document.addEventListener('click', e => {
   if ('faltou' in ds) { const x = DB.agendamentos.find(a => a.id === ds.faltou); const ov = openModal('Confirmar falta', `<div class="note warn">Marcar <b>${cliNome(x.clienteId)}</b> (${dBR(x.data)} ${x.inicio}) como <b>não compareceu</b>? O horário fecha sem valor e o alerta sai. O histórico é mantido.</div>`, `<button class="btn" data-close>Voltar</button><button class="btn pri" id="ft-ok">Confirmar falta</button>`);
     ov.querySelector('#ft-ok').onclick = () => run(() => mudarStatusAgendamento(DB, ACTOR, x.id, 'faltou'), 'Falta registrada. Alerta encerrado.').ok && closeModal(); return; }
   if ('chegou' in ds) { run(() => mudarStatusAgendamento(DB, ACTOR, ds.chegou, 'chegou'), 'Chegada confirmada'); if (MODAL) modalAlertas(); return; }
-  if ('pdf' in ds) { const v = ds.pdf; t.disabled = true; Promise.resolve(v === 'rel' ? pdfRelatorio() : v === 'caixa' ? pdfCaixa() : v === 'podo' ? pdfPodologia() : v === 'convres' ? pdfConvResumo() : v.startsWith('conv:') ? pdfConvenioEscolher(v.slice(5)) : v.startsWith('conta:') ? pdfConta(v.slice(6)) : pdfFechamento(v.slice(3))).finally(() => { t.disabled = false; }); return; }
+  if ('pkFinalizar' in ds) return modalFinalizarPacote(ds.pkFinalizar);
+  if ('trNovo' in ds) return modalTratamento('', ds.trNovo || '');
+  if ('trEdit' in ds) return modalTratamento(ds.trEdit);
+  if ('trFim' in ds) return modalEncerrarTratamento(ds.trFim);
+  if ('trMarcar' in ds) { closeModal(); return marcarSessaoTratamento(ds.trMarcar); }
+  if ('trFiltro' in ds) { UI.trFiltro = ds.trFiltro; return render(); }
+  if ('waTrat' in ds) { const tr = (DB.tratamentos || []).find(x => x.id === ds.waTrat); return tr && modalWhatsApp({ clienteId: tr.clienteId, tratamentoId: tr.id }, 'tratamento'); }
+  if ('trVer' in ds || 'irTrat' in ds) { closeModal(); UI.route = 'podologia'; UI.podoAba = 'trat'; const tr = (DB.tratamentos || []).find(x => x.id === ds.trVer); UI.trBusca = tr ? (CL(tr.clienteId)?.nome || '') : ''; UI.trFiltro = 'ativos'; render(); window.scrollTo(0, 0); return; }
+  if ('fcf' in ds) { UI.fcFunc = ds.fcf; UI.fcRev = false; render(); return; }
+  if ('pdf' in ds) { const v = ds.pdf; t.disabled = true; Promise.resolve(v.startsWith('fprev:') ? pdfConferencia(v.slice(6)) : v === 'rel' ? pdfRelatorio() : v === 'caixa' ? pdfCaixa() : v === 'podo' ? pdfPodologia() : v === 'convres' ? pdfConvResumo() : v.startsWith('conv:') ? pdfConvenioEscolher(v.slice(5)) : v.startsWith('conta:') ? pdfConta(v.slice(6)) : pdfFechamento(v.slice(3))).finally(() => { t.disabled = false; }); return; }
   if ('tema' in ds) { aplicarTema(ds.tema); render(); return; }
   if ('menu' in ds) { const ov = openModal('Menu', menuCelular()); ov.querySelector('.md')?.classList.add('md-menu'); return; }
   if ('mais' in ds) { const k = ds.mais, base = { cliMax: 90 }[k] || 150, atual = LIM(k, base); UI[k] = atual + Math.max(30, Math.round(atual)); render(); return; }
