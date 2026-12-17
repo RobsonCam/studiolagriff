@@ -4256,8 +4256,7 @@ function sessoesAFinalizar(S, v) {
 }
 /* comissão prevista de uma sessão do pacote para a profissional (só para mostrar antes de finalizar) */
 function comissaoPrevistaSessao(S, v, servicoId, funcId) {
-  const at = v.tipo === 'credito' ? (v.atendimentoIds || []).map(id => S.atendimentos.find(x => x.id === id)).find(x => x && x.servicoId === servicoId && x.status === 'concluido') : null;
-  const base = v.tipo === 'credito' ? (at ? Math.round(at.valorFinal / (at.creditoQtd || 1)) : 0) : baseSessaoPacote(S, v, servicoId), f = S.funcionarios.find(x => x.id === funcId);
+  const base = v.tipo === 'credito' ? creditoSessao(S, v, servicoId).base : baseSessaoPacote(S, v, servicoId), f = S.funcionarios.find(x => x.id === funcId);
   return f ? Engine.comissao(base, f.pct || 0) : 0;
 }
 function finalizarPacote(S, a, vendaId, d = {}) {
@@ -4436,12 +4435,28 @@ function fracaoPagaVenda(S, atId) {
 }
 const liberarSessoesDaVenda = (S, atId) => { const f = fracaoPagaVenda(S, atId);
   S.obrigacoes.filter(x => x.sessaoAgId && x.atendimentoId === atId && !x.cancelada).forEach(x => { x.liberado = Math.max(x.liberado || 0, f >= 1 ? x.comissao : Math.floor(x.comissao * f)); }); };
+/* valor de uma sessão de serviço comprado antes (crédito). Usa a composição ATUAL do pacote (itens),
+   não a quantidade gravada na venda original: se o pacote foi editado (ex.: 1 → 4 sessões, ou serviços trocados),
+   a sessão vale a parte certa. Se algum serviço do pacote não tem atendimento próprio, divide o total pago
+   entre os serviços pelo preço de tabela (mesma regra do pacote comum). */
+function creditoSessao(S, v, servicoId) {
+  const ats = (v.atendimentoIds || [v.atendimentoId]).map(id => S.atendimentos.find(x => x.id === id)).filter(x => x && x.status === 'concluido');
+  if (!ats.length) return { at: null, base: 0 };
+  const its = itensVenda(v), qtdDe = id => sum(its.filter(i => i.servicoId === id).map(i => i.qtd || 0));
+  const casa = its.length > 0 && its.every(i => ats.some(x => x.servicoId === i.servicoId));
+  const at = ats.find(x => x.servicoId === servicoId);
+  if (at && (casa || !its.length)) return { at, base: Math.round(at.valorFinal / Math.max(qtdDe(servicoId) || at.creditoQtd || 1, 1)) };
+  const total = sum(ats.map(x => x.valorFinal || 0)), preco = id => Math.max(S.servicos.find(x => x.id === id)?.preco || 0, 1);
+  if (!its.length) return { at: at || ats[0], base: Math.round(total / Math.max(v.sessoes || 1, 1)) };
+  const peso = sum(its.map(i => preco(i.servicoId) * i.qtd)), sid = its.some(i => i.servicoId === servicoId) ? servicoId : its[0].servicoId;
+  return { at: at || ats[0], base: Math.round(total * preco(sid) / peso) };
+}
 function comissaoDaSessao(S, a, v, ag) {
   const credito = v.tipo === 'credito';
-  const at = credito ? (v.atendimentoIds || []).map(id => S.atendimentos.find(x => x.id === id)).find(x => x && x.servicoId === ag.servicoId && x.status === 'concluido')
-    : S.atendimentos.find(x => x.id === v.atendimentoId && x.status === 'concluido');
+  const cs = credito ? creditoSessao(S, v, ag.servicoId) : null;
+  const at = credito ? cs.at : S.atendimentos.find(x => x.id === v.atendimentoId && x.status === 'concluido');
   const func = S.funcionarios.find(f => f.id === ag.funcId); if (!at || !func) return null;
-  const base = credito ? Math.round(at.valorFinal / (at.creditoQtd || 1)) : baseSessaoPacote(S, v, ag.servicoId), com = Engine.comissao(base, func.pct || 0);
+  const base = credito ? cs.base : baseSessaoPacote(S, v, ag.servicoId), com = Engine.comissao(base, func.pct || 0);
   const fr = fracaoPagaVenda(S, at.id), conv = S.parcelas.some(p => p.atendimentoId === at.id && p.forma === 'convenio');
   const o = { id: uid('ob'), atendimentoId: at.id, parcelaId: null, sessaoAgId: ag.id, funcId: func.id, tipo: 'pix_cartao', comissao: com, liberado: fr >= 1 ? com : Math.floor(com * fr), fechado: 0, cancelada: false, ...(conv ? { pacoteConvenio: true } : {}),
     base, data: ag.data, hora: ag.inicio, codigo: `${v.codigo} · sessão`, clienteId: ag.clienteId, servicoId: ag.servicoId };
@@ -4528,9 +4543,12 @@ function editarVendaPacote(S, a, vendaId, d) {
       const novo = servicoDaSessao(S, v, situacaoVenda(S, v), '', x), s2 = S.servicos.find(k => k.id === novo); x.servicoId = novo; x.fim = fromMin(toMin(x.inicio) + (s2?.duracao || 60)); });
     renumerarSessoes(S, v);
     // comissão das sessões já feitas (ainda fora de fechamento) acompanha o novo valor e a nova composição
-    if (semCom && !credito) S.obrigacoes.filter(o => o.sessaoAgId && o.atendimentoId === v.atendimentoId && !o.cancelada && !(o.fechado > 0)).forEach(o => {
+    // compra de crédito: a quantidade gravada em cada atendimento acompanha a nova composição
+    if (credito) ats.forEach(x => { const q = sum(itensVenda(v).filter(i => i.servicoId === x.servicoId).map(i => i.qtd || 0)); if (q > 0) x.creditoQtd = q; });
+    const atsVenda = new Set(v.atendimentoIds || [v.atendimentoId]);
+    if (semCom) S.obrigacoes.filter(o => o.sessaoAgId && atsVenda.has(o.atendimentoId) && !o.cancelada && !(o.fechado > 0)).forEach(o => {
       const ag = S.agendamentos.find(x => x.id === o.sessaoAgId), f = S.funcionarios.find(x => x.id === o.funcId); if (!ag || !f) return;
-      const base = baseSessaoPacote(S, v, ag.servicoId), com = Engine.comissao(base, f.pct || 0);
+      const base = credito ? creditoSessao(S, v, ag.servicoId).base : baseSessaoPacote(S, v, ag.servicoId), com = Engine.comissao(base, f.pct || 0);
       Object.assign(o, { base, comissao: com, liberado: o.liberado > 0 ? com : 0 }); if (ag.comissaoSaldo) Object.assign(ag.comissaoSaldo, { base, comissao: com }); });
     (v.historico = v.historico || []).push({ quando: stamp(), usuario: a.nome, texto: `Alterado: ${antes} → ${v.nome} · ${v.sessoes} sessões · ${brl(v.valor)} · ${motivo}` });
     audit(S, a, 'Pacote da cliente alterado', `${v.codigo} · ${antes} → ${v.nome} · ${v.sessoes} sessões · ${brl(valor)} · ${motivo}`);
@@ -6512,6 +6530,24 @@ function runTests() {
     salvarAtendimentoDona(S9, d9, { atende: true, servicos: S9.servicos.filter(s => s.funcs.includes(dona.id)).map(s => s.id), pct: '40', recalcularDesde: TODAY });
     const ob = S9.obrigacoes.find(o => o.atendimentoId === at.id);
     return (fora && equipeComissao(S9).some(f => f.id === dona.id) && at.comissaoTotal === 1200 && ob.comissao === 1200 && ob.liberado === 1200) || JSON.stringify([fora, at, ob]);
+  });
+  T('Compra de crédito editada (1 → 4 sessões, ou serviço novo no pacote): a comissão da sessão segue a nova composição', () => {
+    const S = seedBase(), d = S.users.find(u => u.id === 'u0');
+    const v = venderServicos(S, d, { clienteId: 'k1', linhas: [{ servicoId: 's7', qtd: 1 }], valor: 18000, parcelas: [{ forma: 'pix', valor: 18000 }] });
+    const id1 = agendarSessaoPacote(S, d, v.id, { data: addDays(TODAY, 3), inicio: '10:00', servicoId: 's7' }), ag1 = S.agendamentos.find(x => x.id === id1); if (!ag1) return 'sem ag1 ' + JSON.stringify(id1);
+    ag1.status = 'chegou'; concluirSessaoPacote(S, d, ag1.id);
+    const o1 = S.obrigacoes.find(o => o.sessaoAgId === ag1.id && !o.cancelada), pct = S.funcionarios.find(f => f.id === ag1.funcId).pct;
+    editarVendaPacote(S, d, v.id, { itens: [{ servicoId: 's7', qtd: 4 }], valor: 18000, motivo: 'erro de serviço' });
+    const ok1 = o1.base === 4500 && o1.comissao === Engine.comissao(4500, pct) && S.atendimentos.find(x => x.id === v.atendimentoId).creditoQtd === 4;
+    const id2 = agendarSessaoPacote(S, d, v.id, { data: addDays(TODAY, 3), inicio: '14:00', servicoId: 's7' }), ag2 = S.agendamentos.find(x => x.id === id2); if (!ag2) return 'sem ag2 ' + JSON.stringify(id2);
+    ag2.status = 'chegou'; concluirSessaoPacote(S, d, ag2.id);
+    const o2 = S.obrigacoes.find(o => o.sessaoAgId === ag2.id && !o.cancelada);
+    const ok2 = o2 && o2.base === 4500;
+    // serviço que entrou no pacote depois (sem atendimento próprio): divide o total pelo preço de tabela
+    editarVendaPacote(S, d, v.id, { itens: [{ servicoId: 's7', qtd: 4 }, { servicoId: 's8', qtd: 2 }], valor: 18000, motivo: 'trocou 2 por pés' });
+    const esp = creditoSessao(S, v, 's8').base, preco = id => S.servicos.find(x => x.id === id).preco;
+    const ok3 = esp === Math.round(18000 * preco('s8') / (preco('s7') * 4 + preco('s8') * 2)) && esp > 0 && o2.base === creditoSessao(S, v, 's7').base;   // sessões feitas e ainda não fechadas acompanham
+    return (ok1 && ok2 && ok3) || JSON.stringify([o1, o2, esp]);
   });
   T('Compra sem agendar (live): fica o saldo pago, agenda pelo saldo sem cobrar e o estorno de um serviço tira só aquele saldo', () => {
     const S7 = seedBase(), d7 = S7.users.find(u => u.id === 'u0');
@@ -11214,7 +11250,7 @@ function pgFechamento() {
     </div>` : ''}
     <div class="sec">Comissão de Pix, cartão e dinheiro</div>
     <div class="grid g4">${(() => { const cf = f => sum(R.pc.filter(r => f === 'saldo' ? r.p.saldo || !FORMAS[r.p.forma] : r.p.forma === f && !r.p.saldo).map(r => r.comissao)), sd = cf('saldo');   // só comissão (não o valor do serviço), separada pela forma de pagamento
-      return `${kpi('1 · Comissão no Pix', brl(cf('pix')))}${kpi('2 · Comissão no débito', brl(cf('debito')))}${kpi('3 · Comissão no crédito', brl(cf('credito')))}${cf('dinheiro') ? kpi('Comissão no dinheiro', brl(cf('dinheiro'))) : ''}${sd ? kpi('Comissão de pacote / saldo', brl(sd)) : ''}`; })()}
+      return `${kpi('1 · Comissão no Pix', brl(cf('pix')))}${kpi('2 · Comissão no débito', brl(cf('debito')))}${kpi('3 · Comissão no crédito', brl(cf('credito')))}${cf('dinheiro') ? kpi('Comissão no dinheiro', brl(cf('dinheiro'))) : ''}${sd ? kpi('Comissão de pacote / saldo', brl(sd)) : ''}${kpi('Total · Pix, cartão e dinheiro', brl(sum(R.pc.map(r => r.comissao))), `Pix + débito + crédito + dinheiro${sd ? ' + pacote' : ''} · sem convênio`, 'accent')}`; })()}
       ${kpi('4 · Comissões liberadas', brl(t.liberadaPC), `de ${brl(t.comPC)} calculadas${t.aguardandoRec ? ` · ${brl(t.aguardandoRec)} aguardam recebimento` : ''}`, 'info')}${kpi('5 · Já pagas', brl(t.pagaPC), 'em fechamentos anteriores', 'ok')}${kpi('6 · Pendentes de pagamento', brl(t.pendentePC), 'liberadas e não pagas', 'warn')}</div>
     ${tabela(R.pc)}
     ${R.atr.length ? `<div class="sec">Comissões de semanas anteriores</div>
