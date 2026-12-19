@@ -1844,6 +1844,7 @@ select option,select optgroup{background:var(--surface);color:var(--ink)}
 .rv{position:fixed;inset:0;z-index:70;background:rgba(20,12,18,.62);display:flex;align-items:center;justify-content:center;padding:16px;animation:fade .15s ease both}
 .rv-c{background:var(--surface);color:var(--ink);border-radius:20px;box-shadow:0 40px 90px -30px rgba(0,0,0,.6);width:100%;max-width:520px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden;border:2px solid var(--warn)}
 .rv-h{padding:16px 18px 10px;display:flex;gap:10px;align-items:flex-start;background:var(--warn-soft)}
+.rv-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.07);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center;margin:-4px -6px 0 4px}.rv-x:hover{background:rgba(0,0,0,.14)}
 .rv-h .rv-i{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--warn);color:#fff;display:grid;place-items:center;font-weight:800}
 .rv-h h3{margin:0;font-size:17px}.rv-h p{margin:2px 0 0;font-size:13px;color:var(--muted)}
 .rv-b{padding:12px 18px;overflow:auto;display:flex;flex-direction:column;gap:6px;font-size:14px}
@@ -3034,7 +3035,8 @@ function salvarAgendamento(S, a, d, opt = {}) {
     const mudou = ant.data !== d.data || ant.inicio !== d.inicio || ant.funcId !== d.funcId;
     const h = mudou ? `Reagendado de ${dBR(ant.data)} ${ant.inicio} para ${dBR(d.data)} ${d.inicio}` : (ant.status !== d.status ? `Situação: ${AG_STATUS[ant.status]} → ${AG_STATUS[d.status]}` : 'Dados editados');
     Object.assign(ant, d); ant.historico.push({ quando: stamp(), usuario: a.nome, texto: h, det: dif.join(' · ') });
-    if (mudou && ant.respLink && !ant.respLink.visto) ant.respLink.visto = { por: a.nome, quando: stamp() };   // reagendou: a resposta da cliente foi tratada
+    // a resposta da cliente pelo link sai do aviso quando alguém age no horário: reagendou, cancelou, concluiu ou marcou falta (além do "Ciente")
+    if (ant.respLink && !ant.respLink.visto && (mudou || !ABERTOS.includes(ant.status))) ant.respLink.visto = { por: a.nome, quando: stamp(), motivo: mudou ? 'reagendado' : ant.status };
     audit(S, a, ant.status === 'cancelado' && h.startsWith('Situação') ? 'Agendamento cancelado' : mudou ? 'Reagendamento' : 'Agendamento editado', dif.join(' · '), ctxAg(S, ant)); return ant.id;
   }
   const ag = { id: uid('ag'), status: 'aguardando', canal: 'whatsapp', obs: '', preco: 0, ...d, historico: [{ quando: stamp(), usuario: a.nome, texto: 'Agendamento criado' }] };
@@ -5072,7 +5074,7 @@ function acompanhamentoConfirmacoes(S, desde) {
       if (!tipo) continue;
       const k = (x.clienteId || x.id) + '|' + tipo + '|' + h.quando + '|' + (tipo === 'reagendado' ? t : x.data); if (vistos.has(k)) continue; vistos.add(k);
       ev.push({ tipo, quando: h.quando, ms: stampMs(h.quando), por: link ? 'Cliente' : h.usuario, cliente: link, clienteId: x.clienteId, agId: x.id, data: x.data, inicio: x.inicio, funcId: x.funcId, texto: t, status: x.status,
-        visto: tipo.endsWith('_link') ? (x.respLink && stampMs(x.respLink.quando) === stampMs(h.quando) ? x.respLink.visto || null : { antigo: true }) : null });
+        visto: tipo.endsWith('_link') ? (x.respLink && stampMs(x.respLink.quando) === stampMs(h.quando) ? x.respLink.visto || (!ABERTOS.includes(x.status) ? { motivo: x.status, por: x.status === 'cancelado' ? x.canceladoPor || '' : '', quando: x.status === 'cancelado' ? x.canceladoEm || '' : '' } : null) : { antigo: true }) : null });   // horário cancelado, concluído ou com falta conta como visto
     }
   }
   for (const p of S.pedidos || []) { if (desde && (p.criadoIso || '') < desde) continue;
@@ -7775,7 +7777,7 @@ function acompanhamentoHTML() {
   const horario = e => { if (e.tipo === 'pedido') { const p = (DB.pedidos || []).find(x => x.id === e.pedidoId); return `Quer ${dBR(e.data).slice(0, 5)} às ${esc(e.inicio)} · ${esc(p ? PEDIDO_STATUS[p.status] : '')}`; }
     const svs = diaDe(DB, DB.agendamentos.find(x => x.id === e.agId) || {}).map(y => SV(y.servicoId)?.nome).filter(Boolean);
     return `${e.tipo === 'reagendado' ? esc(e.texto.replace('Reagendado de ', 'De ')) : `Horário ${dBR(e.data).slice(0, 5)} às ${e.inicio}`} · ${esc(svs.join(' + ') || '')}${e.funcId ? ' com ' + esc(first(e.funcId)) : ''}`; };
-  const visto = e => e.tipo.endsWith('_link') ? (e.visto && e.visto.por ? `<span class="muted small">visto por ${esc(e.visto.por.split(' ')[0])} · ${esc(e.visto.quando)}</span>` : e.visto ? '' : pill('Novo', 'warn')) : '';
+  const visto = e => e.tipo.endsWith('_link') ? (e.visto && e.visto.motivo ? `<span class="muted small">${({ reagendado: 'reagendado', cancelado: 'horário cancelado', concluido: 'serviço concluído', faltou: 'cliente faltou' })[e.visto.motivo] || 'tratado'}${e.visto.por ? ` por ${esc(e.visto.por.split(' ')[0])}` : ''}${e.visto.quando ? ` · ${esc(e.visto.quando)}` : ''}</span>` : e.visto && e.visto.por ? `<span class="muted small">visto por ${esc(e.visto.por.split(' ')[0])} · ${esc(e.visto.quando)}</span>` : e.visto ? '' : pill('Novo', 'warn')) : '';
   const cnt = k => k ? todos.filter(e => grupo[k].includes(e.tipo)).length : todos.length;
   return `<div class="stack">
     ${novas.length ? `<div class="note warn acomp-novas-b"><span><b>${novas.length === 1 ? '1 resposta nova pelo link' : `${novas.length} respostas novas pelo link`}.</b> A cliente respondeu sozinha. Toque em <b>Ciente</b> no card para registrar que a equipe viu.</span><button class="btn sm" data-resp-todos>Marcar todas como vistas</button></div>` : ''}
@@ -9488,16 +9490,17 @@ function confirmar(ov, html, onOk, label = 'Confirmar') {
 let rebindFns = new WeakMap();
 /* revisão em 2 etapas: antes de gravar, mostra tudo para a recepção conferir; o botão de confirmar só libera depois de 5 segundos */
 const REVISAO_SEG = 5;
-function revisar({ titulo = 'Revise antes de confirmar', sub = 'Confira cliente, serviços, profissionais, horários e valores. Se algo estiver errado, volte e corrija.', html, label = 'Confirmar', onOk }) {
+function revisar({ titulo = 'Revise antes de confirmar', sub = 'Confira cliente, serviços, profissionais, horários e valores. Se algo estiver errado, volte e corrija.', html, label = 'Confirmar', onOk, noLabel = 'Voltar e corrigir', onNo = null }) {
   fecharRevisao();
   const el = document.createElement('div'); el.className = 'rv'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', titulo);
-  el.innerHTML = `<div class="rv-c"><div class="rv-h"><span class="rv-i" aria-hidden="true">!</span><div><h3>${esc(titulo)}</h3><p>${esc(sub)}</p></div></div><div class="rv-bar"><i></i></div><div class="rv-b">${html}</div>
-    <div class="rv-f"><button class="btn" type="button" id="rv-no">Voltar e corrigir</button><button class="btn pri" type="button" id="rv-ok" disabled>${esc(label)} (${REVISAO_SEG})</button></div></div>`;
+  el.innerHTML = `<div class="rv-c"><div class="rv-h"><span class="rv-i" aria-hidden="true">!</span><div style="flex:1;min-width:0"><h3>${esc(titulo)}</h3><p>${esc(sub)}</p></div><button class="rv-x" type="button" id="rv-x" aria-label="Fechar e voltar para conferir" title="Fechar e voltar para conferir">×</button></div><div class="rv-bar"><i></i></div><div class="rv-b">${html}</div>
+    <div class="rv-f"><button class="btn" type="button" id="rv-no">${esc(noLabel)}</button><button class="btn pri" type="button" id="rv-ok" disabled>${esc(label)} (${REVISAO_SEG})</button></div></div>`;
   document.body.appendChild(el);
   const ok = el.querySelector('#rv-ok'), barra = el.querySelector('.rv-bar i'); let n = REVISAO_SEG;
   requestAnimationFrame(() => { barra.style.transition = `width ${REVISAO_SEG}s linear`; barra.style.width = '100%'; });
   el._t = setInterval(() => { n--; if (n > 0) { ok.textContent = `${label} (${n})`; return; } clearInterval(el._t); ok.disabled = false; ok.textContent = label; ok.focus({ preventScroll: true }); }, 1000);
-  el.querySelector('#rv-no').onclick = fecharRevisao;
+  el.querySelector('#rv-no').onclick = () => { fecharRevisao(); if (onNo) onNo(); };
+  el.querySelector('#rv-x').onclick = fecharRevisao;   // X: só fecha o aviso e volta para a tela, sem lançar nem cancelar nada
   ok.onclick = () => { if (ok.disabled) return; fecharRevisao(); onOk(); };
   setTimeout(() => el.querySelector('#rv-no')?.focus({ preventScroll: true }), 30);
   return el;
@@ -9531,7 +9534,7 @@ function rebind(ov) { const fnb = rebindFns.get(ov); if (fnb) fnb(); }
 /* ---------- período ---------- */
 function periodo() {
   if (UI.per === 'dia') return [TODAY, TODAY];
-  if (UI.per === 'semana') { const w = UI.route === 'comissoes' ? semanaTrabalho(TODAY) : weekStart(TODAY); return [w, addDays(w, 6)]; }   // em Minhas comissões a semana é a do fechamento: sábado a sexta
+  if (UI.per === 'semana') { const w = ['comissoes', 'registro'].includes(UI.route) ? semanaTrabalho(TODAY) : weekStart(TODAY); return [w, addDays(w, 6)]; }   // em Minhas comissões e no Registro de Serviços a semana é a do fechamento: sábado a sexta
   if (UI.per === 'mes') { const d = fromIso(TODAY); return [iso(new Date(d.getFullYear(), d.getMonth(), 1)), iso(new Date(d.getFullYear(), d.getMonth() + 1, 0))]; }
   return [UI.perIni, UI.perFim < UI.perIni ? UI.perIni : UI.perFim];
 }
@@ -10781,6 +10784,12 @@ function modalRegistro(pref = {}) {
       if (itens.some(x => !x.funcId)) throw new Error('Escolha a profissional que fez o serviço em todas as linhas.');
       const cid0 = val('r-cl'), iguais = cid0 && cid0 !== '__novo' ? registrosIguaisNoDia(DB, cid0, val('r-dt'), itens) : [];
       // o mesmo serviço da mesma cliente já registrado neste dia: pede confirmação (evita lançar duas vezes)
+      if (iguais.length && !ov._dupOk) {
+        const hr = (ag && ag.inicio) || '', linhaDup = x => `<div class="rv-s"><b>${esc(x.codigo)} · ${esc(SV(x.servicoId)?.nome || '')} · ${x.semCobranca ? 'sem cobrança' : brl(x.valorFinal)}</b><small>${dBR(x.data)}${x.hora ? ' às ' + esc(x.hora) : ''} · com <b>${esc(fn(x.funcId))}</b> · ${x.agendamentoId ? 'registrado pela agenda' : '<b>registrado avulso, sem estar na agenda</b>'}${x.registradoPor ? ` · lançado por ${esc(x.registradoPor.split(' ')[0])}` : ''}${x.registradoEm ? ' em ' + esc(x.registradoEm) : ''}</small></div>`;
+        return revisar({ titulo: 'Atenção: este serviço já foi registrado nesse dia', sub: `${nomeClienteTela(ov, 'r')} já tem ${iguais.length === 1 ? 'este mesmo serviço registrado' : `${iguais.length} registros deste mesmo serviço`} em ${dBR(val('r-dt'))}${hr ? `. Agora você está fechando o horário das ${hr}` : ''}. Confira para não lançar em dobro.`,
+          html: `<div class="note bad rv-dup"><b>Possível registro duplicado.</b> Só lance de novo se a cliente fez o serviço outra vez nesse dia.</div>${iguais.map(linhaDup).join('')}`,
+          label: 'Lançar mesmo assim', noLabel: 'Cancelar este registro', onNo: () => closeModal(), onOk: () => { ov._dupOk = true; revisarRegistro(vender); } });
+      }
       const avisoIgual = iguais.length ? `<div class="note bad rv-dup"><b>Atenção: ${iguais.length === 1 ? 'já existe um registro igual' : `já existem ${iguais.length} registros iguais`} neste dia.</b> ${iguais.map(x => `${esc(x.codigo)} · ${esc(SV(x.servicoId)?.nome || '')} · ${x.semCobranca ? 'sem cobrança' : brl(x.valorFinal)} · por ${esc((x.registradoPor || '').split(' ')[0])}${x.registradoEm ? ' em ' + esc(x.registradoEm) : ''}`).join('; ')}. Só confirme se a cliente fez o serviço de novo (ou se é outra pessoa com o mesmo cadastro).</div>` : '';
       if (semCob()) {
         if (!val('r-scm')) throw new Error('Escolha o motivo de não cobrar.');
