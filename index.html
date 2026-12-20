@@ -10160,7 +10160,7 @@ function pgPainelFunc() {
   </div>`;
   return `
   ${recep ? hero(f.nome, proxHoje(meus), [[meus.filter(x => x.data === TODAY && !INATIVOS.includes(x.status)).length, 'atendimentos hoje'], [meus.filter(x => x.status === 'aguardando' && x.data >= TODAY).length, 'a confirmar'], [meus.filter(x => x.data === addDays(TODAY, 1) && !INATIVOS.includes(x.status)).length, 'amanhã']], '<button class="btn gold" data-new-ag>Novo agendamento</button>')
-    : hero(f.nome, proxHoje(meus), [[meus.filter(x => x.data === TODAY && !INATIVOS.includes(x.status)).length, 'atendimentos hoje'], [brl(sum(pc.map(r => r.aPagar))), 'comissão a receber'], [brl(sum(L.map(r => r.pago))), 'já recebido']], btnAg)}
+    : hero(f.nome, proxHoje(meus), [[meus.filter(x => x.data === TODAY && !INATIVOS.includes(x.status)).length, 'atendimentos hoje'], [brl(sum(pc.map(r => r.aPagar))), 'comissão a receber'], [brl(sum(pgs.filter(p => p.funcId === f.id && (p.data || '').slice(0, 7) === TODAY.slice(0, 7)).map(p => p.valor || 0))), `recebido em ${MESES[+TODAY.slice(5, 7) - 1]}`]], btnAg)}
   <div class="stack">
     ${cardAlertas()}
     ${painelContatos(meus)}
