@@ -9490,19 +9490,22 @@ function confirmar(ov, html, onOk, label = 'Confirmar') {
 let rebindFns = new WeakMap();
 /* revisão em 2 etapas: antes de gravar, mostra tudo para a recepção conferir; o botão de confirmar só libera depois de 5 segundos */
 const REVISAO_SEG = 5;
-function revisar({ titulo = 'Revise antes de confirmar', sub = 'Confira cliente, serviços, profissionais, horários e valores. Se algo estiver errado, volte e corrija.', html, label = 'Confirmar', onOk, noLabel = 'Voltar e corrigir', onNo = null }) {
+function revisar({ titulo = 'Revise antes de confirmar', sub = 'Confira cliente, serviços, profissionais, horários e valores. Se algo estiver errado, volte e corrija.', html, label = 'Confirmar', onOk, noLabel = 'Voltar e corrigir', onNo = null, espera = REVISAO_SEG, obs = null }) {
   fecharRevisao();
   const el = document.createElement('div'); el.className = 'rv'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', titulo);
-  el.innerHTML = `<div class="rv-c"><div class="rv-h"><span class="rv-i" aria-hidden="true">!</span><div style="flex:1;min-width:0"><h3>${esc(titulo)}</h3><p>${esc(sub)}</p></div><button class="rv-x" type="button" id="rv-x" aria-label="Fechar e voltar para conferir" title="Fechar e voltar para conferir">×</button></div><div class="rv-bar"><i></i></div><div class="rv-b">${html}</div>
-    <div class="rv-f"><button class="btn" type="button" id="rv-no">${esc(noLabel)}</button><button class="btn pri" type="button" id="rv-ok" disabled>${esc(label)} (${REVISAO_SEG})</button></div></div>`;
+  el.innerHTML = `<div class="rv-c"><div class="rv-h"><span class="rv-i" aria-hidden="true">!</span><div style="flex:1;min-width:0"><h3>${esc(titulo)}</h3><p>${esc(sub)}</p></div><button class="rv-x" type="button" id="rv-x" aria-label="Fechar e voltar para conferir" title="Fechar e voltar para conferir">×</button></div><div class="rv-bar"><i></i></div><div class="rv-b">${html}${obs ? `<label class="f full rv-obl"><span>${esc(obs.titulo)}</span><textarea id="rv-ob" rows="2" placeholder="${esc(obs.placeholder || '')}"></textarea></label>` : ''}</div>
+    <div class="rv-f"><button class="btn" type="button" id="rv-no">${esc(noLabel)}</button><button class="btn pri" type="button" id="rv-ok" disabled>${esc(label)}${espera > 0 ? ` (${espera})` : ''}</button></div></div>`;
   document.body.appendChild(el);
-  const ok = el.querySelector('#rv-ok'), barra = el.querySelector('.rv-bar i'); let n = REVISAO_SEG;
-  requestAnimationFrame(() => { barra.style.transition = `width ${REVISAO_SEG}s linear`; barra.style.width = '100%'; });
-  el._t = setInterval(() => { n--; if (n > 0) { ok.textContent = `${label} (${n})`; return; } clearInterval(el._t); ok.disabled = false; ok.textContent = label; ok.focus({ preventScroll: true }); }, 1000);
+  const ok = el.querySelector('#rv-ok'), barra = el.querySelector('.rv-bar i'); let n = espera;
+  // com observação obrigatória (obs): o botão só libera depois de escrever o motivo
+  const obsEl = obs ? el.querySelector('#rv-ob') : null, obsOk = () => !obsEl || obsEl.value.trim().length >= 3, liberar = () => { ok.disabled = n > 0 || !obsOk(); };
+  if (obsEl) obsEl.addEventListener('input', liberar);
+  requestAnimationFrame(() => { barra.style.transition = `width ${Math.max(espera, 0.01)}s linear`; barra.style.width = '100%'; });
+  if (espera > 0) el._t = setInterval(() => { n--; if (n > 0) { ok.textContent = `${label} (${n})`; return; } clearInterval(el._t); ok.textContent = label; liberar(); if (!ok.disabled) ok.focus({ preventScroll: true }); }, 1000); else liberar();
   el.querySelector('#rv-no').onclick = () => { fecharRevisao(); if (onNo) onNo(); };
   el.querySelector('#rv-x').onclick = fecharRevisao;   // X: só fecha o aviso e volta para a tela, sem lançar nem cancelar nada
-  ok.onclick = () => { if (ok.disabled) return; fecharRevisao(); onOk(); };
-  setTimeout(() => el.querySelector('#rv-no')?.focus({ preventScroll: true }), 30);
+  ok.onclick = () => { if (ok.disabled) return; const t = obsEl ? obsEl.value.trim() : ''; fecharRevisao(); onOk(t); };
+  setTimeout(() => (obsEl || el.querySelector('#rv-no'))?.focus({ preventScroll: true }), 30);
   return el;
 }
 /* CPF que já está em outra cliente: mostra de quem é e deixa mover para a cliente certa */
@@ -10370,7 +10373,8 @@ function buscaServico(root, selId) {
   const mostrarAtual = () => { const a = atual(); inp.value = a ? a.nome : ''; };
   const desenhar = () => {
     const q = nomeChave(inp.value), a = atual(), filtrando = q && !(a && inp.value === a.nome);
-    res = filtrando ? opts.filter(o => nomeChave(o.nome + ' ' + o.cat).includes(q)) : opts;
+    res = filtrando ? opts.map(o => { const n = nomeChave(o.nome);   // primeiro os que começam com o que foi digitado, depois os que têm uma palavra começando assim, depois o resto
+        return { o, r: n.startsWith(q) ? 0 : (' ' + n).includes(' ' + q) ? 1 : nomeChave(o.nome + ' ' + o.cat).includes(q) ? 2 : 9 }; }).filter(x => x.r < 9).sort((x, y) => x.r - y.r || abc(x.o.nome, y.o.nome)).map(x => x.o) : opts;
     ativo = Math.max(0, Math.min(ativo, res.length - 1));
     lst.innerHTML = res.length ? res.map((o, i) => `<button type="button" class="svb-o ${i === ativo ? 'on' : ''} ${a && o.id === a.id ? 'sel' : ''}" data-svb="${o.id}" role="option"><b>${esc(o.nome)}</b><span class="muted small">${esc([o.txt.slice(o.nome.length).replace(/^ · /, '').trim(), o.cat].filter(Boolean).join(' · '))}</span></button>`).join('')
       : '<div class="muted small" style="padding:10px 12px">Nenhum serviço com esse nome.</div>';
@@ -10693,6 +10697,7 @@ function modalRegistro(pref = {}) {
       else if (k === 'funcId') { it.funcId = el.value; calc(); }
       else { it.valor = toCents(el.value) || 0; sync(); } }; });
     q('#r-itens').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { itens.splice(+b.dataset.rm, 1); drawItens(); sync(); });
+    q('#r-itens').querySelectorAll('select[data-k="servicoId"]:not([disabled])').forEach(s => buscaServico(ov, s));   // digitar parte do nome e escolher na lista
     if (q('#r-sc')) drawSemCob();
   };
   const sync = () => { descNivel();
@@ -10784,11 +10789,16 @@ function modalRegistro(pref = {}) {
       if (itens.some(x => !x.funcId)) throw new Error('Escolha a profissional que fez o serviço em todas as linhas.');
       const cid0 = val('r-cl'), iguais = cid0 && cid0 !== '__novo' ? registrosIguaisNoDia(DB, cid0, val('r-dt'), itens) : [];
       // o mesmo serviço da mesma cliente já registrado neste dia: pede confirmação (evita lançar duas vezes)
-      if (iguais.length && !ov._dupOk) {
+      const repetidos = [...new Set(itens.filter((x, i) => x.servicoId && itens.findIndex(y => y.servicoId === x.servicoId) !== i).map(x => x.servicoId))];   // o mesmo serviço duas vezes nesta comanda
+      if ((iguais.length || repetidos.length) && !ov._dupOk) {
         const hr = (ag && ag.inicio) || '', linhaDup = x => `<div class="rv-s"><b>${esc(x.codigo)} · ${esc(SV(x.servicoId)?.nome || '')} · ${x.semCobranca ? 'sem cobrança' : brl(x.valorFinal)}</b><small>${dBR(x.data)}${x.hora ? ' às ' + esc(x.hora) : ''} · com <b>${esc(fn(x.funcId))}</b> · ${x.agendamentoId ? 'registrado pela agenda' : '<b>registrado avulso, sem estar na agenda</b>'}${x.registradoPor ? ` · lançado por ${esc(x.registradoPor.split(' ')[0])}` : ''}${x.registradoEm ? ' em ' + esc(x.registradoEm) : ''}</small></div>`;
-        return revisar({ titulo: 'Atenção: este serviço já foi registrado nesse dia', sub: `${nomeClienteTela(ov, 'r')} já tem ${iguais.length === 1 ? 'este mesmo serviço registrado' : `${iguais.length} registros deste mesmo serviço`} em ${dBR(val('r-dt'))}${hr ? `. Agora você está fechando o horário das ${hr}` : ''}. Confira para não lançar em dobro.`,
-          html: `<div class="note bad rv-dup"><b>Possível registro duplicado.</b> Só lance de novo se a cliente fez o serviço outra vez nesse dia.</div>${iguais.map(linhaDup).join('')}`,
-          label: 'Lançar mesmo assim', noLabel: 'Cancelar este registro', onNo: () => closeModal(), onOk: () => { ov._dupOk = true; revisarRegistro(vender); } });
+        const nomesRep = repetidos.map(id => `${SV(id)?.nome || 'serviço'} (${itens.filter(x => x.servicoId === id).length}x)`).join(', ');
+        return revisar({ titulo: iguais.length ? 'Atenção: este serviço já foi registrado nesse dia' : 'Atenção: serviço repetido nesta comanda',
+          sub: iguais.length ? `${nomeClienteTela(ov, 'r')} já tem ${iguais.length === 1 ? 'este mesmo serviço registrado' : `${iguais.length} registros deste mesmo serviço`} em ${dBR(val('r-dt'))}${hr ? `. Agora você está fechando o horário das ${hr}` : ''}. Confira para não lançar em dobro.` : `Esta comanda tem ${nomesRep}. Pode estar certo (ex.: a cliente pagou também para a filha), mas confira para não lançar em dobro.`,
+          html: `<div class="note bad rv-dup"><b>Possível registro duplicado.</b> Se estiver certo (ex.: serviço feito em outra pessoa que a cliente pagou), escreva o motivo abaixo e lance.</div>${repetidos.length ? `<div class="rv-s"><b>Nesta comanda: ${esc(nomesRep)}</b></div>` : ''}${iguais.map(linhaDup).join('')}`,
+          obs: { titulo: 'Motivo do serviço repetido (vai nas observações)', placeholder: 'Ex.: a cliente pagou também o da filha' }, espera: 0,
+          label: 'Lançar mesmo assim', noLabel: 'Cancelar este registro', onNo: () => closeModal(),
+          onOk: t => { const ob = q('#r-ob'); if (ob && t) ob.value = (ob.value.trim() ? ob.value.trim() + ' · ' : '') + 'Serviço repetido: ' + t; ov._dupOk = true; revisarRegistro(vender); } });
       }
       const avisoIgual = iguais.length ? `<div class="note bad rv-dup"><b>Atenção: ${iguais.length === 1 ? 'já existe um registro igual' : `já existem ${iguais.length} registros iguais`} neste dia.</b> ${iguais.map(x => `${esc(x.codigo)} · ${esc(SV(x.servicoId)?.nome || '')} · ${x.semCobranca ? 'sem cobrança' : brl(x.valorFinal)} · por ${esc((x.registradoPor || '').split(' ')[0])}${x.registradoEm ? ' em ' + esc(x.registradoEm) : ''}`).join('; ')}. Só confirme se a cliente fez o serviço de novo (ou se é outra pessoa com o mesmo cadastro).</div>` : '';
       if (semCob()) {
