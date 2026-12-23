@@ -503,6 +503,11 @@ tfoot td{font-weight:700;background:var(--sunk)}
 .grab{display:none}
 .cvm-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 /* aviso em destaque: alterações que ainda não chegaram ao banco */
+#sem-banco{position:fixed;inset:0;z-index:9999;background:rgba(20,14,10,.62);backdrop-filter:blur(3px);display:grid;place-items:center;padding:20px}
+#sem-banco .sb-c{background:var(--card,#fff);color:var(--ink);max-width:440px;width:100%;border-radius:20px;padding:24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;border-top:6px solid #B3261E}
+#sem-banco .sb-i{width:46px;height:46px;border-radius:50%;background:#B3261E;color:#fff;font-weight:900;font-size:24px;display:grid;place-items:center;margin:0 auto 10px}
+#sem-banco h3{margin:0 0 8px;font-size:19px}#sem-banco p{margin:0 0 10px;font-size:14.5px;line-height:1.45}#sem-banco .sb-m{color:var(--muted);font-size:13px}
+#sem-banco .sb-b{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 #nao-salvo{position:fixed;left:0;right:0;top:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;background:#B3261E;color:#fff;font-size:14px;line-height:1.35;box-shadow:0 4px 18px rgba(0,0,0,.3);text-align:center}
 #nao-salvo b{font-weight:800}
 #nao-salvo button{all:unset;cursor:pointer;background:#fff;color:#B3261E;font-weight:800;font-size:13px;padding:7px 14px;border-radius:999px;white-space:nowrap}
@@ -7293,17 +7298,44 @@ async function descarregar(k) {
 SYNC.pendDesde = 0; let RECON = 0;
 const sistemaPublicado = () => typeof PROD !== 'undefined' && PROD && PROD.modo === 'equipe';
 function contarPendentes() { let n = 0; for (const m of [SYNC.fila, SYNC.voo]) for (const [k, v] of m) if (!k.startsWith('meta/') && !k.startsWith('auditoria/')) n += Object.keys(v || {}).length; return n; }
-const enviarFila = () => [...SYNC.fila.keys()].forEach(k => descarregar(k));
+const enviarFila = () => {
+  // o que estava sendo gravado quando a conexão caiu volta para a fila e é reenviado agora (não espera reabrir o app)
+  for (const [k, v] of [...SYNC.voo]) if (!SYNC.gravando.has(k)) { const f = SYNC.fila.get(k) || {}; SYNC.fila.set(k, { ...v, ...f }); SYNC.voo.delete(k); }
+  [...SYNC.fila.keys()].forEach(k => descarregar(k));
+};
 function tentarReconectar() {
   if (RECON && Date.now() - RECON < 30000) return; RECON = Date.now();
   reconectarBanco().then(ok => { if (ok) { RECON = 0; syncEstado('aovivo'); enviarFila(); } else avisoNaoSalvo(); }).catch(() => { });
 }
+function bloqueioSemBanco(mostra, caiu) {
+  let el = document.getElementById('sem-banco');
+  if (!mostra) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'sem-banco'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
+  const html = `<div class="sb-c"><div class="sb-i" aria-hidden="true">!</div><h3>${caiu ? 'Seu acesso ao banco caiu' : 'Sem conexão com o banco de dados'}</h3>
+    <p>${caiu ? 'Entre de novo para continuar.' : 'O sistema não conseguiu carregar os dados do banco neste aparelho.'} <b>Enquanto isso não dá para agendar nem registrar</b>: o que fosse feito agora ficaria só neste aparelho e poderia se perder.</p>
+    <p class="sb-m">Confira a internet. Se continuar, toque em ${caiu ? '"Entrar de novo"' : '"Tentar de novo"'}.</p>
+    <div class="sb-b">${caiu ? '<button type="button" class="btn pri" data-ns-entrar>Entrar de novo</button>' : '<button type="button" class="btn pri" data-sb-recarregar>Tentar de novo</button>'}</div></div>`;
+  if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-sb-recarregar]')) { e.preventDefault(); try { gravarPendentes(); salvarNoAparelho(); } catch (x) { } location.reload(); } }, true);
+/* WhatsApp: só abre a mensagem quando o que foi feito já está gravado no banco (evita confirmar à cliente um horário que não foi salvo) */
+document.addEventListener('click', e => {
+  const t = e.target.closest('a[href^="https://wa.me/"], #wa-re'); if (!t || !sistemaPublicado()) return;
+  const salvando = contarPendentes(), ok = SYNC.pronto && SYNC.estado === 'aovivo' && !salvando;
+  if (ok) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (salvando && SYNC.estado === 'aovivo') { enviarFila(); toast('Salvando no banco… toque de novo em instantes para abrir o WhatsApp.'); return; }
+  toast(SYNC.estado === 'sessao' || SYNC.estado === 'local' ? 'Seu acesso ao banco caiu: entre de novo antes de enviar a mensagem. O horário ainda não foi salvo.' : 'Sem conexão com o banco: o horário ainda não foi salvo. Aguarde conectar antes de enviar a mensagem à cliente.', 'bad');
+}, true);
 function avisoNaoSalvo() {
   if (!sistemaPublicado()) return;
   const n = contarPendentes(), agora = Date.now();
   if (n && !SYNC.pendDesde) SYNC.pendDesde = agora; if (!n) SYNC.pendDesde = 0;
   const caiu = SYNC.estado === 'sessao' || SYNC.estado === 'local';
   if (caiu && typeof reconectarBanco === 'function') tentarReconectar();
+  // ainda não terminou de carregar do banco: depois de alguns segundos, bloqueia a tela (o que fosse feito aqui não iria para o banco)
+  if (!SYNC.pronto) { if (!SYNC.semBancoDesde) SYNC.semBancoDesde = agora; } else SYNC.semBancoDesde = 0;
+  bloqueioSemBanco(!SYNC.pronto && agora - SYNC.semBancoDesde > 8000 && typeof ACTOR !== 'undefined' && !!ACTOR && !document.getElementById('ns-ok'), caiu);   // só com o sistema aberto (não na tela de login) e some quando a janela de entrar está aberta
   const mostra = caiu || (n > 0 && (SYNC.estado === 'erro' || agora - SYNC.pendDesde > 20000));
   let el = document.getElementById('nao-salvo');
   if (!mostra) { if (el) el.remove(); document.body.classList.remove('com-nao-salvo'); return; }
@@ -7329,6 +7361,7 @@ document.addEventListener('click', e => {
     const er = await entrarBancoDeNovo(ov.querySelector('#ns-em').value.trim(), ov.querySelector('#ns-se').value);
     b.disabled = false; if (er) return toast(er, 'bad');
     closeModal(); RECON = 0; syncEstado('aovivo'); enviarFila(); toast('Conectado de novo. Salvando o que ficou pendente…');
+    if (!SYNC.pronto) { try { gravarPendentes(); salvarNoAparelho(); } catch (x) { } setTimeout(() => location.reload(), 600); }   // ainda não tinha carregado do banco: abre de novo já conectado
   };
 }, true);
 // fechar ou recarregar com alteração ainda não salva: o navegador pergunta antes
@@ -7474,6 +7507,28 @@ async function enviarTudo() {
   SYNC.meta = {}; SYNC.tam = {}; SYNC.metaJ = '';
   SYNC.pronto = true; syncEnviar();
 }
+/* registros que estão na cópia deste aparelho mas nunca chegaram ao banco (nem como apagados): volta com eles para o banco.
+   Só para cópias de verdade deste estúdio (precisa ter muitos registros em comum com o banco) e com limite, para nunca enviar dados de demonstração. */
+const COLS_RESGATE = ['agendamentos', 'atendimentos', 'parcelas', 'obrigacoes', 'clientes', 'pacoteVendas', 'pagamentos', 'movimentos', 'bloqueios', 'pedidos', 'avaliacoes', 'tratamentos', 'vendasProduto', 'auditoria'];
+function resgatarSoDoAparelho(antigo, cols) {
+  if (typeof sistemaPublicado !== 'function' || !sistemaPublicado() || !antigo || antigo === DB) return 0;
+  const emComum = (antigo.agendamentos || []).filter(r => r && SYNC.meta.agendamentos && SYNC.meta.agendamentos[r.id]).length;
+  if (emComum < 30) return 0;   // não é uma cópia sincronizada deste estúdio
+  const corte = addDays(TODAY, -30), dataAud = q => { const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(q || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
+  const novos = [];
+  for (const c of COLS_RESGATE) {
+    if (!cols.includes(c) || !Array.isArray(antigo[c]) || !Array.isArray(DB[c])) continue;
+    const m = SYNC.meta[c] || {};
+    for (const r of antigo[c]) {
+      if (!r || !r.id || m[r.id]) continue;   // já existe no banco (ou foi apagado lá): não mexe
+      if (c === 'auditoria' && !(dataAud(r.quando) >= corte)) continue;   // histórico antigo fica arquivado no banco
+      novos.push([c, r]);
+    }
+  }
+  if (!novos.length || novos.length > 200) { if (novos.length) console.warn('resgate ignorado: registros demais', novos.length); return 0; }
+  for (const [c, r] of novos) DB[c].push(r);
+  return novos.filter(([c]) => c !== 'auditoria').length || novos.length;
+}
 function assinarTudo(cols) {
   SYNC.subs.forEach(u => { try { u(); } catch (e) { } }); SYNC.subs = [];
   const pend = new Set(cols), iniciais = {};
@@ -7492,6 +7547,7 @@ function assinarTudo(cols) {
     const antigo = DB; DB = novo; DB.sessaoUserId = sessao;
     SYNC.meta = {}; SYNC.tam = {};
     for (const c of cols) for (const [b, d] of iniciais[c] || []) aplicarPacote(c, b, d, true);
+    let resgatados = 0; try { resgatados = resgatarSoDoAparelho(antigo, cols); } catch (e) { console.error(e); }
     const migrado = migrarDados(DB);
     if (!migrado) { DB = antigo; syncEstado('erro'); return; }
     DB = migrado;
@@ -7500,6 +7556,7 @@ function assinarTudo(cols) {
     try { reenviarPendentes(); } catch (e) { console.error(e); }   // o que ficou sem enviar da última vez
     renderRemoto();
     syncEnviar();   // envia o que a migração completou e o que foi feito enquanto conectava
+    if (resgatados) toast(`${resgatados} registro(s) que estavam só neste aparelho foram enviados ao banco.`, 'ok');
   };
   for (const c of cols) {
     const u = SYNC.db.collection(c).onSnapshot(snap => {
@@ -13964,7 +14021,7 @@ function telaConfigurar() {
 /* ---------------- ponte com o Supabase (mesma interface do banco do claude.ai) ---------------- */
 function erroProd(e) {
   const x = new Error((e && e.message) || 'Falha de conexão');
-  x.code = e && (e.code === '42501' || /sem acesso|row-level/i.test(e.message || '')) ? 'not_granted' : 'unavailable';
+  x.code = e && (e.code === '42501' || e.code === 'PGRST301' || e.code === 'PGRST302' || e.status === 401 || /sem acesso|row-level|jwt|token.*(expired|invalid)|not authenticated/i.test(e.message || '')) ? 'not_granted' : 'unavailable';
   return x;
 }
 /* auditoria arquivada: o sistema abre só com os últimos 60 dias. O histórico mais antigo continua no banco
