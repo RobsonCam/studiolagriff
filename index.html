@@ -507,6 +507,7 @@ tfoot td{font-weight:700;background:var(--sunk)}
 #sem-banco .sb-c{background:var(--card,#fff);color:var(--ink);max-width:440px;width:100%;border-radius:20px;padding:24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;border-top:6px solid #B3261E}
 #sem-banco .sb-i{width:46px;height:46px;border-radius:50%;background:#B3261E;color:#fff;font-weight:900;font-size:24px;display:grid;place-items:center;margin:0 auto 10px}
 #sem-banco h3{margin:0 0 8px;font-size:19px}#sem-banco p{margin:0 0 10px;font-size:14.5px;line-height:1.45}#sem-banco .sb-m{color:var(--muted);font-size:13px}
+#sem-banco .sb-i.ok{background:#2E7D4F}#sem-banco .sb-c:has(.sb-i.ok){border-top-color:#2E7D4F}#sem-banco .sb-g{background:#FFF4E5;color:#6B3A00;border-radius:12px;padding:10px 12px;font-size:13.5px}
 #sem-banco .sb-b{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px}
 #nao-salvo{position:fixed;left:0;right:0;top:0;z-index:9998;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;background:#B3261E;color:#fff;font-size:14px;line-height:1.35;box-shadow:0 4px 18px rgba(0,0,0,.3);text-align:center}
 #nao-salvo b{font-weight:800}
@@ -7307,16 +7308,51 @@ function tentarReconectar() {
   if (RECON && Date.now() - RECON < 30000) return; RECON = Date.now();
   reconectarBanco().then(ok => { if (ok) { RECON = 0; syncEstado('aovivo'); enviarFila(); } else avisoNaoSalvo(); }).catch(() => { });
 }
+/* a conexão com o banco caiu com o sistema aberto: guarda no aparelho tudo o que foi feito antes da queda e trava a tela
+   até a conexão voltar; quando voltar, envia o que estava guardado e pede para recarregar o sistema */
+function quedaDoBanco() {
+  if (!SYNC.pronto) return '';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'internet';
+  if (SYNC.estado === 'sessao' || SYNC.estado === 'local') return 'sessao';
+  if (SYNC.estado === 'erro') return 'banco';
+  if (typeof PROD !== 'undefined' && PROD && PROD.semContatoDesde && Date.now() - PROD.semContatoDesde > 6000) return 'banco';
+  if (contarPendentes() && SYNC.pendDesde && Date.now() - SYNC.pendDesde > 15000) return 'banco';   // gravação presa: não confia mais
+  return '';
+}
 function bloqueioSemBanco(mostra, caiu) {
   let el = document.getElementById('sem-banco');
   if (!mostra) { if (el) el.remove(); return; }
-  if (!el) { el = document.createElement('div'); el.id = 'sem-banco'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
-  const html = `<div class="sb-c"><div class="sb-i" aria-hidden="true">!</div><h3>${caiu ? 'Seu acesso ao banco caiu' : 'Sem conexão com o banco de dados'}</h3>
-    <p>${caiu ? 'Entre de novo para continuar.' : 'O sistema não conseguiu carregar os dados do banco neste aparelho.'} <b>Enquanto isso não dá para agendar nem registrar</b>: o que fosse feito agora ficaria só neste aparelho e poderia se perder.</p>
-    <p class="sb-m">Confira a internet. Se continuar, toque em ${caiu ? '"Entrar de novo"' : '"Tentar de novo"'}.</p>
-    <div class="sb-b">${caiu ? '<button type="button" class="btn pri" data-ns-entrar>Entrar de novo</button>' : '<button type="button" class="btn pri" data-sb-recarregar>Tentar de novo</button>'}</div></div>`;
+  if (!el) {
+    el = document.createElement('div'); el.id = 'sem-banco'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el);
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { }
+  }
+  const n = contarPendentes(), q = SYNC.queda, motivo = q && q.motivo, voltou = q && !quedaDoBanco() && !caiu;
+  const guardados = n ? `<p class="sb-g">${n} ${n > 1 ? 'alterações feitas antes da queda estão guardadas' : 'alteração feita antes da queda está guardada'} neste aparelho e ${n > 1 ? 'vão' : 'vai'} para o banco assim que a conexão voltar. <b>Não feche o sistema.</b></p>` : '';
+  let tit, txt, bts;
+  if (!q) {   // ainda não tinha carregado do banco
+    tit = caiu ? 'Seu acesso ao banco caiu' : 'Sem conexão com o banco de dados';
+    txt = `${caiu ? 'Entre de novo para continuar.' : 'O sistema não conseguiu carregar os dados do banco neste aparelho.'} <b>Enquanto isso não dá para agendar nem registrar</b>: o que fosse feito agora ficaria só neste aparelho e poderia se perder.`;
+    bts = caiu ? '<button type="button" class="btn pri" data-ns-entrar>Entrar de novo</button>' : '<button type="button" class="btn pri" data-sb-recarregar>Tentar de novo</button>';
+  } else if (voltou && n) {
+    tit = 'Conexão voltou'; txt = `Enviando ao banco o que estava guardado (${n})… aguarde.`; bts = '';
+  } else if (voltou) {
+    tit = 'Conexão voltou · tudo salvo'; txt = 'Tudo o que foi feito antes da queda já está no banco. Recarregue o sistema para voltar a usar.';
+    bts = '<button type="button" class="btn pri" data-sb-recarregar>Recarregar o sistema</button>';
+  } else {
+    tit = motivo === 'sessao' || caiu ? 'Seu acesso ao banco caiu' : motivo === 'internet' ? 'Sem internet' : 'Sem conexão com o banco de dados';
+    txt = `${caiu ? 'Entre de novo para continuar.' : 'O sistema parou de se comunicar com o banco.'} <b>A tela fica travada até a conexão voltar</b>, para nada se perder.`;
+    bts = caiu ? '<button type="button" class="btn pri" data-ns-entrar>Entrar de novo</button>' : '<button type="button" class="btn pri" data-sb-tentar>Tentar de novo</button>';
+  }
+  const html = `<div class="sb-c"><div class="sb-i${voltou && !n ? ' ok' : ''}" aria-hidden="true">${voltou && !n ? '✓' : '!'}</div><h3>${tit}</h3><p>${txt}</p>${voltou ? '' : guardados}
+    ${!q && !caiu ? '<p class="sb-m">Confira a internet. Se continuar, toque em "Tentar de novo".</p>' : q && !voltou && !caiu ? '<p class="sb-m">Confira a internet. O sistema tenta de novo sozinho a cada poucos segundos.</p>' : ''}
+    ${bts ? `<div class="sb-b">${bts}</div>` : ''}</div>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
+/* com a tela travada, o teclado também não mexe no que está por baixo */
+document.addEventListener('keydown', e => { const el = document.getElementById('sem-banco'); if (el && !el.contains(e.target) && !document.getElementById('ns-ok')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener('click', e => { if (e.target.closest('[data-sb-tentar]')) { e.preventDefault(); e.stopImmediatePropagation(); enviarFila(); try { if (window.conferirBanco) window.conferirBanco(); } catch (x) { } toast('Tentando conectar de novo…'); } }, true);
+window.addEventListener('offline', () => { try { avisoNaoSalvo(); } catch (e) { } });
+window.addEventListener('online', () => { setTimeout(() => { try { enviarFila(); avisoNaoSalvo(); } catch (e) { } }, 500); });
 document.addEventListener('click', e => { if (e.target.closest('[data-sb-recarregar]')) { e.preventDefault(); try { gravarPendentes(); salvarNoAparelho(); } catch (x) { } location.reload(); } }, true);
 /* WhatsApp: só abre a mensagem quando o que foi feito já está gravado no banco (evita confirmar à cliente um horário que não foi salvo) */
 document.addEventListener('click', e => {
@@ -7335,8 +7371,14 @@ function avisoNaoSalvo() {
   if (caiu && typeof reconectarBanco === 'function') tentarReconectar();
   // ainda não terminou de carregar do banco: depois de alguns segundos, bloqueia a tela (o que fosse feito aqui não iria para o banco)
   if (!SYNC.pronto) { if (!SYNC.semBancoDesde) SYNC.semBancoDesde = agora; } else SYNC.semBancoDesde = 0;
-  bloqueioSemBanco(!SYNC.pronto && agora - SYNC.semBancoDesde > 8000 && typeof ACTOR !== 'undefined' && !!ACTOR && !document.getElementById('ns-ok'), caiu);   // só com o sistema aberto (não na tela de login) e some quando a janela de entrar está aberta
-  const mostra = caiu || (n > 0 && (SYNC.estado === 'erro' || agora - SYNC.pendDesde > 20000));
+  // caiu com o sistema aberto: trava na hora e fica travado até recarregar (tudo o que foi feito antes fica guardado no aparelho)
+  const qd = quedaDoBanco();
+  if (qd && !SYNC.queda) { SYNC.queda = { motivo: qd, desde: agora }; try { gravarPendentes(); salvarNoAparelho(); } catch (e) { } }
+  if (qd && SYNC.queda) SYNC.queda.motivo = qd;
+  if (SYNC.queda && !qd && n) enviarFila();   // voltou: manda o que estava guardado
+  const logado = typeof ACTOR !== 'undefined' && !!ACTOR;
+  bloqueioSemBanco(logado && !document.getElementById('ns-ok') && (!!SYNC.queda || (!SYNC.pronto && agora - SYNC.semBancoDesde > 8000)), caiu);   // só com o sistema aberto (não na tela de login) e some quando a janela de entrar está aberta
+  const mostra = !document.getElementById('sem-banco') && (caiu || (n > 0 && (SYNC.estado === 'erro' || agora - SYNC.pendDesde > 20000)));   // com a tela travada, a faixa vermelha sai (o aviso é a própria tela)
   let el = document.getElementById('nao-salvo');
   if (!mostra) { if (el) el.remove(); document.body.classList.remove('com-nao-salvo'); return; }
   if (!el) { el = document.createElement('div'); el.id = 'nao-salvo'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
@@ -7347,7 +7389,30 @@ function avisoNaoSalvo() {
     : `<span><b>Sem conexão com o banco.</b> ${qt} Não feche nem recarregue o app: o sistema está tentando de novo.</span><button type="button" data-ns-tentar>Tentar agora</button>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
-setInterval(() => { try { avisoNaoSalvo(); } catch (e) { } }, 2000);
+setInterval(() => { try { avisoNaoSalvo(); } catch (e) { } }, 1000);
+/* versão nova publicada: cada aparelho percebe sozinho (sem precisar fechar e abrir o app) e se atualiza
+   só quando é seguro: tudo já salvo no banco, nenhuma janela aberta e ninguém digitando */
+const VERSAO_APP = { atual: '', nova: '' };
+async function versaoPublicada() { try { const r = await fetch('/sw.js?v=' + Date.now(), { cache: 'no-store' }); const t = await r.text(); const m = /const VERSAO = '([0-9a-f]+)'/.exec(t); return m ? m[1] : ''; } catch (e) { return ''; } }
+async function conferirVersao() {
+  if (!sistemaPublicado() || document.hidden) return;
+  const v = await versaoPublicada(); if (!v) return;
+  if (!VERSAO_APP.atual) { VERSAO_APP.atual = v; return; }
+  if (v !== VERSAO_APP.atual) VERSAO_APP.nova = v;
+}
+function aplicarVersaoNova() {
+  if (!VERSAO_APP.nova || !sistemaPublicado() || document.hidden) return;
+  if (!SYNC.pronto || SYNC.queda || SYNC.estado !== 'aovivo') return;   // sem banco: a tela de queda cuida
+  if (contarPendentes()) { enviarFila(); return; }                       // primeiro salva tudo
+  if (document.querySelector('.ov') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return;   // espera fechar a janela / parar de digitar
+  try { gravarPendentes(); salvarNoAparelho(); } catch (e) { }
+  toast('Sistema atualizado. Recarregando…'); setTimeout(() => location.reload(), 800);
+  VERSAO_APP.nova = '';
+}
+setTimeout(conferirVersao, 3000);
+setInterval(conferirVersao, 90000);
+setInterval(() => { try { aplicarVersaoNova(); } catch (e) { } }, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) conferirVersao(); });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-ns-tentar],[data-ns-entrar]'); if (!t) return; e.preventDefault(); e.stopImmediatePropagation();
   if ('nsTentar' in t.dataset) { enviarFila(); if (typeof conferir === 'function') try { conferir(true); } catch (x) { } toast('Tentando salvar de novo…'); return; }
@@ -14092,25 +14157,29 @@ function criarBanco(sb) {
     if (buscando || document.hidden) return; buscando = true;
     try {
       if (forcar !== true) {
-        const { data } = await sb.from('docs').select('atualizado').order('atualizado', { ascending: false }).limit(1);
+        const { data, error } = await sb.from('docs').select('atualizado').order('atualizado', { ascending: false }).limit(1);
+        if (error) throw error;
+        PROD.semContatoDesde = 0; PROD.contatoOk = Date.now();
         const t = v => { const x = Date.parse(String(v || '').replace(' ', 'T').replace(/\+00$/, 'Z')); return isNaN(x) ? 0 : x; };
         const ult = t(data && data[0] && data[0].atualizado), visto = Math.max(0, ...Object.values(ultimo).map(t));
         if (!ult || (visto && ult <= visto)) return;
       }
       await recuperar();
-    } catch (e) { } finally { buscando = false; }
+      if (forcar === true) { PROD.semContatoDesde = 0; PROD.contatoOk = Date.now(); }
+    } catch (e) { if (!PROD.semContatoDesde) PROD.semContatoDesde = Date.now(); } finally { buscando = false; }
   };
+  window.conferirBanco = conferir;
   const assinar = () => {
     if (canal) { try { sb.removeChannel(canal); } catch (e) { } }
     canal = sb.channel('lagriff-docs').on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, p => { aoMudar(p.new); })
       .subscribe(st => {
         if (st === 'SUBSCRIBED') { PROD.canalOk = true; if (inscrito) conferir(true); inscrito = true; }
-        else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { PROD.canalOk = false; clearTimeout(refazT); refazT = setTimeout(assinar, 2000 + Math.random() * 2000); }
+        else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { PROD.canalOk = false; clearTimeout(refazT); refazT = setTimeout(assinar, 2000 + Math.random() * 2000); conferir(); }
       });
   };
   assinar();
   // conferência de segurança: a cada 8 s com o canal com problema, a cada 20 s com ele funcionando (só busca o que mudou)
-  setInterval(() => { if (!PROD.canalOk || Date.now() - (PROD.ultConf || 0) > 20000) { PROD.ultConf = Date.now(); conferir(); } }, 8000);
+  setInterval(() => { if (!PROD.canalOk || SYNC.queda || Date.now() - (PROD.ultConf || 0) > 20000) { PROD.ultConf = Date.now(); conferir(); } }, 4000);
   // voltando ao app depois de mais de 1 minuto fora: mostra "Atualizando…" até os dados novos chegarem (para ninguém agir em cima de informação velha)
   let escondidoEm = 0;
   const avisoAtualizando = on => { let el = document.getElementById('sync-at');
