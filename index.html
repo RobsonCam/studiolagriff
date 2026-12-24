@@ -2726,6 +2726,30 @@ function textoOcupacao(S, funcId, o) {
   if (o.tipo === 'exclusivo') return `${nome} já tem um serviço que ocupa a profissional sozinha nesse horário (${lista}).`;
   return `${nome} já está com ${o.cap} cliente${o.cap > 1 ? 's' : ''} ao mesmo tempo nesse horário (${lista}). O máximo dela é ${o.cap}.`;
 }
+/* outras clientes já marcadas com a profissional nesse intervalo, mesmo quando ainda cabe (profissional que atende mais de uma ao mesmo tempo): serve para avisar */
+function jaMarcadosNoHorario(S, funcId, data, ini, fim, ignorar = new Set(), grupo = null, clienteId = '') {
+  const i = toMin(ini), f = toMin(fim);
+  return S.agendamentos.filter(x => !ignorar.has(x.id) && x.funcId === funcId && x.data === data && !INATIVOS.includes(x.status) && !(grupo && x.grupo === grupo) && !(clienteId && x.clienteId === clienteId) && i < toMin(x.fim) && f > toMin(x.inicio));
+}
+function textoJaMarcados(S, funcId, lista) {
+  const f = S.funcionarios.find(x => x.id === funcId), nome = (f?.nome || 'A profissional').split(' ')[0], cap = capacidade(S, funcId);
+  return `${nome} já tem ${lista.map(x => `${S.clientes.find(k => k.id === x.clienteId)?.nome || 'cliente'} das ${x.inicio} às ${x.fim}`).join(', ')} nesse horário${cap > 1 ? ` (atende até ${cap} ao mesmo tempo)` : ''}.`;
+}
+/* situação de um horário para a lista de horários: '' livre · 'tem' já tem cliente, mas cabe · 'ocupado' não cabe.
+   servicos: [{servicoId, funcId}] em sequência a partir de h */
+function situacaoHorario(S, data, h, servicos, clienteId = '') {
+  let t = toMin(h), tem = false;
+  for (const x of servicos) {
+    const dur = S.servicos.find(v => v.id === x.servicoId)?.duracao || 60, ini = fromMin(t), fim = fromMin(t + dur);
+    if (!x.funcId) { t += dur; continue; }
+    if (ocupacao(S, x.funcId, data, ini, fim, new Set(), x.servicoId)) return 'ocupado';
+    if (jaMarcadosNoHorario(S, x.funcId, data, ini, fim, new Set(), null, clienteId).length) tem = true;
+    t += dur;
+  }
+  return tem ? 'tem' : '';
+}
+const rotuloHora = (h, sit) => sit === 'ocupado' ? `${h} · ocupado` : sit === 'tem' ? `${h} · já tem cliente` : h;
+const avisoJaTemHTML = msgs => msgs.length ? `<div class="note bad small" style="margin-bottom:8px"><b>Atenção: este horário já tem cliente marcada com a profissional.</b><br>${msgs.map(esc).join('<br>')}<br>Confira se é isso mesmo antes de marcar.</div>` : '';
 /* o horário pedido cabe? Cada serviço, em sequência, precisa de uma profissional livre que faça o serviço
    (a escolhida, se houver preferência). Devolve '' se cabe, ou a explicação. */
 function conferirHorarioPedido(S, itens, data, hora) {
@@ -10607,14 +10631,16 @@ function modalAgendamento(pref = {}) {
   const meus = new Set([...grupo.map(x => x.id), ...(ag ? [ag.id] : [])]);
   const conferir = () => {
     const el = q('#a-conf'), bt = q('#a-ok'); if (!el) return;
-    const dt = val('a-dt'), cli = ov.querySelector('#a-cl')?.value, msgs = [], avisos = [], libs = new Map();
+    const dt = val('a-dt'), cli = ov.querySelector('#a-cl')?.value, msgs = [], avisos = [], libs = new Map(), jaTem = [];
     itens.forEach((it, i) => { if (!it.funcId || !it.dur || !dt) return; const ini = fromMin(itens._st[i]), fim = fromMin(itens._fim[i]);
       const o = ocupacao(DB, it.funcId, dt, ini, fim, meus, it.servicoId);
+      if (!o) { const jm = jaMarcadosNoHorario(DB, it.funcId, dt, ini, fim, meus, null, cli && cli !== '__novo' ? cli : ''); if (jm.length) jaTem.push(textoJaMarcados(DB, it.funcId, jm)); }
       if (o) { msgs.push(esc(textoOcupacao(DB, it.funcId, o))); if (o.tipo === 'bloqueio' && podeBloquearPara(DB, ACTOR, it.funcId)) libs.set(it.funcId + '|' + ini + '|' + fim, { funcId: it.funcId, ini, fim, bl: o }); }
       if (cli && cli !== '__novo') DB.agendamentos.filter(y => !meus.has(y.id) && y.clienteId === cli && y.data === dt && !INATIVOS.includes(y.status) && toMin(ini) < toMin(y.fim) && toMin(fim) > toMin(y.inicio)).forEach(x => {
         if (x.funcId === it.funcId && x.servicoId === it.servicoId) msgs.push(`${esc(CL(cli)?.nome || 'A cliente')} já tem este mesmo serviço das ${x.inicio} às ${x.fim} com ${esc(first(x.funcId))} (lançamento repetido).`);
         else avisos.push(`${esc(CL(cli)?.nome || 'A cliente')} também tem ${esc(SV(x.servicoId)?.nome || 'serviço')} das ${x.inicio} às ${x.fim} com ${esc(first(x.funcId))}: os serviços vão acontecer ao mesmo tempo.`); }); });
-    const uni = [...new Set(msgs)], avs = [...new Set(avisos)];
+    const uni = [...new Set(msgs)], jt = [...new Set(jaTem)], avs = [...new Set([...jt.map(esc), ...avisos])];
+    ov._jaTem = uni.length ? [] : jt;
     el.hidden = !uni.length && !avs.length;
     el.className = `note ${uni.length ? 'bad' : ''} small`;
     el.innerHTML = (uni.length ? `<b>Horário ocupado: não é possível agendar por cima.</b><br>${uni.join('<br>')}<br>${libs.size ? 'A profissional mudou de ideia? Desbloqueie o horário:' : 'Escolha outro horário ou outra profissional.'}
@@ -10653,7 +10679,8 @@ function modalAgendamento(pref = {}) {
           + rvLinha('Situação', esc(AG_STATUS[val('a-st')] || val('a-st'))) + rvLinha('Canal', esc(CANAIS[val('a-cn')] || val('a-cn')))
           + (val('a-ob') ? rvLinha('Observação', esc(val('a-ob'))) : '') + (vf ? `<div class="rv-t"><span>Valor previsto</span><span>${brl(tot)}</span></div>` : '');
       } catch (e) { toast(e.message, 'bad'); return; }
-      revisar({ titulo: ped ? 'Revise o agendamento do pedido' : ag ? 'Revise a alteração do agendamento' : 'Revise o agendamento', html: resumo, label: ag ? 'Salvar agendamento' : 'Confirmar agendamento', onOk: gravar });
+      conferir(); const jt = ov._jaTem || [];
+      revisar({ titulo: ped ? 'Revise o agendamento do pedido' : ag ? 'Revise a alteração do agendamento' : 'Revise o agendamento', html: avisoJaTemHTML(jt) + resumo, label: jt.length ? 'Sim, marcar' : ag ? 'Salvar agendamento' : 'Confirmar agendamento', onOk: gravar });
     };
     const gravar = () => run(() => {
     const clienteId = lerCliente(ov, 'a'); calcHor();
@@ -12403,6 +12430,7 @@ function modalVenderPacote(pacoteId = '', clienteId = '', opts = {}) {
      sem CPF no cadastro, o CPF é pedido e fica salvo na cliente. */
   const cv = { convenioId: '', autorizacao: '', nParcelas: 1, cpf: '' };
   const cliPv = () => trAt ? trAt.clienteId : (q('#pv-cl')?.value || '');
+  const cliPvSug = () => { const c = cliPv(); return c && c !== '__novo' ? c : ''; };
   const convsPv = () => { const id = cliPv(); return id && id !== '__novo' ? conveniosDaCliente(DB, id) : []; };
   const ehConv = () => q('#pv-fp').value === 'convenio';
   const precisaCpfPv = () => ehConv() && !!cliPv() && cliPv() !== '__novo' && !clienteTemCpf(CL(cliPv()));
@@ -12442,12 +12470,15 @@ function modalVenderPacote(pacoteId = '', clienteId = '', opts = {}) {
     // horário sugerido: o primeiro livre a partir das 10h (ou logo depois da sessão anterior do mesmo dia)
     const livre = (d, svId, aPartir = '10:00') => { const dur = SV(svId)?.duracao || 60, func = SV(svId)?.funcs.includes(fsel.value) ? fsel.value : SV(svId)?.funcs[0];
       const ok = h => toMin(h) + dur <= 20 * 60 && !ocupacao(DB, func, d, h, fromMin(toMin(h) + dur), new Set(), svId);
-      return [aPartir, ...FA_HORAS.filter(h => h > aPartir)].find(ok) || FA_HORAS.find(ok) || ''; };
+      const vazio = h => ok(h) && !jaMarcadosNoHorario(DB, func, d, h, fromMin(toMin(h) + dur), new Set(), null, cliPvSug()).length;   // de preferência sem ninguém
+      const ordem = [aPartir, ...FA_HORAS.filter(h => h > aPartir)];
+      return ordem.find(vazio) || FA_HORAS.find(vazio) || ordem.find(ok) || FA_HORAS.find(ok) || ''; };
+    const funcDe = svId => SV(svId)?.funcs.includes(fsel.value) ? fsel.value : '';
     const semProf = !fsel.value;   // sem profissional: as datas ficam em branco para marcar depois
     ses = Array.from({ length: n }, (_, i) => ses[i] && !ses[i].auto ? ses[i] : { data: i === 0 && opts.primeira ? opts.primeira.data : semProf ? '' : sug[i], inicio: i === 0 && opts.primeira ? opts.primeira.inicio : '', servicoId: fila[i], auto: true });
     ses.forEach((x, i) => { if (!x.servicoId) x.servicoId = fila[i]; if (x.auto && x.data && !(i === 0 && opts.primeira)) { const ant = ses.slice(0, i).reverse().find(y => y.data === x.data && y.inicio); x.inicio = livre(x.data, x.servicoId, ant ? fromMin(toMin(ant.inicio) + (SV(ant.servicoId)?.duracao || 60)) : '10:00'); } });
     const opSv = misto() ? pc.itens.map(i => [i.servicoId, SV(i.servicoId)?.nome || '']) : null;
-    q('#pv-ses').innerHTML = ses.map((x, i) => `<div class="pv-s ${misto() ? 'pv-s5' : ''}"><span class="pv-n">${i + 1 + conv.length}</span>${opSv ? `<select data-sv="${i}" aria-label="Serviço da sessão ${i + 1 + conv.length}">${opt(opSv, x.servicoId)}</select>` : ''}<input type="date" data-sd="${i}" value="${x.data}" aria-label="Data da sessão ${i + 1 + conv.length}"><select data-sh="${i}" aria-label="Horário da sessão ${i + 1 + conv.length}"><option value="">Sem horário</option>${opt(horasCom(x.inicio).map(h => [h, h]), x.inicio)}</select><button class="btn sm ghost" type="button" data-sx="${i}" aria-label="Deixar sessão ${i + 1 + conv.length} para depois">Depois</button></div>`).join('') || '<div class="muted small">Todas as sessões já estão marcadas.</div>';
+    q('#pv-ses').innerHTML = ses.map((x, i) => `<div class="pv-s ${misto() ? 'pv-s5' : ''}"><span class="pv-n">${i + 1 + conv.length}</span>${opSv ? `<select data-sv="${i}" aria-label="Serviço da sessão ${i + 1 + conv.length}">${opt(opSv, x.servicoId)}</select>` : ''}<input type="date" data-sd="${i}" value="${x.data}" aria-label="Data da sessão ${i + 1 + conv.length}"><select data-sh="${i}" aria-label="Horário da sessão ${i + 1 + conv.length}"><option value="">Sem horário</option>${opt(horasCom(x.inicio).map(h => [h, x.data && funcDe(x.servicoId) ? rotuloHora(h, situacaoHorario(DB, x.data, h, [{ servicoId: x.servicoId, funcId: funcDe(x.servicoId) }], cliPvSug())) : h]), x.inicio)}</select><button class="btn sm ghost" type="button" data-sx="${i}" aria-label="Deixar sessão ${i + 1 + conv.length} para depois">Depois</button></div>`).join('') || '<div class="muted small">Todas as sessões já estão marcadas.</div>';
     q('#pv-ses').querySelectorAll('[data-sv]').forEach(el => el.onchange = () => { const x = ses[+el.dataset.sv]; x.servicoId = el.value; x.auto = false; resumo(); });
     q('#pv-ses').querySelectorAll('[data-sd]').forEach(el => el.onchange = () => { const i = +el.dataset.sd, x = ses[i]; x.data = el.value; x.auto = false;
       if (el.value) { const ant = ses.slice(0, i).reverse().find(y => y.data === el.value && y.inicio); x.inicio = livre(el.value, x.servicoId, ant ? fromMin(toMin(ant.inicio) + (SV(ant.servicoId)?.duracao || 60)) : x.inicio || '10:00'); } desenhar(); });
@@ -12482,7 +12513,11 @@ function modalVenderPacote(pacoteId = '', clienteId = '', opts = {}) {
       }
       const pagTxt = ehConv() ? `${(n => /^conv[eê]nio/i.test(n) ? '' : 'Convênio ')(CV(cv.convenioId)?.nome || '')}${esc(CV(cv.convenioId)?.nome || '')}${cv.nParcelas > 1 ? ` (${cv.nParcelas}x)` : ''} · aguarda acerto do convênio · ${dBR(q('#pv-d').value)}${precisaCpfPv() ? ` · CPF ${esc(cv.cpf)} será salvo no cadastro` : ''}`
         : `${FORMAS[q('#pv-fp').value]} · ${q('#pv-st').value === 'pendente' ? 'pendente' : 'recebido'} · ${dBR(q('#pv-d').value)}`;
-      resumoHtml = rvLinha('Cliente', nomeCli) + rvLinha('Pacote', `${esc(pc.nome)} · ${esc(composicaoTxt(pc))}`)
+      const jtPv = [...new Set(marcadas.flatMap(x => { const dur = SV(x.servicoId)?.duracao || 60, fim = fromMin(toMin(x.inicio) + dur);
+        if (ocupacao(DB, fid, x.data, x.inicio, fim, new Set(), x.servicoId)) return [];
+        const jm = jaMarcadosNoHorario(DB, fid, x.data, x.inicio, fim, new Set(), null, cliPvSug()); return jm.length ? [`${dBR(x.data).slice(0, 5)} às ${x.inicio}: ${textoJaMarcados(DB, fid, jm)}`] : []; }))];
+      ov._jaTemPv = jtPv;
+      resumoHtml = avisoJaTemHTML(jtPv) + rvLinha('Cliente', nomeCli) + rvLinha('Pacote', `${esc(pc.nome)} · ${esc(composicaoTxt(pc))}`)
         + rvLinha('Valor cobrado', `<b>${brl(v)}</b>`) + rvLinha('Pagamento', pagTxt)
         + rvLinha('Comissão', modoCm() === 'venda' ? `agora, para <b>${esc(fn(fid))}</b>` : 'depois, para quem fizer cada sessão')
         + rvLinha('Profissional das sessões', fid ? `<b>${esc(fn(fid))}</b>` : '<span class="muted">sem preferência (escolher ao agendar)</span>')
@@ -12490,7 +12525,7 @@ function modalVenderPacote(pacoteId = '', clienteId = '', opts = {}) {
         + marcadas.map(x => `<div class="rv-s"><b>${dBR(x.data)} ${x.inicio} · ${esc(SV(x.servicoId)?.nome || '—')}</b><small>vai para a agenda com <b>${esc(fn(fid))}</b></small></div>`).join('')
         + rvLinha('Sessões para marcar depois', String(pc.sessoes - marcadas.length - conv.length));
     } catch (e) { toast(e.message, 'bad'); return; }
-    revisar({ titulo: trAt ? 'Revise a troca por pacote' : 'Revise a venda do pacote', html: resumoHtml, label: 'Confirmar venda', onOk: gravarVenda });
+    revisar({ titulo: trAt ? 'Revise a troca por pacote' : 'Revise a venda do pacote', html: resumoHtml, label: (ov._jaTemPv || []).length ? 'Sim, vender' : 'Confirmar venda', onOk: gravarVenda });
   };
   const gravarVenda = () => { const r = run(() => { const cid = lerCliente(ov, 'pv'), v = toCents(q('#pv-v').value) || 0;
       const parc = ehConv() ? { forma: 'convenio', valor: v, convenioId: cv.convenioId, autorizacao: cv.autorizacao, nParcelas: cv.nParcelas || 1, status: 'registrado' } : { forma: q('#pv-fp').value, valor: v, status: q('#pv-st').value };
@@ -12671,16 +12706,25 @@ function modalSessaoPacote(vendaId, dataPref) {
   const sug = dataPref || (ult ? addDays(ult.data, 7) : addDays(TODAY, 1)), comSaldo = st.itens.filter(i => i.livres > 0);
   const ov = openModal(v.tipo === 'credito' ? 'Agendar pelo saldo' : 'Marcar sessão do pacote', `<div class="note small"><b>${esc(CL(v.clienteId)?.nome)}</b> · ${esc(v.nome)} · ${st.usadas + st.marcadas} de ${v.sessoes} sessões usadas ou marcadas${v.validoAte ? ` · vale até ${dBR(v.validoAte)}` : ''}</div>
     ${misto ? `<div><div class="sec" style="margin:0 0 6px">Qual serviço do pacote?</div><div class="pk-esc">${comSaldo.map((i, k) => `<label class="chk"><input type="checkbox" data-ps-sv="${i.servicoId}" ${k === 0 ? 'checked' : ''}> <span>${esc(SV(i.servicoId)?.nome || '')} <small class="muted">· resta(m) ${i.livres}</small></span></label>`).join('')}</div><div class="muted small" style="margin-top:4px">Marque mais de um para fazer no mesmo dia (ex.: a mão e o pé): ficam um depois do outro.</div></div>` : ''}
-    <div class="form"><label class="f">Dia<input type="date" id="ps-d" value="${sug < TODAY ? TODAY : sug}"${v.validoAte ? ` max="${v.validoAte}"` : ''}></label><label class="f">Horário<select id="ps-h">${opt(horasCom(ult?.inicio).map(h => [h, h]), ult?.inicio || '10:00')}</select></label>
+    <div class="form"><label class="f">Dia<input type="date" id="ps-d" value="${sug < TODAY ? TODAY : sug}"${v.validoAte ? ` max="${v.validoAte}"` : ''}></label><label class="f">Horário<select id="ps-h">${opt(horasCom(ult?.inicio).map(h => [h, h]), ult?.inicio || '10:00')}</select><small class="muted" id="ps-hl">Cada horário mostra se a profissional já tem cliente.</small></label>
     <label class="f full">Profissional<select id="ps-f">${fs.some(f => f.id === v.funcId) ? '' : '<option value="" selected>Escolha quem vai fazer…</option>'}${opt(fs.map(f => [f.id, f.nome]), fs.some(f => f.id === v.funcId) ? v.funcId : '')}</select></label></div>`,
     `<button class="btn" data-close>Cancelar</button><button class="btn pri" id="ps-ok">Marcar na agenda</button>`);
+  // horários: mostra quais já têm cliente ou estão ocupados para a profissional escolhida, nos serviços marcados
+  const servSel = () => { const ids = misto ? [...ov.querySelectorAll('[data-ps-sv]:checked')].map(x => x.dataset.psSv) : [v.servicoId]; return ids.map(servicoId => ({ servicoId, funcId: val('ps-f') })); };
+  const marcarHoras = () => { const sel = ov.querySelector('#ps-h'), d = val('ps-d'), svs = servSel(); if (!sel) return;
+    [...sel.options].forEach(o => { const sit = d && svs.length && svs[0].funcId ? situacaoHorario(DB, d, o.value, svs, v.clienteId) : ''; o.textContent = rotuloHora(o.value, sit); }); };
+  ['ps-d', 'ps-f'].forEach(id => ov.querySelector('#' + id)?.addEventListener('change', marcarHoras));
+  ov.querySelectorAll('[data-ps-sv]').forEach(x => x.addEventListener('change', marcarHoras));
+  marcarHoras();
   ov.querySelector('#ps-ok').onclick = () => {
     const ids = [...ov.querySelectorAll('[data-ps-sv]:checked')].map(x => x.dataset.psSv);
     if (misto && !ids.length) return toast('Marque qual serviço do pacote.', 'bad');
     if (!val('ps-f')) return toast('Escolha a profissional que vai fazer a sessão.', 'bad');
     if (!val('ps-d')) return toast('Escolha o dia.', 'bad');
-    revisar({ titulo: 'Revise a sessão do pacote', label: 'Marcar na agenda', onOk: gravarSessaoAg,
-      html: rvLinha('Cliente', esc(CL(v.clienteId)?.nome)) + rvLinha('Pacote', `${esc(v.nome)} · ${esc(v.codigo)}`) + rvLinha('Data e hora', `${dBR(val('ps-d'))} (${diaSemana(val('ps-d'))}) às ${esc(val('ps-h'))}`)
+    const jtPs = []; { let t = toMin(val('ps-h')); servSel().forEach(x => { const dur = SV(x.servicoId)?.duracao || 60, ini = fromMin(t), fim = fromMin(t + dur); t += dur;
+      if (!ocupacao(DB, x.funcId, val('ps-d'), ini, fim, new Set(), x.servicoId)) { const jm = jaMarcadosNoHorario(DB, x.funcId, val('ps-d'), ini, fim, new Set(), null, v.clienteId); if (jm.length) jtPs.push(textoJaMarcados(DB, x.funcId, jm)); } }); }
+    revisar({ titulo: 'Revise a sessão do pacote', label: jtPs.length ? 'Sim, marcar' : 'Marcar na agenda', onOk: gravarSessaoAg,
+      html: avisoJaTemHTML(jtPs) + rvLinha('Cliente', esc(CL(v.clienteId)?.nome)) + rvLinha('Pacote', `${esc(v.nome)} · ${esc(v.codigo)}`) + rvLinha('Data e hora', `${dBR(val('ps-d'))} (${diaSemana(val('ps-d'))}) às ${esc(val('ps-h'))}`)
         + (misto ? ids : [v.servicoId]).map(id => `<div class="rv-s"><b>${esc(SV(id)?.nome || '—')}</b><small>com <b>${esc(fn(val('ps-f')))}</b></small></div>`).join('')
         + rvLinha('Sessões usadas ou marcadas depois', `${st.usadas + st.marcadas + (misto ? ids.length : 1)} de ${v.sessoes}`) });
   };
