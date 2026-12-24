@@ -706,6 +706,13 @@ html:root[data-modo="pb"] .demo{background:var(--sunk);color:var(--ink)}
 #bell-n{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;font-size:12.5px;font-weight:900;display:grid;place-items:center;color:#fff;background:var(--warn);border:2px solid var(--bg)}
 #bell-n.r{background:var(--bad);animation:ring 1.8s ease-in-out infinite}
 .astrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin:-8px 0 18px}
+.al-mais{display:none}
+@media (max-width:720px){
+  .astrip{display:flex;flex-direction:column;gap:8px}
+  .astrip .al-top{order:-1}
+  .astrip:not(.aberta) > .al:not(.al-top){display:none}
+  .al-mais{display:block;align-self:center;background:none;border:0;color:var(--muted);font:700 13px/1 inherit;padding:4px 10px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+}
 .al{display:flex;align-items:center;gap:12px;text-align:left;padding:11px 14px;border-radius:14px;border:1px solid;cursor:pointer;min-width:0;color:var(--ink);position:relative}
 .al>span{display:flex;flex-direction:column;min-width:0;flex:1}
 .al>span>span{font-size:14px;color:var(--muted)}
@@ -9523,12 +9530,20 @@ let SAVE_T = null, LOCAL_CHEIO = false;
    Se depois de gravar não sobrar folga, a cópia sai (o sistema abre pelo banco) e o login continua gravado. */
 function folgaNoAparelho() { const t = '__lagriff_folga'; try { localStorage.setItem(t, 'x'.repeat(200000)); localStorage.removeItem(t); } catch (e) { try { localStorage.removeItem(t); } catch (e2) { } throw e; } }
 function liberarEspacoLogin() { try { localStorage.removeItem(KEY); LOCAL_CHEIO = true; } catch (e) { } }
+/* cópia que fica no aparelho (para abrir na hora): com o banco ao vivo, o histórico de auditoria fica só com as
+   ações mais recentes; o histórico completo continua no banco e chega ao conectar. Assim a cópia cabe no limite do navegador. */
+const AUD_NO_APARELHO = 400;
+function copiaParaAparelho() {
+  if (!SYNC.pronto || !Array.isArray(DB.auditoria) || DB.auditoria.length <= AUD_NO_APARELHO) return JSON.stringify(DB);
+  const aud = DB.auditoria; DB.auditoria = aud.slice(0, AUD_NO_APARELHO);
+  try { return JSON.stringify(DB); } finally { DB.auditoria = aud; }
+}
 function salvarNoAparelho() {
   SAVE_T = null;
   // com o banco compartilhado ao vivo, a cópia no aparelho é só para abrir mais rápido;
   // se ela não coube uma vez (limite do navegador), não insiste: evita travadas à toa
   if (LOCAL_CHEIO && SYNC.estado === 'aovivo') return;
-  try { localStorage.setItem(KEY, JSON.stringify(DB)); folgaNoAparelho(); GUARDA_OK = true; LOCAL_CHEIO = false; }
+  try { localStorage.setItem(KEY, copiaParaAparelho()); folgaNoAparelho(); GUARDA_OK = true; LOCAL_CHEIO = false; }
   catch (e) { GUARDA_OK = false; LOCAL_CHEIO = true; try { localStorage.removeItem(KEY); } catch (e2) { } }
   const w = document.querySelector('.warn-store'); if (w) w.hidden = GUARDA_OK || SYNC.estado === 'aovivo';
 }
@@ -9893,6 +9908,7 @@ function chime(urgente) {
     g.gain.setValueAtTime(0, t + i * .18); g.gain.linearRampToValueAtTime(.12, t + i * .18 + .02); g.gain.exponentialRampToValueAtTime(.001, t + i * .18 + .5); o.connect(g).connect(AUDIO.destination); o.start(t + i * .18); o.stop(t + i * .18 + .55); }); } catch (e) { }
 }
 document.addEventListener('pointerdown', () => { if (!AUDIO) { try { AUDIO = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { } } else if (AUDIO.state === 'suspended') AUDIO.resume(); }, { capture: true });
+document.addEventListener('click', e => { if (e.target.closest('[data-al-mais]')) { e.preventDefault(); UI.alAberto = !UI.alAberto; atualizarAlertas(false); } });
 function atualizarAlertas(avisar = true) {
   if (!ACTOR) return;
   ALERTAS = alertasAgenda(DB, ACTOR); ALMAP = new Map([...ALERTAS.fechar, ...ALERTAS.proximos].map(x => [x.id, x]));
@@ -9905,7 +9921,7 @@ function atualizarAlertas(avisar = true) {
   const { proximos, fechar, remarcar, pedidos, retornos } = ALERTAS, total = ALERTAS.total + remarcar.length + confLink.length + pedidos.length + retornos.length;
   const quandoR = x => x.data === TODAY ? 'hoje' : x.data === addDays(TODAY, 1) ? 'amanhã' : dBR(x.data).slice(0, 5);
   const st = document.getElementById('alert-strip');
-  if (st) st.innerHTML = total ? `<div class="astrip">
+  if (st) st.innerHTML = total ? `<div class="astrip${UI.alAberto ? ' aberta' : ''}">
       ${remarcar.length ? `<button class="al al-r" data-alertas>${icon('agenda')}<span><b>${remarcar.length} ${remarcar.length > 1 ? 'pedidos de reagendamento' : 'pedido de reagendamento'}</b><span class="ell">${cliNome(remarcar[0].clienteId, 'mini')} · ${quandoR(remarcar[0])} ${remarcar[0].inicio} · ${esc(SV(remarcar[0].servicoId)?.nome || '')}</span></span><em>Reagendar</em></button>` : ''}
       ${confLink.length ? `<button class="al al-a" data-ir-acomp="acomp">${icon('check')}<span><b>${confLink.length} ${confLink.length > 1 ? 'clientes confirmaram pelo link' : 'cliente confirmou pelo link'}</b><span class="ell">${cliNome(confLink[0].clienteId, 'mini')} · ${quandoR(confLink[0])} ${confLink[0].inicio} · confirmou ${esc(confLink[0].respLink.quando.split(', ')[1] || '')}</span></span><em>Ver</em></button>` : ''}
       ${retornos.length ? `<button class="al al-a" data-ir-trat>${icon('relogio')}<span><b>${retornos.length} ${retornos.length > 1 ? 'retornos de tratamento para marcar' : 'retorno de tratamento para marcar'}</b><span class="ell">${cliNome(retornos[0].t.clienteId, 'mini')} · ${retornos[0].st.proxima.n}ª sessão · ${diasTxt(retornos[0].st.proxima.dias)}</span></span><em>Ver</em></button>` : ''}
@@ -9913,6 +9929,10 @@ function atualizarAlertas(avisar = true) {
       ${fechar.length ? `<button class="al al-r" data-alertas><span class="pulse"></span>${icon('relogio')}<span><b>${fechar.length} ${fechar.length > 1 ? 'serviços aguardando fechamento' : 'serviço aguardando fechamento'}</b><span class="ell">${cliNome(fechar[0].ag.clienteId, 'mini')} · ${fechar[0].ag.data === TODAY ? fechar[0].ag.inicio : dBR(fechar[0].ag.data).slice(0, 5) + ' ' + fechar[0].ag.inicio} · ${motivoTxt(fechar[0]).toLowerCase()}</span></span><em>Fechar</em></button>` : ''}
       ${proximos.length ? `<button class="al al-a" data-alertas>${icon('sino')}<span><b>Em ${tempoTxt(proximos[0].falta)}: ${proximos[0].ag.inicio} · ${cliNome(proximos[0].ag.clienteId, 'mini')}</b><span class="ell">${esc(SV(proximos[0].ag.servicoId)?.nome)} com ${esc(first(proximos[0].ag.funcId))}${proximos.length > 1 ? ` · mais ${proximos.length - 1} na próxima hora` : ''}</span></span><em>Ver</em></button>` : ''}
     </div>` : '';
+  if (st) { const als = [...st.querySelectorAll('.astrip > .al')], top = als.find(b => b.classList.contains('al-r')) || als[0];
+    if (top) top.classList.add('al-top');
+    if (als.length > 1) { const b = document.createElement('button'); b.type = 'button'; b.className = 'al-mais'; b.dataset.alMais = '1';
+      b.textContent = UI.alAberto ? 'Mostrar menos avisos' : `+ ${als.length - 1} ${als.length > 2 ? 'outros avisos' : 'outro aviso'}`; st.querySelector('.astrip').appendChild(b); } }
   const bn = document.getElementById('bell-n'); if (bn) { bn.hidden = !total; bn.textContent = total; bn.className = fechar.length || remarcar.length ? 'r' : 'a'; }
   try { document.title = (total ? `(${total}) ` : '') + 'Studio La Griff Gestão'; } catch (e) { }
   // avisos novos: uma vez por agendamento e tipo
