@@ -7330,14 +7330,14 @@ const enviarFila = () => {
 };
 function tentarReconectar() {
   if (RECON && Date.now() - RECON < 30000) return; RECON = Date.now();
-  reconectarBanco().then(ok => { if (ok) { RECON = 0; syncEstado('aovivo'); enviarFila(); } else avisoNaoSalvo(); }).catch(() => { });
+  reconectarBanco().then(ok => { if (ok) { RECON = 0; if (!SYNC.db || !SYNC.pronto) { if (!SYNC.iniciando) iniciarSync(); return; } syncEstado('aovivo'); enviarFila(); } else avisoNaoSalvo(); }).catch(() => { });
 }
 /* a conexão com o banco caiu com o sistema aberto: guarda no aparelho tudo o que foi feito antes da queda e trava a tela
    até a conexão voltar; quando voltar, envia o que estava guardado e pede para recarregar o sistema */
 function quedaDoBanco() {
   if (!SYNC.pronto) return '';
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'internet';
-  if (SYNC.estado === 'sessao' || SYNC.estado === 'local') return 'sessao';
+  if (SYNC.estado === 'sessao' || (SYNC.estado === 'local' && SYNC.jaConectou)) return 'sessao';
   if (SYNC.estado === 'erro') return 'banco';
   if (typeof PROD !== 'undefined' && PROD && PROD.semContatoDesde && Date.now() - PROD.semContatoDesde > 6000) return 'banco';
   if (contarPendentes() && SYNC.pendDesde && Date.now() - SYNC.pendDesde > 15000) return 'banco';   // gravação presa: não confia mais
@@ -7391,8 +7391,10 @@ function avisoNaoSalvo() {
   if (!sistemaPublicado()) return;
   const n = contarPendentes(), agora = Date.now();
   if (n && !SYNC.pendDesde) SYNC.pendDesde = agora; if (!n) SYNC.pendDesde = 0;
-  const caiu = SYNC.estado === 'sessao' || SYNC.estado === 'local';
+  const caiu = SYNC.estado === 'sessao' || (SYNC.estado === 'local' && !!SYNC.jaConectou);
   if (caiu && typeof reconectarBanco === 'function') tentarReconectar();
+  // vigia da abertura: o sistema está aberto, mas a conexão com o banco não começou (ou parou no meio): começa de novo
+  if (typeof ACTOR !== 'undefined' && ACTOR && !SYNC.pronto && !SYNC.iniciando && !caiu && !SYNC.db && agora - (SYNC.ultInicio || 0) > 6000 && typeof window.claude === 'object' && window.claude) { SYNC.ultInicio = agora; iniciarSync(); }
   // ainda não terminou de carregar do banco: depois de alguns segundos, bloqueia a tela (o que fosse feito aqui não iria para o banco)
   if (!SYNC.pronto) { if (!SYNC.semBancoDesde) SYNC.semBancoDesde = agora; } else SYNC.semBancoDesde = 0;
   // caiu com o sistema aberto: trava na hora e fica travado até recarregar (tudo o que foi feito antes fica guardado no aparelho)
@@ -7673,14 +7675,18 @@ function assinarTudo(cols) {
 }
 async function iniciarSync() {
   if (!window.claude || typeof window.claude.use !== 'function') return;
+  if (SYNC.iniciando) return; SYNC.iniciando = true; SYNC.ultInicio = Date.now();
+  try { await iniciarSyncPasso(); } finally { SYNC.iniciando = false; }
+}
+async function iniciarSyncPasso() {
   syncEstado('conectando');
   let db = null, user = null;
   try { [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) { }
   if (!db) { syncEstado('local'); return; }
-  SYNC.db = db;
+  SYNC.db = db; SYNC.jaConectou = true;
   let meta;
   try { meta = await db.doc('meta/estado').get(); }
-  catch (e) { try { await new Promise(r => setTimeout(r, 1500)); meta = await db.doc('meta/estado').get(); } catch (e2) { syncEstado('erro'); return; } }
+  catch (e) { try { await new Promise(r => setTimeout(r, 1500)); meta = await db.doc('meta/estado').get(); } catch (e2) { syncEstado('erro'); setTimeout(() => { if (!SYNC.pronto) iniciarSync(); }, 5000); return; } }
   const cols = syncCols();
   if (!meta.exists) {
     const dono = user ? !!(await user.isOwner()) : false;
