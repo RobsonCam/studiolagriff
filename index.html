@@ -7360,7 +7360,10 @@ function bloqueioSemBanco(mostra, caiu) {
   const n = contarPendentes(), q = SYNC.queda, motivo = q && q.motivo, voltou = q && !quedaDoBanco() && !caiu;
   const guardados = n ? `<p class="sb-g">${n} ${n > 1 ? 'alterações feitas antes da queda estão guardadas' : 'alteração feita antes da queda está guardada'} neste aparelho e ${n > 1 ? 'vão' : 'vai'} para o banco assim que a conexão voltar. <b>Não feche o sistema.</b></p>` : '';
   let tit, txt, bts;
-  if (!q) {   // ainda não tinha carregado do banco
+  const baixando = !q && !caiu && SYNC.carga && SYNC.carga.feitos < SYNC.carga.total && Date.now() - SYNC.carga.ult < 30000 && navigator.onLine !== false;
+  if (baixando) {
+    tit = 'Carregando os dados do estúdio…'; txt = `Baixando as informações do banco (${SYNC.carga.feitos} de ${SYNC.carga.total}). Com internet lenta isso pode levar alguns segundos: aguarde, a tela libera sozinha.`; bts = '';
+  } else if (!q) {   // ainda não tinha carregado do banco
     tit = caiu ? 'Seu acesso ao banco caiu' : 'Sem conexão com o banco de dados';
     txt = `${caiu ? 'Entre de novo para continuar.' : 'O sistema não conseguiu carregar os dados do banco neste aparelho.'} <b>Enquanto isso não dá para agendar nem registrar</b>: o que fosse feito agora ficaria só neste aparelho e poderia se perder.`;
     bts = caiu ? '<button type="button" class="btn pri" data-ns-entrar>Entrar de novo</button>' : '<button type="button" class="btn pri" data-sb-recarregar>Tentar de novo</button>';
@@ -7374,8 +7377,8 @@ function bloqueioSemBanco(mostra, caiu) {
     txt = `${caiu ? 'Entre de novo para continuar.' : 'O sistema parou de se comunicar com o banco.'} <b>A tela fica travada até a conexão voltar</b>, para nada se perder.`;
     bts = caiu ? '<button type="button" class="btn pri" data-ns-entrar>Entrar de novo</button>' : '<button type="button" class="btn pri" data-sb-tentar>Tentar de novo</button>';
   }
-  const html = `<div class="sb-c"><div class="sb-i${voltou && !n ? ' ok' : ''}" aria-hidden="true">${voltou && !n ? '✓' : '!'}</div><h3>${tit}</h3><p>${txt}</p>${voltou ? '' : guardados}
-    ${!q && !caiu ? '<p class="sb-m">Confira a internet. Se continuar, toque em "Tentar de novo".</p>' : q && !voltou && !caiu ? '<p class="sb-m">Confira a internet. O sistema tenta de novo sozinho a cada poucos segundos.</p>' : ''}
+  const html = `<div class="sb-c"><div class="sb-i${(voltou && !n) || baixando ? ' ok' : ''}" aria-hidden="true">${voltou && !n ? '✓' : baixando ? '⟳' : '!'}</div><h3>${tit}</h3><p>${txt}</p>${voltou ? '' : guardados}
+    ${!q && !caiu && !baixando ? '<p class="sb-m">Confira a internet. Se continuar, toque em "Tentar de novo".</p>' : q && !voltou && !caiu ? '<p class="sb-m">Confira a internet. O sistema tenta de novo sozinho a cada poucos segundos.</p>' : ''}
     ${bts ? `<div class="sb-b">${bts}</div>` : ''}</div>`;
   if (el.dataset.h !== html) { el.innerHTML = html; el.dataset.h = html; }
 }
@@ -7631,7 +7634,10 @@ function assinarTudo(cols) {
   SYNC.subs.forEach(u => { try { u(); } catch (e) { } }); SYNC.subs = [];
   const pend = new Set(cols), iniciais = {};
   let carregado = false;
+  const geracao = SYNC.cargaGer = (SYNC.cargaGer || 0) + 1;   // só a carga mais recente vale
+  SYNC.carga = { total: cols.length, feitos: 0, ult: Date.now() };
   const terminar = () => {
+    if (geracao !== SYNC.cargaGer) return;
     const users = (iniciais.users || []).reduce((n, [, d]) => n + Object.values(d || {}).filter(v => v).length, 0);
     if (!users) { syncEstado('erro'); setTimeout(() => assinarTudo(cols), 8000); return; }   // carga incompleta: não troca os dados
     // primeira carga completa: o banco compartilhado passa a ser a fonte dos dados
@@ -7660,7 +7666,7 @@ function assinarTudo(cols) {
     const u = SYNC.db.collection(c).onSnapshot(snap => {
       if (!carregado) {
         iniciais[c] = snap.docs.filter(d => d.exists).map(d => [d.id, d.data()]);
-        if (!snap.metadata.fromCache) { pend.delete(c); if (!pend.size) terminar(); }
+        if (!snap.metadata.fromCache) { if (pend.delete(c) && SYNC.carga) { SYNC.carga.feitos = cols.length - pend.size; SYNC.carga.ult = Date.now(); } if (!pend.size) terminar(); }
         return;
       }
       let mudou = false;
@@ -7678,7 +7684,14 @@ function assinarTudo(cols) {
     if (aplicarMeta(d)) renderRemoto();
   }, () => { });
   SYNC.subs.push(um);
-  setTimeout(() => { if (!carregado && pend.size) { syncEstado('erro'); assinarTudo(cols); } }, 20000);
+  // internet lenta: enquanto a carga avança, espera (recomeçar do zero só atrasava e gastava a internet);
+  // recomeça só se ficar 60 s sem chegar nenhuma parte
+  const vigiaCarga = () => {
+    if (carregado || !pend.size || geracao !== SYNC.cargaGer) return;
+    if (Date.now() - (SYNC.carga?.ult || 0) > 60000) { syncEstado('erro'); assinarTudo(cols); return; }
+    setTimeout(vigiaCarga, 10000);
+  };
+  setTimeout(vigiaCarga, 10000);
 }
 async function iniciarSync() {
   if (!window.claude || typeof window.claude.use !== 'function') return;
