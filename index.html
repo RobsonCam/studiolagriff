@@ -895,6 +895,8 @@ html:root[data-modo="pb"] .al-r em,html:root[data-modo="pb"] .al-a em{color:#fff
 .md-f .btn{min-height:41px}
 .cli-acoes .btn svg{width:18px;height:18px}
 .cli-conv{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--sunk)}
+.cli-conv.cli-pk{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.cli-pk .sec{color:var(--warn)} .cli-pk .pk-falta{color:var(--warn);font-weight:700}
 .cvd-lin{padding:8px 0;border-bottom:1px solid var(--line);align-items:center;gap:10px}
 .fe-adi{display:flex;flex-direction:column;gap:8px}
 .fe-op{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-weight:500}
@@ -12797,7 +12799,9 @@ function confirmarSessaoPacote(agId) {
 function pacotesDaClienteHTML(id) {
   const vs = (DB.pacoteVendas || []).filter(v => v.clienteId === id).map(v => ({ v, st: situacaoVenda(DB, v) })).filter(x => !x.st.encerrado);
   if (!vs.length) return '';
-  return `<div class="cli-conv"><div class="sec" style="margin:0 0 6px">Pacotes e serviços já pagos</div>${vs.map(({ v, st }) => `<div class="split small" style="padding:4px 0"><span><b>${esc(v.nome)}</b> · ${st.usadas} de ${v.sessoes} usadas${st.proxima ? ` · próxima ${dataCurta(st.proxima.data)} ${st.proxima.inicio}` : ''}</span>${st.livres && pode(DB, ACTOR, 'agendar') ? `<button class="btn sm" data-pk-sessao="${v.id}">Marcar sessão</button>` : ''}</div>`).join('')}</div>`;
+  // em amarelo: a cliente tem pacote pago com sessões ainda não marcadas ou ainda não concluídas
+  const falta = st => [st.livres ? `${st.livres} ${st.livres > 1 ? 'sessões sem marcar' : 'sessão sem marcar'}` : '', st.marcadas ? `${st.marcadas} ${st.marcadas > 1 ? 'marcadas, a concluir' : 'marcada, a concluir'}` : ''].filter(Boolean).join(' · ');
+  return `<div class="cli-conv cli-pk"><div class="sec" style="margin:0 0 6px">Pacotes e serviços já pagos</div>${vs.map(({ v, st }) => `<div class="split small" style="padding:4px 0"><span><b>${esc(v.nome)}</b> · ${st.usadas} de ${v.sessoes} usadas${st.proxima ? ` · próxima ${dataCurta(st.proxima.data)} ${st.proxima.inicio}` : ''}${falta(st) ? `<br><span class="pk-falta">${falta(st)}</span>` : ''}</span>${st.livres && pode(DB, ACTOR, 'agendar') ? `<button class="btn sm" data-pk-sessao="${v.id}">Marcar sessão</button>` : ''}</div>`).join('')}</div>`;
 }
 
 /* =================== ENTRADA E SAÍDA (só a proprietária) =================== */
